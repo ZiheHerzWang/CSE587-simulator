@@ -1,0 +1,1177 @@
+[
+ {
+  "topic": "How time works in Generative Agents (Smallville): step size, link to wall-clock time, the frontend/backend loop, action durations, and conversation duration",
+  "findings": [
+   {
+    "claim": "Q1. Each simulation step advances game time by sec_per_step seconds. Both shipped base simulations set sec_per_step to 10.",
+    "evidence": "\"sec_per_step\": 10,",
+    "source": "https://raw.githubusercontent.com/joonspk-research/generative_agents/main/environment/frontend_server/storage/base_the_ville_isabella_maria_klaus/reverie/meta.json (line 5); same value in .../storage/base_the_ville_n25/reverie/meta.json",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q1. reverie.py reads sec_per_step from meta.json. After every completed step it adds one step to the counter and sec_per_step seconds to curr_time.",
+    "evidence": "# <sec_per_step> denotes the number of seconds in game time that each \n    # step moves foward. \n    self.sec_per_step = reverie_meta['sec_per_step'] ... # After this cycle, the world takes one step forward, and the \n          # current time moves by <sec_per_step> amount. \n          self.step += 1\n          self.curr_time += datetime.timedelta(seconds=self.sec_per_step)",
+    "source": "https://raw.githubusercontent.com/joonspk-research/generative_agents/main/reverie/backend_server/reverie.py, ReverieServer.__init__ lines 82-84; ReverieServer.start_server lines 404-407",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q1. The README states the same step size.",
+    "evidence": "One game step represents 10 seconds in the game.",
+    "source": "https://raw.githubusercontent.com/joonspk-research/generative_agents/main/README.md line 65",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q1. A saved sample run matches 10 s per step. Its meta shows step 8655 at Feb 14 00:02:30, starting from Feb 13 00:00:00. 8655 x 10 s = 86,550 s = 24 h 2 min 30 s.",
+    "evidence": "\"start_date\": \"February 13, 2023\",\n  \"curr_time\": \"February 14, 2023, 00:02:30\",\n  \"sec_per_step\": 10, ... \"step\": 8655",
+    "source": "https://raw.githubusercontent.com/joonspk-research/generative_agents/main/environment/frontend_server/compressed_storage/July1_the_ville_isabella_maria_klaus-step-3-20/meta.json",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q1. A step is also the unit of movement: an agent moves at most one tile per step, so walking takes 10 game seconds per tile. Tiles are 32 px in the frontend. The code gives no real-world length for a tile.",
+    "evidence": "reverie.py: \"# <step> denotes the number of steps that our game has taken. A step here\n    # literally translates to the number of moves our personas made in terms\n    # of the number of tiles.\"  execute.py: \"ret = persona.scratch.curr_tile\n  if persona.scratch.planned_path: \n    ret = persona.scratch.planned_path[0]\n    persona.scratch.planned_path = persona.scratch.planned_path[1:]\"",
+    "source": "reverie/backend_server/reverie.py lines 91-94; reverie/backend_server/persona/cognitive_modules/execute.py execute() lines 150-153",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q2. No code ties game time to wall-clock time. The backend never reads the real clock. Its only real-time waits are a fixed 0.1 s sleep per polling loop and a 0.1 s sleep before each LLM request. I grepped every file I downloaded (reverie.py, the persona modules, maze.py, views.py, the templates) for datetime.now, time.time(), time.perf_counter and time.monotonic and found none. I did not grep the whole repository.",
+    "evidence": "self.server_sleep = 0.1 ... # Sleep so we don't burn our machines. \n      time.sleep(self.server_sleep)   |   gpt_structure.py: \"def temp_sleep(seconds=0.1):\n  time.sleep(seconds)\" ... \"def GPT_request(prompt, gpt_parameter): ... temp_sleep()\"",
+    "source": "reverie/backend_server/reverie.py lines 138, 411-412; reverie/backend_server/persona/prompt_template/gpt_structure.py lines 16-17, 197-209",
+    "confidence": "likely"
+   },
+   {
+    "claim": "Q2. The paper's '1 s real = 1 min game' sentence appears in Appendix A as a description of how fast the architecture runs. It is not a setting. Full context below.",
+    "evidence": "\"Many other optimizations are possible. Currently, because plans are likely to change from the agent’s initial version, we only generate the high-level plan in advance and then recursively decompose the near future into the moment-to-moment action plan just in time. Another optimization might be to batch dialogue generation as a joint prompt rather than iterating back and forth between the agents, and re-planning could be architected to only invalidate and update parts of plans that strictly require adjustment. Our current architecture runs sequentially in roughly real-time game time (where one second real time is one minute game time), but it may be parallelized such that each agent runs in parallel.\"",
+    "source": "https://arxiv.org/html/2304.03442 (v2), Appendix A 'Architecture Optimizations', last paragraph",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q2. Section 8.2 gives the cost and duration of the main run: 25 agents for two game days cost thousands of dollars and took multiple real days.",
+    "evidence": "\"Additionally, efforts can be made to improve the architecture’s performance, making it more cost-effective. The present study required substantial time and resources to simulate 25 agents for two days, costing thousands of dollars in token credits and taking multiple days to complete. To enhance real-time interactivity, future work can explore parallelizing agents or developing language models specifically designed for building generative agents.\"",
+    "source": "https://arxiv.org/html/2304.03442 (v2), Section 8.2 'Future Work and Limitations', first paragraph",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q2. The two speed statements do not match each other. At 10 s per step, '1 s real = 1 min game' means about 6 steps per real second. At that rate, 2 game days (2,880 game minutes) would take about 48 real minutes, yet Section 8.2 says the run took multiple days. Two or more real days for 2,880 game minutes means at least about 60 real seconds per game minute on average. So the 1 s : 1 min figure is most likely an approximate or light-load throughput (steps with no LLM calls), not the speed of the full 25-agent run. The paper does not say which setting the figure comes from.",
+    "evidence": "Arithmetic from the quoted values: README \"One game step represents 10 seconds in the game.\"; Appendix A \"one second real time is one minute game time\"; Section 8.2 \"simulate 25 agents for two days ... taking multiple days to complete\"",
+    "source": "Derived from README.md line 65 and arXiv 2304.03442v2 Appendix A and Section 8.2",
+    "confidence": "likely"
+   },
+   {
+    "claim": "Q2. The paper's main evaluation covers two days of game time.",
+    "evidence": "\"an end-to-end evaluation where the agents interacted with each other in open-ended ways over two days of game time to understand their stability and emergent social behaviors.\"",
+    "source": "https://arxiv.org/html/2304.03442 (v2), Section 1 Introduction",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q3. The backend is driven by the frontend. It computes step N only after the frontend has written environment/N.json, and otherwise sleeps and polls.",
+    "evidence": "# <curr_env_file> file is the file that our frontend outputs. When the\n      # frontend has done its job and moved the personas, then it will put a \n      # new environment file that matches our step count. That's when we run \n      # the content of this for loop. Otherwise, we just wait. \n      curr_env_file = f\"{sim_folder}/environment/{self.step}.json\"\n      if check_if_file_exists(curr_env_file):",
+    "source": "reverie/backend_server/reverie.py, start_server() lines 309-316",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q3. The browser frontend (Phaser) cycles through three phases: 'process' POSTs agent positions for the current step, 'update' polls until movement/{step}.json exists, and 'execute' animates the move and then increments step.",
+    "evidence": "// <phase> -- there are three phases: \"process,\" \"update,\" and \"execute.\" ... retrieve_xobj.open('POST', \"{% url 'process_environment' %}\", true); ... phase = \"update\"; ... // Update is where we * wait * for the backend server to finish \n\t    // computing about what the personas will do next given their current \n\t    // situation. ... if (JSON.parse(update_xobj.responseText)[\"<step>\"] == step) { ... phase = \"execute\"; ... phase = \"process\";\n\t        execute_count = execute_count_max + 1;\n\t        step = step + 1;",
+    "source": "https://raw.githubusercontent.com/joonspk-research/generative_agents/main/environment/frontend_server/templates/home/main_script.html, lines 115-116, 368-425, 514-517 (function update)",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q3. The Django views pass data between the two sides through JSON files, one file per step in each direction.",
+    "evidence": "process_environment: \"with open(f\\\"storage/{sim_code}/environment/{step}.json\\\", \\\"w\\\") as outfile:\"  update_environment: \"response_data = {\\\"<step>\\\": -1}\n  if (check_if_file_exists(f\\\"storage/{sim_code}/movement/{step}.json\\\")):\"",
+    "source": "https://raw.githubusercontent.com/joonspk-research/generative_agents/main/environment/frontend_server/translator/views.py, process_environment() line 262; update_environment() lines 289-290",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q3. The loop is therefore strict lockstep. The backend can never be more than one step ahead of the browser, and if the simulator tab is closed the backend waits indefinitely. Nothing slows the simulation to real time: in simulate mode, timer_max = 0 (the frontend polls every frame) and movement_speed = tile_width = 32 (one tile per frame). Speed is limited only by LLM and embedding latency, the 0.1 s sleeps, and the frame loop, so steps without LLM calls can run faster than real time.",
+    "evidence": "README: \"Please keep this tab open.\"  main_script.html: \"let tile_width = 32; ... let movement_speed = 32; ... let timer_max = 0; ... let execute_count_max = tile_width/movement_speed;\"",
+    "source": "README.md line 62; environment/frontend_server/templates/home/main_script.html lines 104-121",
+    "confidence": "likely"
+   },
+   {
+    "claim": "Q3. Running is done in batches of steps: 'run N' calls start_server(N), which returns to the prompt after N steps.",
+    "evidence": "elif sim_command[:3].lower() == \"run\": \n          # Runs the number of steps specified in the prompt.\n          # Example: run 1000\n          int_count = int(sim_command.split()[-1])\n          rs.start_server(int_count)",
+    "source": "reverie/backend_server/reverie.py, open_server()",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q3. The paper describes the same per-time-step server loop.",
+    "evidence": "\"At each sandbox time step, the sandbox server parses the JSON for any changes coming from the generative agents, moves the agents to their new positions, and updates the status of any sandbox objects that the agents are interacting with ... The agent’s output action then updates the JSON, and the process loops for the next time step.\"",
+    "source": "https://arxiv.org/html/2304.03442 (v2), Section 5 Sandbox Environment Implementation",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q3. Demo/replay mode only plays back precomputed movement. The speed setting is pixels per frame (1, 2, 4, 8, 16 or 32), and the displayed clock advances sec_per_step*1000 ms per replayed step. So demo speed depends on the browser frame rate, not on wall-clock time. The Phaser frame rate is not set in the config, and I did not verify it.",
+    "evidence": "views.py: \"play_speed_opt = {\\\"1\\\": 1, \\\"2\\\": 2, \\\"3\\\": 4,\n                    \\\"4\\\": 8, \\\"5\\\": 16, \\\"6\\\": 32}\"  demo/main_script.html: \"let step_size = {{sec_per_step}} * 1000; // 10 seconds = 10000\" ... \"let movement_speed = {{play_speed}}; \" ... \"start_datetime = new Date(start_datetime.getTime() + step_size);\"",
+    "source": "environment/frontend_server/translator/views.py demo() lines 26-45; environment/frontend_server/templates/demo/main_script.html lines 25, 87-91, 487",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q3. The UIST demo starts at step 2160. At 10 s per step that is 6 h, i.e. 06:00 on the start date.",
+    "evidence": "def UIST_Demo(request): \n  return demo(request, \"March20_the_ville_n25_UIST_RUN-step-1-141\", 2160, play_speed=\"3\")",
+    "source": "environment/frontend_server/translator/views.py lines 101-102 (I could not fetch that run's meta.json: 404)",
+    "confidence": "likely"
+   },
+   {
+    "claim": "Q4. Durations are whole minutes. The daily plan f_daily_schedule is a list of [task, minutes] that should sum to 1440. The hourly schedule comes from one LLM completion per hour slot. Identical consecutive slots are merged and multiplied by 60, so top-level durations are multiples of 60 minutes.",
+    "evidence": "for count, curr_hour_str in enumerate(hour_str): \n        if wake_up_hour > 0: \n          n_m1_activity += [\"sleeping\"]\n          wake_up_hour -= 1\n        else: \n          n_m1_activity += [run_gpt_prompt_generate_hourly_schedule(... ... # Step 2. Expand to min scale (from hour scale) ... n_m1_hourly_compressed += [[task, duration*60]]",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py, generate_hourly_schedule() lines 71-138",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q4. The LLM picks the wake-up hour as an integer (temperature 0.8; falls back to 8 if parsing fails). The broad daily plan prompt asks the LLM for times of day.",
+    "evidence": "run_gpt_prompt_wake_up_hour: \"cr = int(gpt_response.strip().lower().split(\\\"am\\\")[0])\" ... \"fs = 8\" ... \"\\\"temperature\\\": 0.8\"  daily_planning_v6.txt: \"Here is !<INPUT 3>!'s plan today in broad-strokes (with the time of the day. e.g., have a lunch at 12:00 pm, watch TV from 7 to 8 pm): 1) wake up and complete the morning routine at !<INPUT 4>!, 2)\"",
+    "source": "reverie/backend_server/persona/prompt_template/run_gpt_prompt.py run_gpt_prompt_wake_up_hour() lines 39-72; reverie/backend_server/persona/prompt_template/v2/daily_planning_v6.txt line 14",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q4. The LLM estimates subtask durations in minutes when decomposing an hour block (temperature 0). The code parses each '(duration in minutes: X', rounds it down to a multiple of 5, and pads or truncates so the subtasks add up exactly to the parent block.",
+    "evidence": "task_decomp_v3.txt: \"Describe subtasks in 5 min increments.\" ... \"1) Kelly is reviewing the kindergarten curriculum standards. (duration in minutes: 15, minutes left: 165)\"  run_gpt_prompt.py: \"k = [j.strip() for j in i.split(\\\"(duration in minutes:\\\")]\" ... \"duration = int(k[1].split(\\\",\\\")[0].strip())\" ... \"i_duration -= (i_duration % 5)\" ... \"fin_output[-1][1] += (duration - ftime_sum)\"",
+    "source": "reverie/backend_server/persona/prompt_template/v2/task_decomp_v3.txt lines 14, 26; run_gpt_prompt.py run_gpt_prompt_task_decomp() lines 374-378, 391, 473",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q4. Decomposition is done just in time: only the current and next hour, only for blocks of 60 min or more that are not sleep, and never after 23:00. The paper describes this hierarchy and the 5-15 minute grain.",
+    "evidence": "plan.py: \"# Importantly, we try to decompose at least two hours worth of schedule at\n  # any given point.\" ... \"if persona.scratch.curr_time.hour < 23:\n      # And we don't want to decompose after 11 pm.\"  Paper 4.3: \"first into hour-long chunks of actions ... We then recursively decompose this again into 5–15 minute chunks\"; also \"An entry in a plan might state, for example: for 180 minutes from 9am, February 12th, 2023, at Oak Hill College Dorm: Klaus Mueller’s room: desk, read and take notes for research paper.\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py _determine_action() lines 555-593; arXiv 2304.03442v2 Section 4.3 Planning and Reacting",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q4. Each current action stores act_start_time (the game time when the action was chosen) and act_duration (minutes). An action finishes when curr_time exactly equals the start time, rounded up to the next whole minute, plus the duration. The comparison is on the H:M:S string. A new action is chosen only when this check is true.",
+    "evidence": "scratch.py: \"# <duration> is the integer value that indicates the number of minutes an\n    # action is meant to last.\" ... \"self.act_start_time = self.curr_time\" ... \"x = self.act_start_time\n      if x.second != 0: \n        x = x.replace(second=0)\n        x = (x + datetime.timedelta(minutes=1))\n      end_time = (x + datetime.timedelta(minutes=self.act_duration))\n\n    if end_time.strftime(\\\"%H:%M:%S\\\") == self.curr_time.strftime(\\\"%H:%M:%S\\\"): \n      return True\"  plan.py: \"if persona.scratch.act_check_finished(): \n    _determine_action(persona, maze)\"",
+    "source": "reverie/backend_server/persona/memory_structures/scratch.py lines 117-119, add_new_action() line 514, act_check_finished() lines 533-558; plan.py plan() lines 957-959",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q4. How a step relates to an action's duration: with 10 s steps, a d-minute action lasts about 6*d steps, and the agent keeps that action until the end-time check matches. The clock starts when the action is chosen, not when the agent arrives, and the agent walks one tile per step. So walking time is taken out of the action's duration, and a long walk can use up a short (e.g. 5-minute = 30-step) subtask before the agent arrives.",
+    "evidence": "scratch.py add_new_action: \"self.act_start_time = self.curr_time\" ; execute.py: \"ret = persona.scratch.planned_path[0]\" (one tile per call); reverie.py: \"self.curr_time += datetime.timedelta(seconds=self.sec_per_step)\"",
+    "source": "Inference from scratch.py add_new_action(), execute.py execute(), reverie.py start_server()",
+    "confidence": "likely"
+   },
+   {
+    "claim": "Q4. The current schedule entry is found from minutes elapsed today, by adding up durations.",
+    "evidence": "today_min_elapsed += self.curr_time.hour * 60\n    today_min_elapsed += self.curr_time.minute\n    today_min_elapsed += advance ... for task, duration in self.f_daily_schedule: \n      elapsed += duration\n      if elapsed > today_min_elapsed: \n        return curr_index",
+    "source": "reverie/backend_server/persona/memory_structures/scratch.py get_f_daily_schedule_index() lines 313-352",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q4. The 10 s step is hard-coded in at least one more place, and the exact-match end check depends on the step size. reflect.py only writes the post-conversation planning and memo thoughts when curr_time + 10 s equals chatting_end_time. If sec_per_step changes, those thoughts would likely never be written. Also, if sec_per_step does not divide 60, curr_time never lands on the :00 end time, so act_check_finished would likely never return True.",
+    "evidence": "if persona.scratch.chatting_end_time: \n    # print(\"DEBUG\", persona.scratch.curr_time + datetime.timedelta(0,10))\n    if persona.scratch.curr_time + datetime.timedelta(0,10) == persona.scratch.chatting_end_time:",
+    "source": "reverie/backend_server/persona/cognitive_modules/reflect.py reflect() lines 190-192 (quote confirmed; the consequences are inferred)",
+    "confidence": "likely"
+   },
+   {
+    "claim": "Q4. The 'wait' reaction (e.g. for an occupied bathroom) gets its length from the other agent's planned end time, not from the LLM. The LLM only chooses Option 1 (wait) or Option 2 (continue).",
+    "evidence": "if react_mode == \"1\": \n      wait_until = ((target_persona.scratch.act_start_time \n        + datetime.timedelta(minutes=target_persona.scratch.act_duration - 1))\n        .strftime(\"%B %d, %Y, %H:%M:%S\")) ... _wait_react: \"inserted_act_dur = (end_time.minute + end_time.hour * 60) - (p.scratch.curr_time.minute + p.scratch.curr_time.hour * 60) + 1\"  decide_to_react_v1.txt: \"Option 1: Wait on !<INPUT 5>! until !<INPUT 6>! is done !<INPUT 7>!\nOption 2: Continue on to !<INPUT 8>! now\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py _should_react.lets_react() lines 772-776, _wait_react() line 912; persona/prompt_template/v2/decide_to_react_v1.txt lines 36-37",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q5. The whole conversation is generated inside one plan() call, so within a single backend step. agent_chat_v2 alternates the two speakers for up to 8 rounds (at most 16 utterances), with one LLM call per utterance, and stops when the LLM marks the conversation as ended. No game time passes between utterances.",
+    "evidence": "def agent_chat_v2(maze, init_persona, target_persona): \n  curr_chat = []\n  ...\n  for i in range(8): ... utt, end = generate_one_utterance(maze, init_persona, target_persona, retrieved, curr_chat)\n\n    curr_chat += [[init_persona.scratch.name, utt]]\n    if end:\n      break ... utt, end = generate_one_utterance(maze, target_persona, init_persona, retrieved, curr_chat)\n\n    curr_chat += [[target_persona.scratch.name, utt]]\n    if end:\n      break",
+    "source": "reverie/backend_server/persona/cognitive_modules/converse.py agent_chat_v2() lines 126-179; called from plan.py generate_convo() via _chat_react() line 868",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q5. The per-utterance prompt asks only for the utterance and whether it ends the conversation. It asks nothing about how long the line takes to say or how long the reply takes.",
+    "evidence": "Task: Given the above, what should !<INPUT 9>! say to !<INPUT 10>! next in the conversation? And did it end the conversation?\n\nOutput format: Output a json of the following format: \n{\n\"!<INPUT 11>!\": \"<!<INPUT 12>!'s utterance>\",\n\"Did the conversation end with !<INPUT 13>!'s utterance?\": \"<json Boolean>\"\n}",
+    "source": "reverie/backend_server/persona/prompt_template/v3_ChatGPT/iterative_convo_v1.txt lines 40-46",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q5. Conversation length in game minutes is a fixed formula on the character count of the whole transcript. The transcript string includes the 'Speaker: ' prefixes and newlines, so names count too. The code does not explain the constants 8 and 30. One reading is about 8 characters per word and 30 words per minute, but that is not documented. Example: a 1,200-character transcript gives ceil(150/30) = 5 minutes. Transcripts under 8 characters give 0 minutes.",
+    "evidence": "for row in convo: \n    speaker = row[0]\n    utt = row[1]\n    all_utt += f\"{speaker}: {utt}\\n\"\n\n  convo_length = math.ceil(int(len(all_utt)/8) / 30)\n  ...\n  return convo, convo_length",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py generate_convo() lines 278-293 (formula confirmed; the meaning of 8 and 30 is unknown)",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q5. The chat end time is the current time rounded up to the next whole minute plus convo_length minutes. Both agents get the same chatting_end_time and the summarized conversation as their current action. The rest of each agent's schedule is then rewritten around this fixed duration by an LLM call.",
+    "evidence": "convo, duration_min = generate_convo(maze, init_persona, target_persona)\n  convo_summary = generate_convo_summary(init_persona, convo)\n  inserted_act = convo_summary\n  inserted_act_dur = duration_min ... if curr_time.second != 0: \n    temp_curr_time = curr_time + datetime.timedelta(seconds=60 - curr_time.second)\n    chatting_end_time = temp_curr_time + datetime.timedelta(minutes=inserted_act_dur)\n  else: \n    chatting_end_time = curr_time + datetime.timedelta(minutes=inserted_act_dur)\n\n  for role, p in [(\"init\", init_persona), (\"target\", target_persona)]:",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py _chat_react() lines 862-899",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q5. After a chat or wait, the LLM re-estimates durations for the rest of the window. It is told the inserted event's fixed length and writes a revised schedule as 'HH:MM ~ HH:MM' lines. The code turns those into minutes and rejects the output unless it adds up exactly to the window.",
+    "evidence": "new_decomp_schedule_v1.txt: \"But !<INPUT 4>! unexpectedly ended up !<INPUT 5>! for !<INPUT 6>! minutes. Revise !<INPUT 7>!'s schedule from !<INPUT 8>! to !<INPUT 9>! accordingly (it has to end by !<INPUT 10>!).\"  run_gpt_prompt.py: \"delta_min = int(delta.total_seconds()/60)\" ... \"if int(dur_sum) != int(delta_min): \n        return False\"",
+    "source": "reverie/backend_server/persona/prompt_template/v2/new_decomp_schedule_v1.txt line 22; run_gpt_prompt.py run_gpt_prompt_new_decomp_schedule() lines 1156, 1176",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q5. The paper's dialogue example matches the code: John's first line and Eddy's reply are generated with the same timestamp ('4:56 pm'), and the dialogue continues until one agent ends it. Appendix A suggests batching the whole dialogue as one joint prompt as a future optimization.",
+    "evidence": "Section 4.3.2: \"It is February 13, 2023, 4:56 pm.\nJohn Lin’s status: John is back home early from work.\" ... (Eddy's turn) \"It is February 13, 2023, 4:56 pm.\nEddy Lin’s status: Eddy is taking a short walk around his workplace.\" ... \"The continuation of this dialogue is generated using the same mechanism until one of the two agents decides to end the dialogue.\"  Appendix A: \"Another optimization might be to batch dialogue generation as a joint prompt rather than iterating back and forth between the agents\"",
+    "source": "https://arxiv.org/html/2304.03442 (v2), Section 4.3.2 Dialogue; Appendix A",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q5. Answer to whether the model estimates time: it does not estimate speaking time, listening time or reply latency. The LLM chooses only (a) the wake-up hour, (b) the activity for each hour, which sets 60-minute blocks, (c) subtask minutes in the decomposition, and (d) the revised schedule times after an interruption. Conversation length, wait length, walking time and step size are all set by code. This rests on the files I read: plan.py, converse.py, scratch.py, execute.py, reflect.py, and the prompt templates listed above.",
+    "evidence": "convo_length = math.ceil(int(len(all_utt)/8) / 30)  |  wait_until = ((target_persona.scratch.act_start_time + datetime.timedelta(minutes=target_persona.scratch.act_duration - 1))  |  \"(duration in minutes: 15, minutes left: 165)\"",
+    "source": "plan.py generate_convo() line 290 and lets_react() lines 773-775; persona/prompt_template/v2/task_decomp_v3.txt line 26",
+    "confidence": "likely"
+   },
+   {
+    "claim": "Q5. Once two agents have chatted, they cannot chat again for 800 steps. The counter drops by 1 each step for anyone the agent is not currently chatting with, so the cooldown is about 8,000 game seconds (about 2.2 game hours) at 10 s per step. Chats are also blocked during the 23:00 hour and while either agent is sleeping.",
+    "evidence": "chatting_with_buffer[target_persona.name] = 800 ... \"for persona_name, buffer_count in curr_persona_chat_buffer.items():\n    if persona_name != persona.scratch.chatting_with: \n      persona.scratch.chatting_with_buffer[persona_name] -= 1\"  lets_talk: \"if init_persona.scratch.curr_time.hour == 23: \n      return False\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py _chat_react() lines 888, 894; plan() lines 1046-1049; _should_react.lets_talk() lines 717-727",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Q5. The utterance prompt includes elapsed game minutes since the last chat with the same partner. It drops that context once the chat at seq_chat[-1] is more than 480 minutes old. seq_chat stores the newest chat first, so seq_chat[-1] is the oldest chat, and this check probably removes the context for good once the agent's first-ever chat is over 8 hours old (likely a bug).",
+    "evidence": "v1 = int((persona.scratch.curr_time - i.created).total_seconds()/60)\n          prev_convo_insert += f'{str(v1)} minutes ago, {persona.scratch.name} and {target_persona.scratch.name} were already {i.description} This context takes place after that conversation.' ... if int((persona.scratch.curr_time - persona.a_mem.seq_chat[-1].created).total_seconds()/60) > 480: \n        prev_convo_insert = \"\"   |  associative_memory.py: \"self.seq_chat[0:0] = [node]\"",
+    "source": "run_gpt_prompt.py run_gpt_generate_iterative_chat_utt() lines 2826-2834; reverie/backend_server/persona/memory_structures/associative_memory.py add_chat() line 260",
+    "confidence": "likely"
+   },
+   {
+    "claim": "Q5. The frontend gets the whole conversation list at every step of the chat action, so the full transcript is shown at once, not line by line over time.",
+    "evidence": "movements[\"persona\"][persona_name][\"chat\"] = (persona\n                                                          .scratch.chat)",
+    "source": "reverie/backend_server/reverie.py start_server() lines 386-387; rendered in templates/home/main_script.html chat_content loop",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Memory timing (relevant to this project's README section 8). The paper says recency decays per game hour with factor 0.995. The code instead decays by rank in a list sorted oldest-first by last_accessed (decay ** 1..N), and game hours are never used. Read literally, the oldest-accessed memory gets the highest recency score, which looks like an inversion. The bootstrap personas set recency_decay to 0.995; the scratch.py default is 0.99.",
+    "evidence": "Paper 4.1: \"In our implementation, we treat recency as an exponential decay function over the number of sandbox game hours since the memory was last retrieved. Our decay factor is 0.995 .\"  retrieve.py: \"nodes = sorted(nodes, key=lambda x: x[0])\" ... \"recency_vals = [persona.scratch.recency_decay ** i \n                  for i in range(1, len(nodes) + 1)]\"  scratch.json: \"\\\"recency_decay\\\": 0.995,\"",
+    "source": "arXiv 2304.03442v2 Section 4.1; reverie/backend_server/persona/cognitive_modules/retrieve.py new_retrieve() line 227, extract_recency() line 145; environment/frontend_server/storage/base_the_ville_n25/personas/Isabella Rodriguez/bootstrap_memory/scratch.json line 27; scratch.py line 60",
+    "confidence": "likely"
+   },
+   {
+    "claim": "Memory nodes are stamped with game time, not wall-clock time. Reflections and plans expire 30 game days after creation, and last_accessed is set to the game time at each retrieval.",
+    "evidence": "created = persona.scratch.curr_time\n      expiration = persona.scratch.curr_time + datetime.timedelta(days=30)  |  retrieve.py: \"n.last_accessed = persona.scratch.curr_time\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/reflect.py lines 123-124, 219-220; plan.py _long_term_planning() lines 505-506; retrieve.py line 267",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Context for cost: the released code calls OpenAI completion engines such as text-davinci-003 per prompt, plus text-embedding-ada-002 for embeddings, with up to 5 retries per prompt. I could not fetch reverie/backend_server/utils.py (404); the README says users create it locally.",
+    "evidence": "gpt_param = {\"engine\": \"text-davinci-003\", \"max_tokens\": 1000, \n             \"temperature\": 0, ... response = openai.Completion.create(\n                model=gpt_parameter[\"engine\"], ... def get_embedding(text, model=\"text-embedding-ada-002\"):",
+    "source": "run_gpt_prompt.py run_gpt_prompt_task_decomp() line 429; gpt_structure.py GPT_request() lines 210-212, get_embedding() line 276; README.md 'Step 1. Generate Utils File'",
+    "confidence": "confirmed"
+   }
+  ],
+  "open_questions": [
+   "The paper never says which setting (3 agents or 25, idle or busy periods) the '1 s real = 1 min game' figure comes from. It conflicts with Section 8.2's 'multiple days' for 2 game days. It describes observed speed, not a parameter; the code has no real-to-game ratio setting. Copying 'the same ratio as Smallville' therefore means choosing a step size (Smallville uses 10 s), not a wall-clock ratio.",
+   "The intent of the constants in convo_length = ceil(int(len(chars)/8)/30) is not documented in the code or the paper. Reading them as about 8 characters per word and 30 words per minute is unverified.",
+   "Smallville has no precedent for the user's idea of letting the model estimate how long each line takes to say and how long the listener takes to reply. All utterances are generated at one frozen timestamp, and only the total length is computed, by formula. This would be a new design, and since model-written durations would change program state, it would need program-side validation, as Smallville does for schedule durations (rounding to 5 minutes, exact-sum check).",
+   "The simulator frontend sets no Phaser frame rate in its config; I did not check Phaser's default. Demo playback speed and the frontend's share of each step depend on it.",
+   "I did not check GitHub issues for whether the apparent recency inversion in extract_recency or the seq_chat[-1] 480-minute check are known or fixed in forks.",
+   "The project README currently cites Park et al. for 'Recency decays by 0.995 per simulated hour since the memory was last retrieved'. That matches the paper text but not the released code, which decays by rank. Decide which one the project follows."
+  ]
+ },
+ {
+  "topic": "Planning and reacting in Generative Agents (Smallville, Park et al. 2023): game time per step, daily plan, hourly schedule, task decomposition, choosing a location, perception, deciding to react, regenerating the schedule, and how conversations start, run and end. Code read from the main branch, downloaded 2026-10-10 into /tmp/claude-77480/-scratch-bbmr-zwang60-w2v-video-CSE587-project/4fcd5df2-2bdf-4368-b25a-a6e37de800e0/scratchpad/ga_src; paper text from arxiv.org/html/2304.03442.",
+  "findings": [
+   {
+    "claim": "TIME: each simulation step advances the game clock by sec_per_step game seconds. Both released base simulations set it to 10 seconds.",
+    "evidence": "meta.json: \"sec_per_step\": 10,  | reverie.py: \"# <sec_per_step> denotes the number of seconds in game time that each step moves foward.\" ... \"self.step += 1\" / \"self.curr_time += datetime.timedelta(seconds=self.sec_per_step)\"",
+    "source": "https://raw.githubusercontent.com/joonspk-research/generative_agents/main/environment/frontend_server/storage/base_the_ville_n25/reverie/meta.json (same in base_the_ville_isabella_maria_klaus/reverie/meta.json); reverie/backend_server/reverie.py ReverieServer.__init__ lines 82-84, start_server lines 406-407",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "TIME: in each step, an agent moves at most one tile along its planned path.",
+    "evidence": "reverie.py: \"# <step> denotes the number of steps that our game has taken. A step here literally translates to the number of moves our personas made in terms of the number of tiles.\" | execute.py: \"if persona.scratch.planned_path: ret = persona.scratch.planned_path[0]\"",
+    "source": "reverie/backend_server/reverie.py lines 91-94; reverie/backend_server/persona/cognitive_modules/execute.py execute() lines 150-153",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "TIME (paper): the paper says the architecture runs at about one second of real time per one minute of game time. Answer to the user's question: the paper's ratio is 1 real second = 1 game minute, while the code's step is 10 game seconds.",
+    "evidence": "\"Our current architecture runs sequentially in roughly real-time game time (where one second real time is one minute game time), but it may be parallelized such that each agent runs in parallel.\"",
+    "source": "https://arxiv.org/html/2304.03442 Appendix A (Architecture Optimizations)",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "TIME: no setting in the code fixes how fast the simulation runs in real time. The backend waits until the frontend writes environment/{step}.json, then runs every agent's LLM calls one after another, sleeping 0.1 s per loop. Real time per step is therefore set by LLM latency, not by any parameter.",
+    "evidence": "\"curr_env_file = f\\\"{sim_folder}/environment/{self.step}.json\\\"\" / \"if check_if_file_exists(curr_env_file):\" ... \"for persona_name, persona in self.personas.items(): ... persona.move(\" ... \"self.server_sleep = 0.1\" / \"time.sleep(self.server_sleep)\"",
+    "source": "reverie/backend_server/reverie.py start_server lines 315-316, 373-381, 138, 411-412",
+    "confidence": "likely"
+   },
+   {
+    "claim": "TIME: in the 25-agent study, the paper's 1 s = 1 min ratio did not hold. Two game days took several real days: 2,880 game minutes would be about 48 real minutes at 1 s = 1 min.",
+    "evidence": "\"The present study required substantial time and resources to simulate 25 agents for two days, costing thousands of dollars in token credits and taking multiple days to complete.\"",
+    "source": "https://arxiv.org/html/2304.03442 Section 8 (Limitations and future work)",
+    "confidence": "likely"
+   },
+   {
+    "claim": "TIME (replay frontend): in replay, the displayed clock advances by sec_per_step after each tile animation of tile_width/movement_speed frames, where movement_speed = play_speed (1, 2, 4, 8, 16 or 32). Replay speed therefore depends on the browser frame rate, which is not fixed in the code.",
+    "evidence": "demo/main_script.html: \"let step_size = {{sec_per_step}} * 1000; // 10 seconds = 10000\" / \"let movement_speed = {{play_speed}};\" / \"let execute_count_max = tile_width/movement_speed;\" / \"start_datetime = new Date(start_datetime.getTime() + step_size);\" | views.py: \"play_speed_opt = {\\\"1\\\": 1, \\\"2\\\": 2, \\\"3\\\": 4, \\\"4\\\": 8, \\\"5\\\": 16, \\\"6\\\": 32}\"",
+    "source": "https://raw.githubusercontent.com/joonspk-research/generative_agents/main/environment/frontend_server/templates/demo/main_script.html lines 25, 87, 90, 487; environment/frontend_server/translator/views.py demo() lines 30-31",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "LOOP: every step, every agent runs perceive, then retrieve, then plan (which includes the reaction check), then reflect, then execute. A new day is detected when the date string changes.",
+    "evidence": "\"new_day = False / if not self.scratch.curr_time: new_day = \\\"First day\\\" / elif (self.scratch.curr_time.strftime('%A %B %d') != curr_time.strftime('%A %B %d')): new_day = \\\"New day\\\"\" ... \"perceived = self.perceive(maze) / retrieved = self.retrieve(perceived) / plan = self.plan(maze, personas, new_day, retrieved) / self.reflect() ... return self.execute(maze, personas, plan)\"",
+    "source": "reverie/backend_server/persona/persona.py Persona.move lines 211-231",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "LOOP: a new action is chosen only when the current action has finished. On other steps the agent only perceives and checks whether to react.",
+    "evidence": "\"# PART 1: Generate the hourly schedule. if new_day: _long_term_planning(persona, new_day) # PART 2: If the current action has expired, we want to create a new plan. if persona.scratch.act_check_finished(): _determine_action(persona, maze)\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py plan() lines 953-959",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "DAILY PLAN, wake-up hour: generate_wake_up_hour calls run_gpt_prompt_wake_up_hour with template v2/wake_up_hour_v1.txt. Inputs are the identity summary (ISS), lifestyle and first name. It uses text-davinci-002 at temperature 0.8 with max_tokens 5, parses the integer before 'am', and falls back to 8.",
+    "evidence": "Template body: \"!<INPUT 0>!\\n\\nIn general, !<INPUT 1>!\\n!<INPUT 2>!'s wake up hour:\" | code: \"prompt_input = [persona.scratch.get_str_iss(), persona.scratch.get_str_lifestyle(), persona.scratch.get_str_firstname()]\" / \"cr = int(gpt_response.strip().lower().split(\\\"am\\\")[0])\" / \"fs = 8\" / \"gpt_param = {\\\"engine\\\": \\\"text-davinci-002\\\", \\\"max_tokens\\\": 5, \\\"temperature\\\": 0.8, ...\\\"stop\\\": [\\\"\\\\n\\\"]}\"",
+    "source": "reverie/backend_server/persona/prompt_template/v2/wake_up_hour_v1.txt; run_gpt_prompt.py run_gpt_prompt_wake_up_hour lines 39-84; plan.py generate_wake_up_hour line 38",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "DAILY PLAN, first day: generate_first_daily_plan calls run_gpt_prompt_daily_plan with template v2/daily_planning_v6.txt. It uses text-davinci-003 at temperature 1 with max_tokens 500. The output is split on ')' and the program puts 'wake up and complete the morning routine at {h}:00 am' first. A fixed list is used if the call fails.",
+    "evidence": "Template body: \"!<INPUT 0>!\\n\\nIn general, !<INPUT 1>!\\nToday is !<INPUT 2>!. Here is !<INPUT 3>!'s plan today in broad-strokes (with the time of the day. e.g., have a lunch at 12:00 pm, watch TV from 7 to 8 pm): 1) wake up and complete the morning routine at !<INPUT 4>!, 2)\" | code: \"output = ([f\\\"wake up and complete the morning routine at {wake_up_hour}:00 am\\\"] + output)\" / fail-safe begins \"'wake up and complete the morning routine at 6:00 am', 'eat breakfast at 7:00 am', 'read a book from 8:00 am to 12:00 pm'\"",
+    "source": "reverie/backend_server/persona/prompt_template/v2/daily_planning_v6.txt; run_gpt_prompt.py run_gpt_prompt_daily_plan lines 87-158; plan.py _long_term_planning lines 477-483",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "DAILY PLAN, later days: revise_identity runs instead. It retrieves memories for two focal points (today's plan, important recent events) and makes three gpt-3.5-turbo calls (ChatGPT_single_request): a plan note, a feelings note, and a new third-person 'currently' status. A fourth call writes a broad-strokes plan of '4~6 items', stored in scratch.daily_plan_req. The daily_req list is NOT regenerated (a TODO leaves it unchanged), so the hourly schedule still uses the previous day's daily_req list.",
+    "evidence": "\"focal_points = [f\\\"{p_name}'s plan for {persona.scratch.get_str_curr_date_str()}.\\\", f\\\"Important recent events for {p_name}'s life.\\\"]\" / \"Given the statements above, is there anything that {p_name} should remember as they plan for\" / \"Given the statements above, how might we summarize {p_name}'s feelings about their days up to now?\" / \"Follow this format below:\\nStatus: <new status>\" / \"Follow this format (the list should have 4~6 items but no more):\\n\" / \"persona.scratch.daily_plan_req = new_daily_req\" | _long_term_planning: \"# We need to create a new daily_req here... persona.scratch.daily_req = persona.scratch.daily_req\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py revise_identity lines 408-458; _long_term_planning lines 484-489; gpt_structure.py ChatGPT_single_request (model=\"gpt-3.5-turbo\")",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "DAILY PLAN: the day's plan is saved in the memory stream as a thought with importance (poignancy) 5 and a 30-day expiration.",
+    "evidence": "\"thought = f\\\"This is {persona.scratch.name}'s plan for {persona.scratch.curr_time.strftime('%A %B %d')}:\\\"\" ... \"expiration = persona.scratch.curr_time + datetime.timedelta(days=30)\" / \"keywords = set([\\\"plan\\\"])\" / \"thought_poignancy = 5\" / \"persona.a_mem.add_thought(...)\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py _long_term_planning lines 500-513",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "DAILY PLAN (paper): the paper says the first plan is prompted with the agent's summary and a summary of the previous day, and produces five to eight chunks. Plans have a location, start time and duration, are stored in memory, and can change midstream. In the code, daily_planning_v6.txt has no previous-day input; previous days enter only through revise_identity (the 'currently' status and daily_plan_req inside the ISS).",
+    "evidence": "\"To create the initial plan, we prompt the language model with the agent's summary description (e.g., name, traits, and a summary of their recent experiences) and a summary of their previous day.\" / \"This generates a rough sketch of the agent's plan for a day, divided into five to eight chunks\" / \"A plan includes a location, a starting time, and a duration.\" / \"Like reflections, plans are stored in the memory stream and are included in the retrieval process.\" / \"Agents may change their plans midstream if needed.\"",
+    "source": "https://arxiv.org/html/2304.03442 Section 4.3 (Planning and Reacting, Approach); code comparison: v2/daily_planning_v6.txt variables list (Commonset, Lifestyle, date, first name, wake_up_hour)",
+    "confidence": "likely"
+   },
+   {
+    "claim": "IDENTITY SUMMARY: the 'identity stable set' (ISS) used in almost every prompt is built from fixed scratch fields: name, age, innate traits, learned traits, currently, lifestyle, daily plan requirement and current date. The paper's Appendix A cached summary (retrieval on '[name]'s core characteristics') was not found in the fetched code.",
+    "evidence": "\"commonset += f\\\"Name: {self.name}\\\\n\\\"\" ... \"Innate traits: {self.innate}\" ... \"Learned traits: {self.learned}\" ... \"Currently: {self.currently}\" ... \"Lifestyle: {self.lifestyle}\" ... \"Daily plan requirement: {self.daily_plan_req}\" ... \"Current Date: {self.curr_time.strftime('%A %B %d')}\" | grep for \"core characteristics\" in reverie.py, persona/ and the fetched templates returned nothing",
+    "source": "reverie/backend_server/persona/memory_structures/scratch.py get_str_iss lines 382-414; paper Appendix A",
+    "confidence": "likely"
+   },
+   {
+    "claim": "HOURLY SCHEDULE: generate_hourly_schedule writes 'sleeping' for each hour before wake_up_hour, then makes one LLM call per remaining hour of the 24, passing in the hours already filled. If fewer than 5 distinct activities result, it regenerates, up to 3 attempts. Runs of the same activity are merged and converted to minutes, e.g. [['sleeping', 360], ...].",
+    "evidence": "\"diversity_repeat_count = 3 / for i in range(diversity_repeat_count): n_m1_activity_set = set(n_m1_activity) / if len(n_m1_activity_set) < 5: ... if wake_up_hour > 0: n_m1_activity += [\\\"sleeping\\\"] ... else: n_m1_activity += [run_gpt_prompt_generate_hourly_schedule(persona, curr_hour_str, n_m1_activity, hour_str)[0]]\" / \"n_m1_hourly_compressed += [[task, duration*60]]\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py generate_hourly_schedule lines 71-138",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "HOURLY SCHEDULE prompt: template v2/generate_hourly_schedule_v2.txt. The prompt contains a format block of 24 lines '[date -- HH:MM] Activity: [Fill in]', the ISS, the hours filled so far (each with a random ID), the daily_req list, and an ending the model completes. It uses text-davinci-003 at temperature 0.5 with max_tokens 50 and stop at newline; the fallback is 'asleep'.",
+    "evidence": "Template body: \"Hourly schedule format: \\n!<INPUT 0>!\\n===\\n!<INPUT 1>!\\n!<INPUT 2>!\\n!<INPUT 3>!!<INPUT 4>!\\n!<INPUT 5>!\" | code: \"schedule_format += f\\\" Activity: [Fill in]\\\\n\\\"\" / \"intermission_str = f\\\"Here the originally intended hourly breakdown of\\\"\" / \"prior_schedule += f\\\"[(ID:{get_random_alphanumeric()})\\\"\" / \"prompt_ending += f\\\" {persona.scratch.get_str_firstname()} is\\\"\" / \"\\\"temperature\\\": 0.5\" / \"fs = \\\"asleep\\\"\"",
+    "source": "reverie/backend_server/persona/prompt_template/v2/generate_hourly_schedule_v2.txt; run_gpt_prompt.py run_gpt_prompt_generate_hourly_schedule lines 161-288",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "DECOMPOSITION timing: when an action finishes, _determine_action decomposes the current hourly block (only in the first hour of the day) and the block one hour ahead (curr_index_60), if the block is at least 60 minutes and is not sleep. Nothing is decomposed after 23:00. The schedule is then padded with 'sleeping' to reach 1,440 minutes.",
+    "evidence": "\"curr_index = persona.scratch.get_f_daily_schedule_index() / curr_index_60 = persona.scratch.get_f_daily_schedule_index(advance=60)\" / \"if act_dura >= 60: if determine_decomp(act_desp, act_dura): persona.scratch.f_daily_schedule[curr_index_60:curr_index_60+1] = (generate_task_decomp(persona, act_desp, act_dura))\" / \"if persona.scratch.curr_time.hour < 23: # And we don't want to decompose after 11 pm.\" / determine_decomp: \"elif \\\"sleeping\\\" in act_desp or \\\"asleep\\\" in act_desp or \\\"in bed\\\" in act_desp: return False\" / \"persona.scratch.f_daily_schedule += [[\\\"sleeping\\\", 1440 - x_emergency]]\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py _determine_action lines 521-613",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "DECOMPOSITION (paper): only the high-level plan is made in advance; the near future is decomposed just in time, first into hour-long chunks and then into 5–15 minute chunks.",
+    "evidence": "\"We then recursively decompose this again into 5–15 minute chunks: e.g., 4:00 pm: grab a light snack...\" / \"Currently, because plans are likely to change from the agent's initial version, we only generate the high-level plan in advance and then recursively decompose the near future into the moment-to-moment action plan just in time.\"",
+    "source": "https://arxiv.org/html/2304.03442 Section 4.3 and Appendix A",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "DECOMPOSITION prompt: template v2/task_decomp_v3.txt is one-shot (a Kelly Bronson example). Inputs are the ISS, a summary of the current and next two hourly blocks, the task, its time range and its total minutes. Each output line is 'X is <subtask>. (duration in minutes: N, minutes left: M)'. Temperature is 0 and max_tokens 1000.",
+    "evidence": "\"Describe subtasks in 5 min increments.\" ... \"1) Kelly is reviewing the kindergarten curriculum standards. (duration in minutes: 15, minutes left: 165)\" ... \"In 5 min increments, list the subtasks !<INPUT 2>! does when !<INPUT 3>! is !<INPUT 4>! from !<INPUT 5>! (total duration in minutes !<INPUT 6>!): \\n1) !<INPUT 7>! is\" | code: \"summ_str += f\\\"{start_time_str} ~ {end_time_str}, {persona.name} is planning on {persona.scratch.f_daily_schedule_hourly_org[index][0]}, \\\"\" / \"\\\"temperature\\\": 0\"",
+    "source": "reverie/backend_server/persona/prompt_template/v2/task_decomp_v3.txt; run_gpt_prompt.py run_gpt_prompt_task_decomp lines 297-357, 429-432",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "DECOMPOSITION parsing: each subtask duration is rounded down to a multiple of 5 minutes, and the list is padded or cut so its total equals the parent duration. Each subtask is stored as 'parent task (subtask)'.",
+    "evidence": "\"k = [j.strip() for j in i.split(\\\"(duration in minutes:\\\")]\" / \"i_duration -= (i_duration % 5)\" / \"fin_output[-1][1] += (duration - ftime_sum)\" / \"ret += [[f\\\"{task} ({decomp_task})\\\", duration]]\"",
+    "source": "reverie/backend_server/persona/prompt_template/run_gpt_prompt.py run_gpt_prompt_task_decomp lines 373-391, 458-481",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "LOCATION: the address is world:sector:arena:object. The world is the agent's current tile's world; the sector, arena and object are each chosen by a separate LLM call. Emoji and event-triple calls follow for the action and the object.",
+    "evidence": "\"act_world = maze.access_tile(persona.scratch.curr_tile)[\\\"world\\\"]\" / \"act_sector = generate_action_sector(act_desp, persona, maze)\" / \"act_arena = generate_action_arena(act_desp, persona, maze, act_world, act_sector)\" / \"act_game_object = generate_action_game_object(act_desp, act_address, persona, maze)\" / \"new_address = f\\\"{act_world}:{act_sector}:{act_arena}:{act_game_object}\\\"\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py _determine_action lines 624-652",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "LOCATION, sector: template v1/action_location_sector_v1.txt (two examples), text-davinci-002 at temperature 0. The options come from the agent's spatial memory, and other people's houses are removed (only houses containing the agent's last name stay). An answer not in the list falls back to the agent's home sector.",
+    "evidence": "Template: \"Task -- choose an appropriate area  from the area options for a task at hand.\" ... \"* Stay in the current area if the activity can be done there. Only go out if the activity needs to take place in another place.\\n* Must be one of the \\\"Area options,\\\" verbatim.\\n!<INPUT 8>! is !<INPUT 9>!. For !<INPUT 10>!, !<INPUT 11>! should go to the following area: {\" | code: \"if \\\"'s house\\\" in i: if persona.scratch.last_name in i: fin_accessible_sectors += [i]\" / \"if output not in x: # output = random.choice(x) output = persona.scratch.living_area.split(\\\":\\\")[1]\"",
+    "source": "reverie/backend_server/persona/prompt_template/v1/action_location_sector_v1.txt; run_gpt_prompt.py run_gpt_prompt_action_sector lines 493-627",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "LOCATION, arena: template v1/action_location_object_vMar11.txt, text-davinci-003 at temperature 0. Other people's rooms are removed from the options (rooms named \"'s room\" stay only if they contain the agent's last name). The answer is NOT checked against the list (the check is commented out); the fallback is 'kitchen'.",
+    "evidence": "Template: \"!<INPUT 0>! is going to !<INPUT 1>! that has the following areas: {!<INPUT 2>!}\\n* Stay in the current area if the activity can be done there. \\n* NEVER go into other people's rooms unless necessary.\\n!<INPUT 3>! is !<INPUT 4>!. For !<INPUT 5>!, !<INPUT 6>! should go to the following area in !<INPUT 7>! (MUST pick one of {!<INPUT 8>!}):\\nAnswer: {\" | code: \"if \\\"'s room\\\" in i: if persona.scratch.last_name in i:\" / \"# if output not in x: #   output = random.choice(x)\" / \"fs = (\\\"kitchen\\\")\"",
+    "source": "reverie/backend_server/persona/prompt_template/v1/action_location_object_vMar11.txt; run_gpt_prompt.py run_gpt_prompt_action_arena lines 631-722",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "LOCATION, object: template v1/action_object_v2.txt (six examples), temperature 0. An answer not in the list is replaced by a random object. If the arena has no objects, the object becomes '<random>' and execute.py picks a random tile in the arena.",
+    "evidence": "Template: \"Current activity: !<INPUT 0>!\\nObjects available: {!<INPUT 1>!}\\nPick ONE most relevant object from the objects available:\" | code: \"if output not in x: output = random.choice(x)\" | plan.py: \"if not persona.s_mem.get_str_accessible_arena_game_objects(act_address): return \\\"<random>\\\"\" | execute.py: \"target_tiles = random.sample(list(target_tiles), 1)\"",
+    "source": "reverie/backend_server/persona/prompt_template/v1/action_object_v2.txt; run_gpt_prompt.py run_gpt_prompt_action_game_object lines 726-780; plan.py generate_action_game_object lines 221-223; execute.py lines 79-83",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "LOCATION (paper): the paper describes choosing a location by walking down the agent's environment tree with one prompt per level, then animating the move with a path-finding algorithm.",
+    "evidence": "\"Recursively starting at the root of the agent's environment tree, we prompt the model to find the most suitable area.\" / \"We then use the same process recursively to determine the most appropriate subarea within the chosen area until we reach a leaf node of the agent's environment tree.\" / \"Finally, we use traditional game path algorithms to animate the agent's movement\"",
+    "source": "https://arxiv.org/html/2304.03442 Section 5.1",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "EXECUTE: execute.py samples up to 4 tiles at the target address, prefers tiles no other agent occupies, and takes the shortest path. For a chat ('<persona> X') the agent walks to the middle of the path between the two agents. For a wait ('<waiting> x y') it stays on its tile.",
+    "evidence": "\"target_tiles = random.sample(list(target_tiles), 4)\" / \"if j[0] in persona_name_set: pass_curr_tile = True\" / \"if \\\"<persona>\\\" in plan: ... target_tiles = [potential_path[int(len(potential_path)/2)]]\" / \"elif \\\"<waiting>\\\" in plan: x = int(plan.split()[1]) y = int(plan.split()[2]) target_tiles = [[x, y]]\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/execute.py execute() lines 48-145",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "PERCEIVE parameters: the class defaults are vision_r=4, att_bandwidth=3 and retention=5, but each agent's bootstrap scratch.json overrides them. In both released base simulations Isabella has vision_r=8, att_bandwidth=8, retention=8.",
+    "evidence": "scratch.py: \"self.vision_r = 4\" / \"self.att_bandwidth = 3\" / \"self.retention = 5\" / \"self.vision_r = scratch_load[\\\"vision_r\\\"]\" | Isabella scratch.json: vision_r = 8, att_bandwidth = 8, retention = 8",
+    "source": "reverie/backend_server/persona/memory_structures/scratch.py __init__ lines 16-23, 165-167; environment/frontend_server/storage/base_the_ville_n25/personas/Isabella Rodriguez/bootstrap_memory/scratch.json (same in base_the_ville_isabella_maria_klaus)",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "PERCEIVE: the agent sees tiles within a square of radius vision_r, but only events in its own arena (room). Events are sorted by distance and the nearest att_bandwidth are kept. An event is stored, and passed on to retrieval, only if its (s,p,o) triple is not among the newest `retention` events in memory. Each new event gets an importance score from the LLM ('idle' scores 1).",
+    "evidence": "\"nearby_tiles = maze.get_nearby_tiles(persona.scratch.curr_tile, persona.scratch.vision_r)\" / \"if maze.get_tile_path(tile, \\\"arena\\\") == curr_arena_path:\" / \"for dist, event in percept_events_list[:persona.scratch.att_bandwidth]:\" / \"latest_events = persona.a_mem.get_summarized_latest_events(persona.scratch.retention) / if p_event not in latest_events:\" / \"event_poignancy = generate_poig_score(persona, \\\"event\\\", desc_embedding_in)\" | maze.py: \"Note that this implementation looks at a square boundary when determining what is within the radius.\" | associative_memory.py: \"for e_node in self.seq_event[:retention]:\" and \"self.seq_event[0:0] = [node]\" (newest first)",
+    "source": "reverie/backend_server/persona/cognitive_modules/perceive.py perceive() lines 46-181; maze.py get_nearby_tiles lines 286-303; persona/memory_structures/associative_memory.py lines 177, 274-278",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "PERCEIVE: when an agent perceives its own 'chat with' event, the full conversation text is saved as a chat memory node, scored for importance with a separate prompt, and linked to the event.",
+    "evidence": "\"if p_event[0] == f\\\"{persona.name}\\\" and p_event[1] == \\\"chat with\\\": ... chat_node = persona.a_mem.add_chat(persona.scratch.curr_time, None, curr_event[0], curr_event[1], curr_event[2], persona.scratch.act_description, keywords, chat_poignancy, chat_embedding_pair, persona.scratch.chat)\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/perceive.py lines 152-172",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "RETRIEVE for reactions: retrieve() matches keywords from the perceived event's subject, predicate and object. It is not the embedding-based new_retrieve. It returns {curr_event, events, thoughts} for each perceived event.",
+    "evidence": "\"retrieved[event.description][\\\"curr_event\\\"] = event\" / \"relevant_events = persona.a_mem.retrieve_relevant_events(event.subject, event.predicate, event.object)\" / \"relevant_thoughts = persona.a_mem.retrieve_relevant_thoughts(event.subject, event.predicate, event.object)\" | associative_memory.py: \"if i in self.kw_to_event: ret += self.kw_to_event[i]\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/retrieve.py retrieve() lines 16-46; associative_memory.py retrieve_relevant_events lines 317-326",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "REACT, choosing the event: _choose_retrieved drops the agent's own events. It then picks at random (random.choice) among events about other agents (subject contains no ':'), or failing that among non-idle events. No random.seed call appears in reverie.py, maze.py or persona/.",
+    "evidence": "\"if curr_event.subject == persona.name: del retrieved[event_desc]\" / \"# Always choose persona first.\" / \"if (\\\":\\\" not in curr_event.subject and curr_event.subject != persona.name): priority += [rel_ctx] / if priority: return random.choice(priority)\" / \"# Skip idle.\" | grep 'random.seed' over reverie.py maze.py persona/ returned no matches",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py _choose_retrieved lines 655-696",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "REACT gate: only events about another agent can trigger a reaction; object events never do. The agent does not react while it is chatting or waiting. lets_talk is tried first and returns 'chat with X'. Otherwise lets_react can return 'wait: <time>'.",
+    "evidence": "\"if persona.scratch.chatting_with: return False / if \\\"<waiting>\\\" in persona.scratch.act_address: return False\" / \"if \\\":\\\" not in curr_event.subject: # this is a persona event. if lets_talk(persona, personas[curr_event.subject], retrieved): return f\\\"chat with {curr_event.subject}\\\" react_mode = lets_react(...) return react_mode / return False\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py _should_react lines 784-803",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "REACT, conditions for talking (lets_talk): both agents must have an action. Neither may be sleeping, the hour may not be 23, the target may not be waiting, neither may already be chatting, and the cooldown counter for this pair must be at or below 0. Then the LLM decides via decide_to_talk.",
+    "evidence": "\"if (\\\"sleeping\\\" in target_persona.scratch.act_description or \\\"sleeping\\\" in init_persona.scratch.act_description): return False / if init_persona.scratch.curr_time.hour == 23: return False / if \\\"<waiting>\\\" in target_persona.scratch.act_address: return False / if (target_persona.scratch.chatting_with or init_persona.scratch.chatting_with): return False / if (target_persona.name in init_persona.scratch.chatting_with_buffer): if init_persona.scratch.chatting_with_buffer[target_persona.name] > 0: return False / if generate_decide_to_talk(init_persona, target_persona, retrieved): return True\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py _should_react.lets_talk lines 715-744",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "REACT, decide_to_talk prompt: template v2/decide_to_talk_v2.txt, a chain-of-thought yes/no question. Inputs are the retrieved events (verb changed to 'was') and thoughts, the time, when the pair last chatted and about what, and what each agent is doing or heading to. It uses text-davinci-003 at temperature 0 with max_tokens 20; the fallback is 'yes'.",
+    "evidence": "Template: \"Task -- given context, determine whether the subject will initiate a conversation with another. \\nFormat: \\nContext: []\\nQuestion: []\\nReasoning: []\\nAnswer in \\\"yes\\\" or \\\"no\\\": []\\n---\\nContext: !<INPUT 0>! \\nRight now, it is !<INPUT 1>!. !<INPUT 2>! and !<INPUT 3>! last chatted at !<INPUT 4>! about !<INPUT 5>!. \\n!<INPUT 6>! \\n!<INPUT 7>! \\n\\nQuestion: Would !<INPUT 8>! initiate a conversation with !<INPUT 9>!? \\n\\nReasoning: Let's think step by step.\" | code: \"init_p_desc = f\\\"{init_persona.name} is on the way to {init_act_desc}\\\"\" / \"fs = \\\"yes\\\"\"",
+    "source": "reverie/backend_server/persona/prompt_template/v2/decide_to_talk_v2.txt; run_gpt_prompt.py run_gpt_prompt_decide_to_talk lines 1244-1339",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "REACT, possible bug in decide_to_talk: the template asks for 'Answer in \"yes\" or \"no\":' (with quotes), but the parser splits on 'Answer in yes or no:' (without quotes). If the model copies the quoted format, every one of the 5 retries at temperature 0 fails to parse, and the fallback 'yes' is used. Talking would then always be chosen whenever the conditions above pass.",
+    "evidence": "Template: \"Answer in \\\"yes\\\" or \\\"no\\\": []\" | validator: \"if gpt_response.split(\\\"Answer in yes or no:\\\")[-1].strip().lower() in [\\\"yes\\\", \\\"no\\\"]: return True / return False\" / \"fs = \\\"yes\\\"\" / safe_generate_response: \"for i in range(repeat): ... return fail_safe_response\"",
+    "source": "reverie/backend_server/persona/prompt_template/v2/decide_to_talk_v2.txt; run_gpt_prompt.py run_gpt_prompt_decide_to_talk lines 1306-1319; gpt_structure.py safe_generate_response lines 255-273",
+    "confidence": "likely"
+   },
+   {
+    "claim": "REACT, wait-or-continue (lets_react): this check runs only when both agents target the same address (e.g., the same bathroom object) and the initiator is still walking there. Template v2/decide_to_react_v1.txt offers Option 1 (wait) or Option 2 (continue). Option 1 makes the agent wait until 1 minute before the target's action ends. Option 2, and the fallback '3', mean no reaction.",
+    "evidence": "\"if init_persona.scratch.planned_path == []: return False / if (init_persona.scratch.act_address != target_persona.scratch.act_address): return False\" / \"if react_mode == \\\"1\\\": wait_until = ((target_persona.scratch.act_start_time + datetime.timedelta(minutes=target_persona.scratch.act_duration - 1)).strftime(\\\"%B %d, %Y, %H:%M:%S\\\")) return f\\\"wait: {wait_until}\\\" elif react_mode == \\\"2\\\": return False\" | Template: \"Task -- given context and three options that a subject can take, determine which option is the most acceptable.\" ... \"Option 1: Wait on !<INPUT 5>! until !<INPUT 6>! is done !<INPUT 7>!\\nOption 2: Continue on to !<INPUT 8>! now\\nReasoning: \" | \"fs = \\\"3\\\"\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py _should_react.lets_react lines 746-782; prompt_template/v2/decide_to_react_v1.txt; run_gpt_prompt.py run_gpt_prompt_decide_to_react lines 1344-1437",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "REACT (paper vs code): the paper describes one prompt, 'Should John react to the observation, and if so, what would be an appropriate reaction?', whose context comes from two retrieval queries. The released code instead uses the yes/no decide_to_talk and the two-option decide_to_react. The relationship-summary retrieval described in the paper appears in the code's conversation module (agent_chat_v2), not in the reaction decision.",
+    "evidence": "Paper: \"Should John react to the observation, and if so, what would be an appropriate reaction?\" / \"The context summary is generated through two prompts that retrieve memories via the queries \\\"What is [observer]'s relationship with the [observed entity]?\\\" and \\\"[Observed entity] is [action status of the observed entity]\\\"\" | code agent_chat_v2: \"focal_points = [f\\\"{target_persona.scratch.name}\\\"]\" / \"relationship = generate_summarize_agent_relationship(init_persona, target_persona, retrieved)\" / \"focal_points = [f\\\"{relationship}\\\", f\\\"{target_persona.scratch.name} is {target_persona.scratch.act_description}\\\", last_chat]\" | grep for 'Should .* react to the observation' in code found nothing",
+    "source": "https://arxiv.org/html/2304.03442 Section 4.3.1; reverie/backend_server/persona/cognitive_modules/converse.py agent_chat_v2 lines 126-179",
+    "confidence": "likely"
+   },
+   {
+    "claim": "SCHEDULE REGENERATION after a reaction (_create_react): the LLM rewrites a window of the schedule. The window starts at the current original-hourly block. It covers that block if it is at least 120 minutes long, otherwise this block plus the next one (the +2-hour else branch is effectively unreachable). The decomposed schedule f_daily_schedule[start_index:end_index] is replaced by the new schedule, and the inserted act becomes the current action.",
+    "evidence": "\"start_hour = int (min_sum/60)\" / \"if (p.scratch.f_daily_schedule_hourly_org[p.scratch.get_f_daily_schedule_hourly_org_index()][1] >= 120): end_hour = start_hour + p.scratch.f_daily_schedule_hourly_org[...][1]/60\" / \"else: end_hour = start_hour + 2\" / \"ret = generate_new_decomp_schedule(p, inserted_act, inserted_act_dur, start_hour, end_hour) / p.scratch.f_daily_schedule[start_index:end_index] = ret / p.scratch.add_new_action(act_address, inserted_act_dur, inserted_act, ...)\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py _create_react lines 806-857",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "SCHEDULE REGENERATION input: the program keeps the schedule up to now, cuts the current subtask short at the current minute and renames it '(on the way to ...)', and adds the inserted act with its duration. The LLM then completes the rest of the window.",
+    "evidence": "\"today_min_pass = (int(p.scratch.curr_time.hour) * 60 + int(p.scratch.curr_time.minute) + 1)\" / \"truncated_act_dur += [[p.scratch.f_daily_schedule[count][0], dur_sum - today_min_pass]]\" / \"x = truncated_act_dur[-1][0].split(\\\"(\\\")[0].strip() + \\\" (on the way to \\\" + truncated_act_dur[-1][0].split(\\\"(\\\")[-1][:-1] + \\\")\\\"\" / \"inserted_act = truncated_act_dur[-1][0].split(\\\"(\\\")[0].strip() + \\\" (\\\" + inserted_act + \\\")\\\"\" / \"truncated_act_dur += [[inserted_act, inserted_act_dur]]\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py generate_new_decomp_schedule lines 316-401",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "SCHEDULE REGENERATION prompt: template v2/new_decomp_schedule_v1.txt, text-davinci-003 at temperature 0 with max_tokens 1000. Lines have the form 'HH:MM ~ HH:MM -- act'. The answer is accepted only if its total minutes equal the window length. The fallback joins the shortened schedule with the remaining original items, trimmed to fit.",
+    "evidence": "Template: \"Here was !<INPUT 0>!'s originally planned schedule from !<INPUT 1>! to !<INPUT 2>!. \\n!<INPUT 3>!\\n\\nBut !<INPUT 4>! unexpectedly ended up !<INPUT 5>! for !<INPUT 6>! minutes. Revise !<INPUT 7>!'s schedule from !<INPUT 8>! to !<INPUT 9>! accordingly (it has to end by !<INPUT 10>!). \\nThe revised schedule:\\n!<INPUT 11>!\" | validator: \"if int(dur_sum) != int(delta_min): return False\" | fail-safe: \"ret = truncated_act_dur[:] / ret += main_act_dur[len(ret)-1:]\"",
+    "source": "reverie/backend_server/persona/prompt_template/v2/new_decomp_schedule_v1.txt; run_gpt_prompt.py run_gpt_prompt_new_decomp_schedule lines 1090-1237",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "SCHEDULE REGENERATION (paper): after a reaction, the existing plan is regenerated from the time of the reaction, and dialogue is generated if the reaction is an interaction.",
+    "evidence": "\"We then regenerate the agent's existing plan starting from the time when the reaction takes place. Finally, if the action indicates an interaction between agents, we generate their dialogue.\"",
+    "source": "https://arxiv.org/html/2304.03442 Section 4.3.1",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "WAIT reaction (_wait_react): the agent's new action is 'waiting to start <its subtask>', lasting from now until the wait time plus 1 minute. Its address is '<waiting> x y' on its current tile, its emoji is the hourglass, and its schedule is regenerated with this inserted act.",
+    "evidence": "\"inserted_act = f'waiting to start {p.scratch.act_description.split(\\\"(\\\")[-1][:-1]}'\" / \"inserted_act_dur = (end_time.minute + end_time.hour * 60) - (p.scratch.curr_time.minute + p.scratch.curr_time.hour * 60) + 1\" / \"act_address = f\\\"<waiting> {p.scratch.curr_tile[0]} {p.scratch.curr_tile[1]}\\\"\" / \"act_pronunciatio = \\\"⌛\\\"\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py _wait_react lines 907-928",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "CONVERSATION trigger: when _should_react returns 'chat with X', _chat_react generates the whole conversation (generate_convo, which calls agent_chat_v2) and a one-sentence summary. The summary becomes the inserted act for BOTH agents.",
+    "evidence": "\"if reaction_mode[:9] == \\\"chat with\\\": _chat_react(maze, persona, focused_event, reaction_mode, personas)\" / \"convo, duration_min = generate_convo(maze, init_persona, target_persona) / convo_summary = generate_convo_summary(init_persona, convo) / inserted_act = convo_summary / inserted_act_dur = duration_min\" / generate_convo: \"convo = agent_chat_v2(maze, init_persona, target_persona)\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py plan() lines 980-987, _chat_react lines 860-871, generate_convo lines 277-293",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "CONVERSATION generation (agent_chat_v2): at most 8 rounds, i.e. 16 utterances, alternating between initiator and target. Before each utterance the speaker retrieves 50 memories about the other person, summarizes the relationship, then retrieves 15 memories using that summary, what the other person is doing, and the last 4 lines. The conversation stops early when an utterance's end flag is true. The target never separately decides whether to answer; it always speaks next unless the conversation has ended.",
+    "evidence": "\"for i in range(8): focal_points = [f\\\"{target_persona.scratch.name}\\\"] / retrieved = new_retrieve(init_persona, focal_points, 50) / relationship = generate_summarize_agent_relationship(init_persona, target_persona, retrieved)\" / \"for i in curr_chat[-4:]:\" / \"retrieved = new_retrieve(init_persona, focal_points, 15) / utt, end = generate_one_utterance(maze, init_persona, target_persona, retrieved, curr_chat) / curr_chat += [[init_persona.scratch.name, utt]] / if end: break\" (mirrored for target_persona)",
+    "source": "reverie/backend_server/persona/cognitive_modules/converse.py agent_chat_v2 lines 126-179",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "CONVERSATION utterance prompt: template v3_ChatGPT/iterative_convo_v1.txt, sent to gpt-3.5-turbo. It returns JSON with the utterance and a boolean saying whether the conversation ended. Any value containing 'f' or 'F' means it continues. The fallback is utterance '...' with end=False. The context line is '<A> was <act> when <A> saw <B> in the middle of <act>. <A> is initiating a conversation with <B>.' A previous chat is mentioned only if one with this person exists and the agent's latest chat was at most 480 minutes ago.",
+    "evidence": "Template: \"Task: Given the above, what should !<INPUT 9>! say to !<INPUT 10>! next in the conversation? And did it end the conversation?\\n\\nOutput format: Output a json of the following format: \\n{\\n\\\"!<INPUT 11>!\\\": \\\"<!<INPUT 12>!'s utterance>\\\",\\n\\\"Did the conversation end with !<INPUT 13>!'s utterance?\\\": \\\"<json Boolean>\\\"\\n}\" | code: \"if \\\"f\\\" in str(cleaned[1]) or \\\"F\\\" in str(cleaned[1]): cleaned_dict[\\\"end\\\"] = False\" / \"cleaned_dict[\\\"utterance\\\"] = \\\"...\\\"\" / \"if int((persona.scratch.curr_time - persona.a_mem.seq_chat[-1].created).total_seconds()/60) > 480: prev_convo_insert = \\\"\\\"\" / converse.py: \"curr_context += (f\\\"{init_persona.scratch.name} \\\" + f\\\"is initiating a conversation with \\\" + f\\\"{target_persona.scratch.name}.\\\")\"",
+    "source": "reverie/backend_server/persona/prompt_template/v3_ChatGPT/iterative_convo_v1.txt; run_gpt_prompt.py run_gpt_generate_iterative_chat_utt lines 2821-2911; converse.py generate_one_utterance lines 106-124; gpt_structure.py ChatGPT_request (model=\"gpt-3.5-turbo\")",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "CONVERSATION timing: the whole conversation is generated in a single 10-second step, before the two agents walk to each other. The model does not estimate how long it takes to say a line or to reply. The program sets the duration from text length: minutes = ceil(int(len(text)/8)/30), where text is all 'speaker: utterance' lines, i.e. about 240 characters per game minute. The paper does not explain this formula. This bears directly on the user's proposal: Smallville has no per-utterance or response-delay timing.",
+    "evidence": "\"for row in convo: speaker = row[0] utt = row[1] all_utt += f\\\"{speaker}: {utt}\\\\n\\\" / convo_length = math.ceil(int(len(all_utt)/8) / 30)\" / \"return convo, convo_length\" | _chat_react sets act_address \"<persona> {target_persona.name}\" only after generate_convo returns",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py generate_convo lines 277-293, _chat_react lines 868-904",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "CONVERSATION end time: chatting_end_time = the target's current time rounded up to the next whole minute, plus the conversation length in minutes.",
+    "evidence": "\"curr_time = target_persona.scratch.curr_time / if curr_time.second != 0: temp_curr_time = curr_time + datetime.timedelta(seconds=60 - curr_time.second) / chatting_end_time = temp_curr_time + datetime.timedelta(minutes=inserted_act_dur) / else: chatting_end_time = curr_time + datetime.timedelta(minutes=inserted_act_dur)\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py _chat_react lines 875-880",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "CONVERSATION effect on both agents: both get the same inserted act (the summary), the same duration, the same chatting_end_time and the chat text. Each gets address '<persona> <other>', event (self, 'chat with', other), chatting_with = other, a cooldown counter of 800 for the other, and the speech-bubble emoji. Both schedules are rewritten through _create_react.",
+    "evidence": "\"for role, p in [(\\\"init\\\", init_persona), (\\\"target\\\", target_persona)]: if role == \\\"init\\\": act_address = f\\\"<persona> {target_persona.name}\\\" / act_event = (p.name, \\\"chat with\\\", target_persona.name) / chatting_with = target_persona.name / chatting_with_buffer = {} / chatting_with_buffer[target_persona.name] = 800\" ... \"act_pronunciatio = \\\"💬\\\"\" / \"_create_react(p, inserted_act, inserted_act_dur, act_address, act_event, chatting_with, convo, chatting_with_buffer, chatting_end_time, ...)\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py _chat_react lines 882-904",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "CONVERSATION summary prompt: template v3_ChatGPT/summarize_conversation_v1.txt, sent to gpt-3.5-turbo. The result is prefixed with 'conversing about '; the fallback is 'conversing with a housemate about morning greetings'.",
+    "evidence": "Template: \"Conversation: \\n!<INPUT 0>!\\n\\nSummarize the conversation above in one sentence:\\nThis is a conversation about\" | code: \"ret = \\\"conversing about \\\" + gpt_response.strip()\" / \"return \\\"conversing with a housemate about morning greetings\\\"\" / \"example_output = \\\"conversing about what to eat for lunch\\\"\"",
+    "source": "reverie/backend_server/persona/prompt_template/v3_ChatGPT/summarize_conversation_v1.txt; run_gpt_prompt.py run_gpt_prompt_summarize_conversation lines 1591-1642",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "DURING a chat: the action ends at chatting_end_time instead of start time plus duration. Chatting agents do not react to anything new, and nobody can start a chat with either of them.",
+    "evidence": "scratch.py act_check_finished: \"if self.chatting_with: end_time = self.chatting_end_time\" / \"if end_time.strftime(\\\"%H:%M:%S\\\") == self.curr_time.strftime(\\\"%H:%M:%S\\\"): return True\" | plan.py: \"# If the persona is chatting right now, default to no reaction if persona.scratch.chatting_with: return False\" / lets_talk: \"if (target_persona.scratch.chatting_with or init_persona.scratch.chatting_with): return False\"",
+    "source": "reverie/backend_server/persona/memory_structures/scratch.py act_check_finished lines 533-558; plan.py _should_react lines 732-734, 785-786",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "AFTER a chat (reflect.py): 10 seconds before chatting_end_time, each agent writes two thoughts from the transcript: a 'For X's planning: ...' note (template planning_thought_on_convo_v1) and a memo of what X found interesting (template memo_on_convo_v1). Both are linked to the chat node and expire after 30 days. The chat therefore affects later plans only through memory; the schedule itself was already rewritten when the chat started.",
+    "evidence": "\"if persona.scratch.curr_time + datetime.timedelta(0,10) == persona.scratch.chatting_end_time:\" / \"evidence = [persona.a_mem.get_last_chat(persona.scratch.chatting_with).node_id]\" / \"planning_thought = f\\\"For {persona.scratch.name}'s planning: {planning_thought}\\\"\" / \"memo_thought = f\\\"{persona.scratch.name} {memo_thought}\\\"\" | planning template: \"Write down if there is anything from the conversation that !<INPUT 1>! need to remember for her planning, from !<INPUT 2>!'s perspective, in a full sentence.\" | memo template: \"Write down if there is anything from the conversation that !<INPUT 1>! might have found interesting from !<INPUT 2>!'s perspective, in a full sentence.\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/reflect.py reflect() lines 189-244; prompt_template/v2/planning_thought_on_convo_v1.txt; prompt_template/v3_ChatGPT/memo_on_convo_v1.txt",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "AFTER a chat: when the chat action ends, the next item comes from the rewritten f_daily_schedule. Once the current event is no longer 'chat with', the chat fields are cleared. Every step, the cooldown counter for each other person (except a current chat partner) drops by 1. Starting from 800, the pair cannot chat again for about 800 steps × 10 s ≈ 2.2 game hours.",
+    "evidence": "\"if persona.scratch.act_event[1] != \\\"chat with\\\": persona.scratch.chatting_with = None persona.scratch.chat = None persona.scratch.chatting_end_time = None\" / \"for persona_name, buffer_count in curr_persona_chat_buffer.items(): if persona_name != persona.scratch.chatting_with: persona.scratch.chatting_with_buffer[persona_name] -= 1\" | lets_talk: \"if init_persona.scratch.chatting_with_buffer[target_persona.name] > 0: return False\"",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py plan() lines 991-1005, lets_talk lines 736-738; base meta.json sec_per_step 10",
+    "confidence": "likely"
+   },
+   {
+    "claim": "DIALOGUE (paper vs code): the paper says the listener decides whether to respond and the dialogue continues until one agent ends it. In the code there is no separate respond decision; only the JSON end flag or the 8-round cap ends the dialogue.",
+    "evidence": "Paper: \"From Eddy's perspective, John initiating the dialogue is seen as an event to which he may want to react.\" / \"If he decides to respond, we generate Eddy's utterance using his summarized memory and the current dialogue history\" / \"The continuation of this dialogue is generated using the same mechanism until one of the two agents decides to end the dialogue.\" | code: \"for i in range(8):\" ... \"if end: break\"",
+    "source": "https://arxiv.org/html/2304.03442 Section 4.3.2; reverie/backend_server/persona/cognitive_modules/converse.py agent_chat_v2 lines 130-172",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "IMPLEMENTATION detail: add_new_action ignores the act_start_time argument it is given and always uses the current time.",
+    "evidence": "\"def add_new_action(self, ... act_obj_event, act_start_time=None):\" ... \"self.act_start_time = self.curr_time\"",
+    "source": "reverie/backend_server/persona/memory_structures/scratch.py add_new_action lines 484-516",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "MODELS: functions using safe_generate_response call the OpenAI Completion API with the engine named in each gpt_param (text-davinci-002 or -003). The 'ChatGPT plugin' paths (conversation summary, relationship summary, iterative chat, memo) and revise_identity use gpt-3.5-turbo. Embeddings use text-embedding-ada-002.",
+    "evidence": "\"response = openai.Completion.create(model=gpt_parameter[\\\"engine\\\"], prompt=prompt, temperature=gpt_parameter[\\\"temperature\\\"], ...\" / \"completion = openai.ChatCompletion.create(model=\\\"gpt-3.5-turbo\\\", messages=[{\\\"role\\\": \\\"user\\\", \\\"content\\\": prompt}])\" / \"def get_embedding(text, model=\\\"text-embedding-ada-002\\\"):\"",
+    "source": "reverie/backend_server/persona/prompt_template/gpt_structure.py GPT_request lines 197-224, ChatGPT_request lines 59-81, get_embedding lines 276-281",
+    "confidence": "confirmed"
+   }
+  ],
+  "open_questions": [
+   "Does decide_to_talk actually always fall back to 'yes'? This depends on whether the model copies the quoted 'Answer in \"yes\" or \"no\":' line. To verify, run the prompt on the local model, or inspect a released run's logs.",
+   "What is the formula ceil(int(len(text)/8)/30) minutes meant to measure? Neither the code nor the paper says. It works out to about 240 characters per game minute. For the user's goal (the model estimates how long each line takes and how long the listener takes to reply), Smallville offers no precedent. It generates the whole dialogue in one 10-second step and assigns one total duration.",
+   "The paper says '1 s real = 1 min game', but the code fixes only game time per step (10 s). Real time per step comes from LLM latency, and the 25-agent run took 'multiple days' for two game days. Before matching 'the same time as Smallville', decide which is meant: the 10-second game step, or the paper's real-to-game ratio, which the code does not enforce.",
+   "Cost of adopting a 10-second step in the roommate sim: 86 days × 8,640 steps per day = 743,040 steps, versus 1,786 active 30-minute ticks in the current README. In Smallville most steps make no LLM call except for perception importance scores and reaction checks on new events. This should be estimated before switching.",
+   "If the model sets utterance and reply durations, the program would still need to clamp and apply them so the program keeps owning state (README rule). It is also unknown how this interacts with README D13 option (b), a bounded exchange within one tick, and with byte-identical scripted replay.",
+   "Not checked: the compressed_storage meta.json of the UIST 25-agent run (March20_the_ville_n25_UIST_RUN-step-1-141), to confirm that run also used sec_per_step = 10; the Phaser frame rate in the live frontend; and retrieve.py new_retrieve weights (recency_decay 0.99 per scratch.py), beyond what is quoted.",
+   "The paper's reaction prompt ('Should John react to the observation...') and its Appendix A cached summary (retrieval on core characteristics, daily occupation and feelings) were not found in the released code (grep over reverie.py, persona/ and the fetched templates). They may have been in an unreleased version."
+  ]
+ },
+ {
+  "topic": "Generative Agents (Smallville, Park et al. 2023): memory node structure, importance (poignancy) scoring, retrieval, reflection, identity stable set / 'currently', what carries over between days, and, because the user asked about it, how game time and conversation length are set. All code was fetched with curl from raw.githubusercontent.com (branch main) on 2026-10-10; the paper was fetched from arxiv.org/html/2304.03442 (v2, 6 Aug 2023). Line numbers refer to the files as fetched.",
+  "findings": [
+   {
+    "claim": "A memory record (ConceptNode) has these fields: node_id, node_count, type_count, type (thought / event / chat), depth, created, expiration, last_accessed (set equal to created when the node is made), subject/predicate/object (an SPO triple), description, embedding_key, poignancy, keywords, and filling (evidence pointers or chat content).",
+    "evidence": "self.type = node_type # thought / event / chat\n    self.depth = depth\n    self.created = created\n    self.expiration = expiration\n    self.last_accessed = self.created\n    self.subject = s\n    self.predicate = p\n    self.object = o\n    self.description = description\n    self.embedding_key = embedding_key\n    self.poignancy = poignancy\n    self.keywords = keywords\n    self.filling = filling",
+    "source": "https://raw.githubusercontent.com/joonspk-research/generative_agents/main/reverie/backend_server/persona/memory_structures/associative_memory.py, class ConceptNode.__init__, lines 19-43",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "The paper describes a memory object more simply: a natural-language description, a creation timestamp, and a most-recent-access timestamp. The basic type is an 'observation'.",
+    "evidence": "It is a list of memory objects, where each object contains a natural language description, a creation timestamp, and a most recent access timestamp. The most basic element of the memory stream is an observation, which is an event directly perceived by an agent.",
+    "source": "https://arxiv.org/html/2304.03442 Section 4.1 (Memory and Retrieval, Approach)",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "The memory stream keeps three separate newest-first lists (seq_event, seq_thought, seq_chat) plus keyword indexes. New nodes are inserted at the front. Events and chats have depth 0. A thought's depth is 1 plus the maximum depth of the nodes it cites (filling), which is how reflection trees form.",
+    "evidence": "self.seq_event[0:0] = [node] ... depth = 0 (add_event); depth = 1 \n    try: \n      if filling: \n        depth += max([self.id_to_node[i].depth for i in filling]) (add_thought)",
+    "source": "associative_memory.py add_event lines 153-196, add_thought lines 199-240, add_chat lines 243-271",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Expiration is set but never read. Perceived events and chats are stored with expiration None. Thoughts (reflections, daily-plan thoughts, post-conversation thoughts, whispers) get created + 30 days. No fetched file filters on expiration, so in effect nothing is ever forgotten.",
+    "evidence": "perceive.py: persona.a_mem.add_event(persona.scratch.curr_time, None, ...); reflect.py: expiration = persona.scratch.curr_time + datetime.timedelta(days=30). grep for '.expiration' in all fetched .py files finds only save/load in associative_memory.py.",
+    "source": "perceive.py lines 167-177; reflect.py lines 124, 220, 236; plan.py line 506; converse.py lines 247, 284; grep over the fetched files (retrieve.py, reflect.py, perceive.py, plan.py, converse.py, execute.py, persona.py, reverie.py)",
+    "confidence": "likely"
+   },
+   {
+    "claim": "How an event node is built at perception. The agent sees tiles within vision_r, keeps only events in its own arena, takes the att_bandwidth closest ones, and stores an event only if its (s,p,o) triple is not among the last `retention` events. An object with no predicate becomes '<obj> is idle'. Keywords are {subject, object}. The embedding key is the text inside the parentheses of the description, if there are any.",
+    "evidence": "for dist, event in percept_events_list[:persona.scratch.att_bandwidth]: ... if not p: p = \"is\"; o = \"idle\"; desc = \"idle\" ... latest_events = persona.a_mem.get_summarized_latest_events(persona.scratch.retention)\n    if p_event not in latest_events: ... keywords.update([sub, obj])",
+    "source": "https://raw.githubusercontent.com/joonspk-research/generative_agents/main/reverie/backend_server/persona/cognitive_modules/perceive.py, perceive(), lines 100-177",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "The perception settings in the shipped bootstrap files override the code defaults. scratch.py defaults are vision_r=4, att_bandwidth=3, retention=5. The bootstrap scratch.json files (both the 3-agent and the 25-agent base) use vision_r=8, att_bandwidth=8, retention=8.",
+    "evidence": "scratch.py: self.vision_r = 4 / self.att_bandwidth = 3 / self.retention = 5; base_the_ville_isabella_maria_klaus/personas/Isabella Rodriguez/bootstrap_memory/scratch.json: \"vision_r\": 8, \"att_bandwidth\": 8, \"retention\": 8",
+    "source": "scratch.py lines 19-23; https://raw.githubusercontent.com/joonspk-research/generative_agents/main/environment/frontend_server/storage/base_the_ville_isabella_maria_klaus/personas/Isabella%20Rodriguez/bootstrap_memory/scratch.json (same values checked in 5 base_the_ville_n25 personas)",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Chat memory works in two layers. When an agent perceives its own 'chat with' event, a chat node is stored first. Its description is act_description (a one-sentence conversation summary), its filling is the full utterance list persona.scratch.chat, and its poignancy comes from the chat prompt. Then an event node is stored whose filling points to that chat node.",
+    "evidence": "if p_event[0] == f\"{persona.name}\" and p_event[1] == \"chat with\": ... chat_node = persona.a_mem.add_chat(persona.scratch.curr_time, None, curr_event[0], curr_event[1], curr_event[2], persona.scratch.act_description, keywords, chat_poignancy, chat_embedding_pair, persona.scratch.chat)\n        chat_node_ids = [chat_node.node_id]",
+    "source": "perceive.py lines 152-177",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Importance (poignancy) prompt as written in the paper: a 1-10 scale anchored at mundane (1) and poignant (10). It is scored when the memory is created.",
+    "evidence": "On the scale of 1 to 10, where 1 is purely mundane (e.g., brushing teeth, making bed) and 10 is extremely poignant (e.g., a break up, college acceptance), rate the likely poignancy of the following piece of memory.\nMemory: buying groceries at The Willows Market and Pharmacy\nRating: <fill in> ... The importance score is generated at the time the memory object is created.",
+    "source": "https://arxiv.org/html/2304.03442 Section 4.1 (Importance)",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "The event-poignancy prompt in the code differs from the paper's version. It puts the agent's identity stable set (ISS) first, so the score is persona-specific, and it says 'event for <name>'. The ChatGPT wrapper then asks for JSON with this instruction: 'The output should ONLY contain ONE integer value on the scale of 1 to 10.' Settings: temperature 0 is written in gpt_param, but the ChatGPT path does not pass it to the API; the fail_safe value is 4.",
+    "evidence": "Here is a brief description of !<INPUT 0>!. \n!<INPUT 1>!\n\nOn the scale of 1 to 10, where 1 is purely mundane (e.g., brushing teeth, making bed) and 10 is extremely poignant (e.g., a break up, college acceptance), rate the likely poignancy of the following event for !<INPUT 2>!.\n\nEvent: !<INPUT 3>!\nRate (return a number between 1 to 10):",
+    "source": "https://raw.githubusercontent.com/joonspk-research/generative_agents/main/reverie/backend_server/persona/prompt_template/v3_ChatGPT/poignancy_event_v1.txt; run_gpt_prompt.py run_gpt_prompt_event_poignancy lines 1845-1895 (prompt_input = [name, get_str_iss(), name, event_description])",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "There are separate chat and thought poignancy templates with their own anchors. Chat: 'routine morning greetings' = 1, 'a conversation about breaking up, a fight' = 10. Thought: 'I need to do the dishes' = 1, 'I wish to become a professor, I love Elie' = 10. The chat score is computed on the one-sentence summary (act_description), not on the full transcript.",
+    "evidence": "poignancy_chat_v1.txt: \"where 1 is purely mundane (e.g., routine morning greetings) and 10 is extremely poignant (e.g., a conversation about breaking up, a fight), rate the likely poignancy of the following conversation\"; poignancy_thought_v1.txt: \"where 1 is purely mundane (e.g., I need to do the dishes, I need to walk the dog) and 10 is extremely significant (e.g., I wish to become a professor, I love Elie)\"; perceive.py: run_gpt_prompt_chat_poignancy(persona, persona.scratch.act_description)",
+    "source": "prompt_template/v3_ChatGPT/poignancy_chat_v1.txt, poignancy_thought_v1.txt; perceive.py generate_poig_score lines 15-23",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Reflections are not scored with the thought template. generate_poig_score in reflect.py sends 'thought' to run_gpt_prompt_event_poignancy, so reflections are rated with the EVENT prompt. run_gpt_prompt_thought_poignancy is defined but never called in the fetched modules.",
+    "evidence": "if event_type == \"event\" or event_type == \"thought\": \n    return run_gpt_prompt_event_poignancy(persona, description)[0]",
+    "source": "reflect.py generate_poig_score lines 73-83 (converse.py lines 226-236 has the same code)",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Idle events get a fixed importance of 1 with no LLM call. They are also excluded from scored retrieval and from reflection focal-point input, and they do not raise keyword strength.",
+    "evidence": "if \"is idle\" in description: \n    return 1  (perceive.py/reflect.py); for i in persona.a_mem.seq_event + persona.a_mem.seq_thought if \"idle\" not in i.embedding_key (retrieve.py new_retrieve, reflect.py generate_focal_points); if f\"{p} {o}\" != \"is idle\": (associative_memory.py kw_strength)",
+    "source": "perceive.py lines 15-17; reflect.py lines 76-77, 24-26; retrieve.py lines 224-226; associative_memory.py lines 187, 231",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Other fixed scores: the daily-plan thought is stored with poignancy 5 and no LLM call. Whispers and the seed history are scored with the event prompt applied to the raw whisper text.",
+    "evidence": "thought = f\"This is {persona.scratch.name}'s plan for {persona.scratch.curr_time.strftime('%A %B %d')}:\" ... keywords = set([\"plan\"])\n  thought_poignancy = 5",
+    "source": "plan.py _long_term_planning lines 501-513; converse.py load_history_via_whisper line 250",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Possible crash when poignancy fails to parse. The ChatGPT helper returns False after 3 failed tries and ignores fail_safe. The text-davinci fallback inside run_gpt_prompt_event_poignancy is commented out, so the function returns None, and the caller's '[0]' would then raise.",
+    "evidence": "ChatGPT_safe_generate_response: for i in range(repeat): ... except: pass\n\n  return False ; run_gpt_prompt_event_poignancy: if output != False: return output, [...]  followed only by commented-out '# gpt_param = ...' lines",
+    "source": "gpt_structure.py ChatGPT_safe_generate_response lines 123-165; run_gpt_prompt.py lines 1893-1915",
+    "confidence": "likely"
+   },
+   {
+    "claim": "The paper's retrieval formula: recency, importance and relevance are each min-max scaled to [0,1] and summed with all alphas = 1. Recency decays exponentially with game hours since last retrieval, factor 0.995. Relevance is the cosine similarity between embeddings. The prompt gets the top memories that fit in the context window.",
+    "evidence": "we treat recency as an exponential decay function over the number of sandbox game hours since the memory was last retrieved. Our decay factor is 0.995 ... we normalize the recency, relevance, and importance scores to the range of [0,1] using min-max scaling ... score=α_recency·recency+α_importance·importance+α_relevance·relevance . In our implementation, all αs are set to 1. The top-ranked memories that fit within the language model's context window are included in the prompt.",
+    "source": "https://arxiv.org/html/2304.03442 Section 4.1",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "The code's weights are not all 1. Global weights gw = [0.5, 3, 2] multiply recency, relevance and importance, on top of scratch recency_w = relevance_w = importance_w = 1. The effective weights are recency 0.5, relevance 3, importance 2. [1,1,1] and [1,2,1] appear only as commented-out lines.",
+    "evidence": "# gw = [1, 1, 1]\n    # gw = [1, 2, 1]\n    gw = [0.5, 3, 2]\n    master_out = dict()\n    for key in recency_out.keys(): \n      master_out[key] = (persona.scratch.recency_w*recency_out[key]*gw[0] \n                     + persona.scratch.relevance_w*relevance_out[key]*gw[1] \n                     + persona.scratch.importance_w*importance_out[key]*gw[2])",
+    "source": "https://raw.githubusercontent.com/joonspk-research/generative_agents/main/reverie/backend_server/persona/cognitive_modules/retrieve.py, new_retrieve, lines 238-249; bootstrap scratch.json \"recency_w\": 1, \"relevance_w\": 1, \"importance_w\": 1",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Recency in the code is not a function of game hours. Every non-idle event and thought is sorted by last_accessed (oldest first), and the node at rank i gets recency_decay**i. The 'unit' is rank position in that list, not elapsed time.",
+    "evidence": "nodes = sorted(nodes, key=lambda x: x[0]) ... recency_vals = [persona.scratch.recency_decay ** i \n                  for i in range(1, len(nodes) + 1)]",
+    "source": "retrieve.py new_retrieve lines 224-228, extract_recency lines 132-152",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "As written, the code's recency score is reversed. The node accessed longest ago gets decay^1 (the largest value) and the most recently accessed gets decay^N, so after min-max scaling the oldest node scores 1.0 and the newest 0.0. I re-implemented the exact sort, decay and normalize lines on 5 mock nodes and got {node_1 (oldest): 1.0, node_2: 0.748, node_3: 0.497, node_4: 0.248, node_5 (newest): 0.0}. I could not confirm whether the authors know about this: the GitHub issue search API returned 0 results for every query.",
+    "evidence": "nodes = sorted(nodes, key=lambda x: x[0])  (ascending last_accessed) ; recency_vals = [persona.scratch.recency_decay ** i for i in range(1, len(nodes) + 1)] ; recency_out[node.node_id] = recency_vals[count]",
+    "source": "retrieve.py lines 145-150 and 227-232; local re-implementation scratchpad/ga_check/recency_check.py",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "The decay factor in the shipped files varies. The scratch.py default is 0.99. The 25-agent bootstrap uses 0.995, matching the paper. In the 3-agent base, Isabella has 0.995 while Klaus and Maria have 0.99.",
+    "evidence": "scratch.py: self.recency_decay = 0.99 ; base_the_ville_n25 (Isabella, Latoya, Klaus, John Lin, Adam Smith, Maria): 'recency_decay': 0.995 ; base_the_ville_isabella_maria_klaus: Isabella 0.995, Klaus 0.99, Maria 0.99",
+    "source": "scratch.py line 60; environment/frontend_server/storage/base_the_ville_n25/personas/*/bootstrap_memory/scratch.json; storage/base_the_ville_isabella_maria_klaus/personas/*/bootstrap_memory/scratch.json",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Importance in retrieval is the raw stored poignancy. Relevance is the cosine similarity between the node's cached embedding and a fresh embedding of the focal-point string. Each component is min-max scaled to [0,1]. If all values in a component are equal, every value becomes 0.5.",
+    "evidence": "importance_out[node.node_id] = node.poignancy ; focal_embedding = get_embedding(focal_pt) ... relevance_out[node.node_id] = cos_sim(node_embedding, focal_embedding) ; if range_val == 0: for key, val in d.items(): d[key] = (target_max - target_min)/2",
+    "source": "retrieve.py extract_importance lines 155-172, extract_relevance lines 175-196, normalize_dict_floats lines 70-104",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "The embedding model is OpenAI text-embedding-ada-002, used for both stored memories and queries. Newlines are replaced with spaces, and empty text becomes 'this is blank'.",
+    "evidence": "def get_embedding(text, model=\"text-embedding-ada-002\"):\n  text = text.replace(\"\\n\", \" \")\n  if not text: \n    text = \"this is blank\"",
+    "source": "https://raw.githubusercontent.com/joonspk-research/generative_agents/main/reverie/backend_server/persona/prompt_template/gpt_structure.py, get_embedding, lines 276-281",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "How many memories come back depends on the caller: n_count defaults to 30 per focal point (used by reflection and the daily identity revision); conversation uses 50 for the relationship summary, then 25 (agent_chat_v1) or 15 (agent_chat_v2, per utterance); interviews use 50. Only the returned top n_count nodes get last_accessed = curr_time. Chats (seq_chat) are never candidates; only events and thoughts are.",
+    "evidence": "def new_retrieve(persona, focal_points, n_count=30): ... persona.a_mem.seq_event + persona.a_mem.seq_thought ... master_out = top_highest_x_values(master_out, n_count) ... for n in master_nodes: \n      n.last_accessed = persona.scratch.curr_time ; converse.py: new_retrieve(p_1, focal_points, 50) / new_retrieve(p_1, focal_points, 25) / new_retrieve(init_persona, focal_points, 15) / new_retrieve(persona, [line], 50)",
+    "source": "retrieve.py lines 199-269; converse.py lines 92, 96, 132, 145, 154, 167, 271; reflect.py line 113; plan.py line 413",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "There is a second, unscored retrieval path. Every tick, persona.move() calls retrieve(), which looks up events and thoughts whose keywords match the perceived event's subject, predicate or object. It applies no scoring and no cap, and does not update last_accessed. This keyword result is what feeds the decide-to-talk and decide-to-react prompts, all of it.",
+    "evidence": "relevant_events = persona.a_mem.retrieve_relevant_events(event.subject, event.predicate, event.object) ... retrieved[event.description][\"thoughts\"] = list(relevant_thoughts) ; decide_to_talk create_prompt_input: for c_node in retrieved[\"events\"]: ... context += f\"{curr_desc}. \" ... for c_node in retrieved[\"thoughts\"]: context += f\"{c_node.description}. \"",
+    "source": "retrieve.py retrieve() lines 16-46; associative_memory.py retrieve_relevant_events/thoughts lines 305-326; persona.py move() line 221; run_gpt_prompt.py run_gpt_prompt_decide_to_talk lines 1246-1263",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Paper's reflection trigger: the summed importance of recently perceived events exceeds 150. The paper reports agents reflected about 2-3 times a day.",
+    "evidence": "we generate reflections when the sum of the importance scores for the latest events perceived by the agents exceeds a threshold (150 in our implementation). In practice, our agents reflected roughly two or three times a day.",
+    "source": "https://arxiv.org/html/2304.03442 Section 4.2",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Code's reflection trigger is a countdown. importance_trigger_curr starts at importance_trigger_max and drops by each newly perceived EVENT's poignancy; chat and thought poignancy are never subtracted. Reflection fires when the counter reaches <= 0, after which it is reset to max and importance_ele_n to 0. The check runs every step after plan(). The default and the 3-agent bootstrap use 150; the 25-agent bootstrap uses 250.",
+    "evidence": "persona.scratch.importance_trigger_curr -= event_poignancy\n      persona.scratch.importance_ele_n += 1 (perceive.py) ; if (persona.scratch.importance_trigger_curr <= 0 and \n      [] != persona.a_mem.seq_event + persona.a_mem.seq_thought): \n    return True (reflect.py) ; base_the_ville_n25 scratch.json: 'importance_trigger_max': 250",
+    "source": "perceive.py lines 178-179; reflect.py reflection_trigger lines 135-155, reset_reflection_counter lines 158-169; persona.py move() lines 220-223; scratch.py line 61; n25 bootstrap scratch.json (5 personas checked)",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Focal-question step, paper version: the 100 most recent records, and the model is asked for 3 salient high-level questions.",
+    "evidence": "We query the large language model with the 100 most recent records in the agent's memory stream ... and prompt the language model, \"Given only the information above, what are 3 most salient high-level questions we can answer about the subjects in the statements?\"",
+    "source": "https://arxiv.org/html/2304.03442 Section 4.2",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Focal-question step, code version: the input is the last importance_ele_n non-idle events/thoughts by last_accessed (that is, the number of events perceived since the last reflection), not a fixed 100. n=3. The active ChatGPT template says 'grounded in the statements' and asks for a Python list; the v2 davinci template is the fallback.",
+    "evidence": "for node in nodes[-1*persona.scratch.importance_ele_n:]: \n    statements += node.embedding_key + \"\\n\" ... return run_gpt_prompt_focal_pt(persona, statements, n)[0] ; template: \"!<INPUT 0>!\\n\\nGiven only the information above, what are !<INPUT 1>! most salient high-level questions we can answer about the subjects grounded in the statements?\\n1)\" ; example_output = '[\"What should Jane do for lunch\", \"Does Jane like strawberry\", \"Who is Jane\"]'",
+    "source": "reflect.py generate_focal_points lines 21-35, run_reflect line 110 (generate_focal_points(persona, 3)); prompt_template/v3_ChatGPT/generate_focal_pt_v1.txt; run_gpt_prompt.py run_gpt_prompt_focal_pt lines 2064-2136",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Insight-with-evidence step: for each of the 3 focal questions, new_retrieve gets 30 nodes. They are listed numbered from 0, and the model is asked for 5 insights in the form 'insight (because of 1, 5, 3)'. That gives up to 3 x 5 = 15 reflections per trigger. The call uses text-davinci-003 at temperature 0.5.",
+    "evidence": "Input:\n!<INPUT 0>!\n\nWhat !<INPUT 1>! high-level insights can you infer from the above statements? (example format: insight (because of 1, 5, 3))\n1. ; statements += f'{str(count)}. {node.embedding_key}\\n' ; thoughts = generate_insights_and_evidence(persona, nodes, 5) ; gpt_param = {\"engine\": \"text-davinci-003\", \"max_tokens\": 150, \"temperature\": 0.5, ...}",
+    "source": "prompt_template/v2/insight_and_evidence_v1.txt; reflect.py generate_insights_and_evidence lines 38-55, run_reflect lines 113-121; run_gpt_prompt.py run_gpt_prompt_insight_and_guidance lines 2142-2187",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "The paper's version of the insight prompt has a 'Statements about <name>' header and numbering that starts at 1.",
+    "evidence": "Statements about Klaus Mueller \n1. Klaus Mueller is writing a research paper \n2. Klaus Mueller enjoys reading a book \non gentrification \n3. Klaus Mueller is conversing with Ayesha Khan about exercising [...]\nWhat 5 high-level insights can you infer from the above statements? (example format: insight (because of 1, 5, 3))",
+    "source": "https://arxiv.org/html/2304.03442 Section 4.2",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "How a reflection is stored: as a 'thought' node with created = now and expiration = now + 30 days. Its SPO triple comes from the event-triple prompt and its keywords are {s,p,o}. Its poignancy comes from the event-poignancy prompt. Its embedding is of the thought text. filling holds the cited evidence node_ids, which become pointers in the reflection tree.",
+    "evidence": "for thought, evidence in thoughts.items(): \n      created = persona.scratch.curr_time\n      expiration = persona.scratch.curr_time + datetime.timedelta(days=30)\n      s, p, o = generate_action_event_triple(thought, persona)\n      keywords = set([s, p, o])\n      thought_poignancy = generate_poig_score(persona, \"thought\", thought)\n      thought_embedding_pair = (thought, get_embedding(thought))\n      persona.a_mem.add_thought(created, expiration, s, p, o, thought, keywords, thought_poignancy, thought_embedding_pair, evidence)",
+    "source": "reflect.py run_reflect lines 122-132",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "If insight parsing fails, the except branch stores a placeholder thought 'this is blank' whose filling is the string 'node_1', not a list. That happens because the fail-safe value is a list (['I am hungry']*n) and calling .items() on it throws.",
+    "evidence": "try: \n    for thought, evi_raw in ret.items(): ... return ret\n  except: \n    return {\"this is blank\": \"node_1\"} ; def get_fail_safe(n): return [\"I am hungry\"] * n",
+    "source": "reflect.py lines 48-55; run_gpt_prompt.py lines 2166-2167",
+    "confidence": "likely"
+   },
+   {
+    "claim": "A second reflection path runs after each conversation. When curr_time + 10 s equals chatting_end_time (one 10-second step before the chat ends), two thoughts are written: 'For <name>'s planning: ...' (anything to remember for planning) and '<name> ...' (what they found interesting). Both cite the last chat node as evidence.",
+    "evidence": "if persona.scratch.curr_time + datetime.timedelta(0,10) == persona.scratch.chatting_end_time: ... evidence = [persona.a_mem.get_last_chat(persona.scratch.chatting_with).node_id]\n      planning_thought = generate_planning_thought_on_convo(persona, all_utt)\n      planning_thought = f\"For {persona.scratch.name}'s planning: {planning_thought}\" ... memo_thought = f\"{persona.scratch.name} {memo_thought}\" ; templates: \"Write down if there is anything from the conversation that !<INPUT 1>! need to remember for her planning, from !<INPUT 2>!'s perspective, in a full sentence.\" / \"...that !<INPUT 1>! might have found interesting from !<INPUT 2>!'s perspective, in a full sentence.\"",
+    "source": "reflect.py reflect() lines 190-244; prompt_template/v2/planning_thought_on_convo_v1.txt; prompt_template/v2/memo_on_convo_v1.txt",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "The identity stable set (ISS, get_str_iss) is plain concatenation of scratch fields: Name, Age, Innate traits (L0 'permanent core traits'), Learned traits (L1 'stable traits'), Currently and Lifestyle (L2 'external implementation'), Daily plan requirement, and Current Date. It is prepended to most prompts (poignancy, planning, conversation).",
+    "evidence": "commonset += f\"Name: {self.name}\\n\"\n    commonset += f\"Age: {self.age}\\n\"\n    commonset += f\"Innate traits: {self.innate}\\n\"\n    commonset += f\"Learned traits: {self.learned}\\n\"\n    commonset += f\"Currently: {self.currently}\\n\"\n    commonset += f\"Lifestyle: {self.lifestyle}\\n\"\n    commonset += f\"Daily plan requirement: {self.daily_plan_req}\\n\"\n    commonset += f\"Current Date: {self.curr_time.strftime('%A %B %d')}\\n\" ; # L0 permanent core traits. ... # L1 stable traits. ... # L2 external implementation.",
+    "source": "https://raw.githubusercontent.com/joonspk-research/generative_agents/main/reverie/backend_server/persona/memory_structures/scratch.py, get_str_iss lines 382-414; field comments lines 39-46",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Example bootstrap identity: innate is 3 adjectives, learned is a 2-sentence role and motive, currently is the ongoing project or plan (the Valentine party seed), lifestyle is sleep times, and daily_plan_req is the fixed work routine.",
+    "evidence": "\"innate\": \"friendly, outgoing, hospitable\", \"learned\": \"Isabella Rodriguez is a cafe owner of Hobbs Cafe who loves to make people feel welcome. ...\", \"currently\": \"Isabella Rodriguez is planning on having a Valentine's Day party at Hobbs Cafe with her customers on February 14th, 2023 at 5pm. ...\", \"lifestyle\": \"Isabella Rodriguez goes to bed around 11pm, awakes up around 6am.\", \"daily_plan_req\": \"Isabella Rodriguez opens Hobbs Cafe at 8am everyday, and works at the counter until 8pm, at which point she closes the cafe.\"",
+    "source": "environment/frontend_server/storage/base_the_ville_isabella_maria_klaus/personas/Isabella Rodriguez/bootstrap_memory/scratch.json",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "The paper's Appendix A says the agent summary is a cached synthesis from three retrievals: '[name]'s core characteristics', 'current daily occupation', and 'feeling about recent progress in life'. None of these query strings appear in any fetched code file; get_str_iss just reads stored fields. Either this was not released or it lives in a file I did not fetch.",
+    "evidence": "Paper: \"we perform a retrieval on the query “[name]'s core characteristics.” ... We follow the same process in parallel on the queries “[name]'s current daily occupation” and “[name's] feeling about his recent progress in life”. The agent's name, age, and traits are concatenated with these three summaries as the cached summary.\" ; grep -i 'core characteristic|daily occupation|recent progress' over fetched code: no matches",
+    "source": "https://arxiv.org/html/2304.03442 Appendix A; grep over the fetched reverie/backend_server files",
+    "confidence": "unknown"
+   },
+   {
+    "claim": "Only 'currently' and daily_plan_req change at run time. innate, learned and lifestyle are never reassigned anywhere in the fetched code; they stay fixed for the whole run.",
+    "evidence": "grep 'scratch.(innate|learned|currently|lifestyle|daily_plan_req|daily_req) =' finds only: plan.py:448 persona.scratch.currently = new_currently ; plan.py:458 persona.scratch.daily_plan_req = new_daily_req ; plan.py:482 / 489 daily_req",
+    "source": "grep over the fetched .py files; plan.py lines 448, 458, 482, 489",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "How 'currently' is updated each new day (revise_identity). A new day is detected when the date string changes. The code then (1) runs new_retrieve on two focal points, '<name>'s plan for <today>' and 'Important recent events for <name>'s life', at 30 nodes each; (2) asks gpt-3.5-turbo for a plan_note and a thought_note from those timestamped statements; (3) writes a new third-person status from yesterday's status plus those notes; (4) regenerates daily_plan_req as a 4-6 item broad-strokes plan.",
+    "evidence": "focal_points = [f\"{p_name}'s plan for {persona.scratch.get_str_curr_date_str()}.\", f\"Important recent events for {p_name}'s life.\"] ... plan_prompt += f\"Given the statements above, is there anything that {p_name} should remember as they plan for\" ... thought_prompt += f\"Given the statements above, how might we summarize {p_name}'s feelings about their days up to now?\\n\\n\" ... currently_prompt = f\"{p_name}'s status from {(...- datetime.timedelta(days=1)).strftime('%A %B %d')}:\\n\" ... f\"It is now {...}. Given the above, write {p_name}'s status for {...} that reflects {p_name}'s thoughts at the end of {...}. Write this in third-person talking about {p_name}.\" ... \"Follow this format below:\\nStatus: <new status>\" ... persona.scratch.currently = new_currently ... daily_req_prompt += f\"Follow this format (the list should have 4~6 items but no more):\\n\"",
+    "source": "plan.py revise_identity lines 408-458; persona.py move() lines 211-216 (new_day = \"New day\" when the date string changes); gpt_structure.py ChatGPT_single_request (model=\"gpt-3.5-turbo\", no temperature set)",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "The new 'currently' is stored exactly as the model returned it. The '[10:]' strip of the 'Status: ' prefix is only inside a commented-out print, so the stored status probably keeps the 'Status:' prefix.",
+    "evidence": "new_currently = ChatGPT_single_request(currently_prompt)\n  # print (new_currently)\n  # print (new_currently[10:])\n\n  persona.scratch.currently = new_currently",
+    "source": "plan.py lines 444-448",
+    "confidence": "likely"
+   },
+   {
+    "claim": "What carries over across days: the broad-strokes daily_req list is created only on 'First day'. On each 'New day' it is reused unchanged (there is a TODO in the code), while the hourly schedule is regenerated from that old list plus the updated ISS. Each day's plan is also written to memory as a thought with poignancy 5, so later retrievals can see earlier days' plans.",
+    "evidence": "if new_day == \"First day\": ... persona.scratch.daily_req = generate_first_daily_plan(persona, wake_up_hour)\n  elif new_day == \"New day\":\n    revise_identity(persona)\n    # - - - ... TODO\n    # We need to create a new daily_req here...\n    persona.scratch.daily_req = persona.scratch.daily_req ; hourly prompt: intermission_str = f\"Here the originally intended hourly breakdown of\" ... for count, i in enumerate(persona.scratch.daily_req)",
+    "source": "plan.py _long_term_planning lines 461-513; run_gpt_prompt.py run_gpt_prompt_generate_hourly_schedule lines 161-206",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "The paper says the daily plan prompt includes a summary of the previous day ('On Tuesday February 12, Eddy 1) woke up ...'). The code's daily_planning_v6 template has no previous-day summary; it only takes ISS, lifestyle, date, first name and wake-up hour. In the code, the previous day reaches today's plans only indirectly: through the revised 'currently' and daily_plan_req inside the ISS, and through the memory stream.",
+    "evidence": "Paper: \"we prompt the language model with the agent's summary description (e.g., name, traits, and a summary of their recent experiences) and a summary of their previous day ... On Tuesday February 12, Eddy 1) woke up and completed the morning routine at 7:00 am, […]\" ; daily_planning_v6.txt: \"!<INPUT 0>!\\n\\nIn general, !<INPUT 1>!\\nToday is !<INPUT 2>!. Here is !<INPUT 3>!'s plan today in broad-strokes ... 1) wake up and complete the morning routine at !<INPUT 4>!, 2)\"",
+    "source": "https://arxiv.org/html/2304.03442 Section 4.3; prompt_template/v2/daily_planning_v6.txt; run_gpt_prompt.py run_gpt_prompt_daily_plan lines 87-158",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Other state that persists across day boundaries: the full associative memory (nothing expires, see above), the reflection countdown (importance_trigger_curr is reset only by reflection, never at midnight), keyword strengths, embeddings, and chatting_with_buffer cooldowns.",
+    "evidence": "importance_trigger_curr is written only in perceive.py:178 and reflect.py:168; no day-boundary reset in persona.move()/plan()",
+    "source": "grep over the fetched files; persona.py move() lines 204-231; plan.py plan() lines 931-1007",
+    "confidence": "likely"
+   },
+   {
+    "claim": "Seed memories. The paper says each semicolon-separated phrase of the persona description becomes an initial memory. In the code, the base nodes.json is empty, and seeding happens through 'call -- load history <csv>': each phrase is turned into a third-person statement by an LLM and stored as a thought (expiration +30 days, poignancy from the event prompt).",
+    "evidence": "Paper: \"Each semicolon-delimited phrase is entered into the agent's initial memory as memories at the start of the simulation.\" ; reverie.py: whispers = row[1].split(\";\") ... load_history_via_whisper(self.personas, clean_whispers) ; whisper_inner_thought_v1.txt: \"Translate the following thought into a statement about !<INPUT 0>!.\" ; agent_history_init_n3.csv: \"Maria Lopez,This is very important -- you have a secret crush on Klaus Mueller; You and Klaus Mueller have known each other for over 2 years now; ...\"",
+    "source": "https://arxiv.org/html/2304.03442 Section 3.1; reverie.py lines 576-591; converse.py load_history_via_whisper lines 239-254; environment/frontend_server/static_dirs/assets/the_ville/agent_history_init_n3.csv; base_the_ville_n25 Isabella bootstrap associative_memory/nodes.json = {}",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Time mapping, which the user asked about. In the code, each step advances game time by a fixed sec_per_step = 10 game seconds, independent of wall-clock time. The README says one game step is 10 seconds of game time. The paper's '1 s real = 1 min game' is an observed throughput of the sequential implementation, not a setting.",
+    "evidence": "reverie.py: self.curr_time += datetime.timedelta(seconds=self.sec_per_step) ; meta.json: \"sec_per_step\": 10 ; README: \"One game step represents 10 seconds in the game.\" ; Paper Appendix A: \"Our current architecture runs sequentially in roughly real-time game time (where one second real time is one minute game time), but it may be parallelized\"",
+    "source": "reverie.py lines 82-84, 404-407; environment/frontend_server/storage/base_the_ville_isabella_maria_klaus/reverie/meta.json and base_the_ville_n25/reverie/meta.json; https://raw.githubusercontent.com/joonspk-research/generative_agents/main/README.md line 65; https://arxiv.org/html/2304.03442 Appendix A",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Conversation timing, which the user asked about. Smallville does not ask the model how long an utterance takes or how long a reply takes. The whole dialogue (up to 8 rounds of initiator line + target line, each with its own retrieval) is generated inside one step. Its game-time length is then set by a fixed character-count formula, ceil(int(len(all_utt)/8)/30) minutes. Both agents are then marked 'chat with' until chatting_end_time.",
+    "evidence": "convo = agent_chat_v2(maze, init_persona, target_persona) ... convo_length = math.ceil(int(len(all_utt)/8) / 30) ; for i in range(8): ... utt, end = generate_one_utterance(...) ... if end: break ; chatting_end_time = curr_time + datetime.timedelta(minutes=inserted_act_dur)",
+    "source": "plan.py generate_convo lines 277-293, _chat_react lines 860-904; converse.py agent_chat_v2 lines 126-179",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Each utterance prompt contains the speaker's ISS, the retrieved memories, any previous conversation with this partner ('N minutes ago ... were already ...'), the location, the context, and the conversation so far. The model returns JSON with the utterance and whether the conversation ended. The previous-conversation note is dropped when seq_chat[-1] is more than 480 minutes old; because seq_chat is newest-first, seq_chat[-1] is the OLDEST chat, so the note likely disappears after 8 game hours of any chatting.",
+    "evidence": "Task: Given the above, what should !<INPUT 9>! say to !<INPUT 10>! next in the conversation? And did it end the conversation? ... {\"!<INPUT 11>!\": \"<!<INPUT 12>!'s utterance>\", \"Did the conversation end with !<INPUT 13>!'s utterance?\": \"<json Boolean>\"} ; if int((persona.scratch.curr_time - persona.a_mem.seq_chat[-1].created).total_seconds()/60) > 480: prev_convo_insert = \"\"",
+    "source": "prompt_template/v3_ChatGPT/iterative_convo_v1.txt; run_gpt_prompt.py run_gpt_generate_iterative_chat_utt lines 2821-2860",
+    "confidence": "likely"
+   },
+   {
+    "claim": "Who-can-talk rules are hard-coded in the program: no chat if either agent is sleeping, if it is the 23:00 hour, if either is already chatting, or while a per-partner cooldown buffer (set to 800 after a chat and reduced by 1 per step) is still positive. Only after those checks does the LLM decide yes/no. 800 steps x 10 s comes to about 2.2 game hours (my inference).",
+    "evidence": "if (\"sleeping\" in target_persona.scratch.act_description or \"sleeping\" in init_persona.scratch.act_description): return False\n    if init_persona.scratch.curr_time.hour == 23: return False ... if init_persona.scratch.chatting_with_buffer[target_persona.name] > 0: return False ; chatting_with_buffer[target_persona.name] = 800 ; persona.scratch.chatting_with_buffer[persona_name] -= 1",
+    "source": "plan.py _should_react.lets_talk lines 715-744, _chat_react lines 887-894, plan() lines 1002-1005",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "Some reflection settings in scratch are not used by any fetched module and look like legacy code: concept_forget, daily_reflection_time, daily_reflection_size, overlap_reflect_th, kw_strg_event_reflect_th, kw_strg_thought_reflect_th, thought_count. kw_strength counters are updated but never read for decisions.",
+    "evidence": "self.concept_forget = 100\n    self.daily_reflection_time = 60 * 3\n    self.daily_reflection_size = 5\n    self.overlap_reflect_th = 2\n    self.kw_strg_event_reflect_th = 4\n    self.kw_strg_thought_reflect_th = 4 ; grep shows these names only in scratch.py load/save",
+    "source": "scratch.py lines 48-64; grep over the fetched modules (perceive, retrieve, reflect, plan, converse, execute, persona, reverie)",
+    "confidence": "likely"
+   }
+  ],
+  "open_questions": [
+   "Paper Appendix A says the agent summary is built from three retrievals ('core characteristics', 'current daily occupation', 'feeling about recent progress'), but that code is not in any file I fetched. Is it in an unreleased branch or a file I did not fetch? A full-repo code search (GitHub search needs auth) would settle it.",
+   "Recency is reversed and rank-based in new_retrieve, not per game hour as the paper says. I could not check whether this has been reported: the GitHub issue search API returned 0 results for every query. Checking the issues page in a browser would confirm.",
+   "The weights gw=[0.5,3,2] differ from the paper's 'all alphas = 1'. I could not tell from the repo which setting produced the paper's results (git blame or commit history would show when gw changed).",
+   "The 25-agent bootstrap uses importance_trigger_max=250 against the paper's 150. I cannot tell which value the paper's 25-agent evaluation used.",
+   "How Smallville's choices map onto our 30-minute-tick roommate design: Smallville sets conversation length with a fixed character-count formula and puts the whole dialogue in one 10-second step. It never asks the model to estimate speaking or reply times. The user's proposal (model-estimated utterance and reply durations) is therefore new, not 'the same as Smallville', and would add model-controlled timing. Per README D2/D24, the program owns the clock, so the team should decide whether the model may set durations.",
+   "The user wants 'the same time as Smallville'. Smallville's only fixed setting is 10 game seconds per step. The '1 real second = 1 game minute' figure is wall-clock throughput, which depends on LLM latency, not a design value. A decision is still needed on what 'same time' means here: step size, or the real-time ratio."
+  ]
+ },
+ {
+  "topic": "Generative Agents (Smallville): environment state, object-state updates, user intervention (whisper / object edits / seeded memories), event diffusion, failure modes, and time and conversation-duration mechanics. Prompted by the user's plan to copy Smallville's events, schedules, memory and time scale, and to have the model estimate how long utterances and replies take. All files were fetched on 2026-10-10 with curl from raw.githubusercontent.com (main branch) and arxiv.org/html/2304.03442. Local copies are in /tmp/claude-77480/-scratch-bbmr-zwang60-w2v-video-CSE587-project/4fcd5df2-2bdf-4368-b25a-a6e37de800e0/scratchpad/ga_src and .../ga_paper. Line numbers are from the raw files.",
+  "findings": [
+   {
+    "claim": "ENV-1. The world is a 2-D tile matrix. Each tile is a dict with world, sector, arena, game_object, spawning_location, a collision flag and a set of events. The hierarchy World > Sector > Arena > Game Object comes from colored blocks exported from the Tiled map editor.",
+    "evidence": "# Once we are done loading in the maze, we now set up self.tiles. This is\n# a matrix accessed by row:col where each access point is a dictionary\n# that contains all the things that are taking place in that tile. \n# More specifically, it contains information about its \"world,\" \"sector,\"\n# \"arena,\" \"game_object,\" \"spawning_location,\" as well as whether it is a\n# collision block, and a set of all events taking place in it. ... tile_details[\"events\"] = set()",
+    "source": "https://raw.githubusercontent.com/joonspk-research/generative_agents/main/reverie/backend_server/maze.py, Maze.__init__, L112-157 (block path comment L44-47: \"World, Sector, Arena, Game Object -- again, these paths need to be unique within an instance of Reverie.\")",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "ENV-2. Events are tuples stored on tiles. Each game-object tile starts with an idle event (address, None, None, None). The code uses 4-tuples (subject, predicate, object, description), although the docstrings still show 3-tuples. Agents put their own event (name, predicate, object, description) on the tile they stand on.",
+    "evidence": "# Each game object occupies an event in the tile. We are setting up the \n# default event value here. ... go_event = (object_name, None, None, None)\n          self.tiles[i][j][\"events\"].add(go_event)",
+    "source": "maze.py Maze.__init__ L158-168; reverie.py ReverieServer.__init__ L132-133 (`self.maze.tiles[p_y][p_x][\"events\"].add(curr_persona.scratch.get_curr_event_and_desc())`); scratch.py get_curr_event_and_desc L464-471",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "ENV-3. A reverse index (address_tiles) maps each string address, such as 'world:sector:arena:object', to its tile coordinates. Pathfinding and execute() use it to turn a natural-language location choice into target tiles.",
+    "evidence": "# <self.address_tiles> -- given a string address, we return a set of all \n# tile coordinates belonging to that address ... This is\n# an optimization component for finding paths for the personas' movement.",
+    "source": "maze.py L170-205; execute.py execute() L85-94 (`target_tiles = maze.address_tiles[plan]`)",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "ENV-4. The paper describes the environment as a containment tree that is turned into natural language. Each agent keeps its own partial subtree, which can go out of date.",
+    "evidence": "\"we represent the sandbox environment—areas and objects—as a tree data structure, with an edge in the tree indicating a containment relationship in the sandbox world. We convert this tree into natural language to pass to the generative agents. For instance, “stove” being a child of “kitchen” is rendered into “there is a stove in the kitchen.” ... Agents are not omniscient: their tree may get out of date as they leave an area, and is updated when they re-enter the area.\"",
+    "source": "https://arxiv.org/html/2304.03442, Section 5.1",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "ENV-5. Perception works on a square of tiles within vision_r of the agent, limited to events in the agent's own arena. The agent keeps only the att_bandwidth nearest events and skips any event already among its latest `retention` events. Each new event goes into memory with an LLM poignancy score. Defaults in scratch.py are 4/3/5. The base Isabella scratch.json overrides them to 8/8/8.",
+    "evidence": "perceive.py: `if maze.get_tile_path(tile, \"arena\") == curr_arena_path:` ... `for dist, event in percept_events_list[:persona.scratch.att_bandwidth]:` ... `latest_events = persona.a_mem.get_summarized_latest_events(persona.scratch.retention)\n    if p_event not in latest_events:`; scratch.py: `self.vision_r = 4` `self.att_bandwidth = 3` `self.retention = 5`; base_the_ville_n25 Isabella scratch.json: vision_r 8, att_bandwidth 8, retention 8",
+    "source": "reverie/backend_server/persona/cognitive_modules/perceive.py perceive() L70-124; persona/memory_structures/scratch.py L17-23; environment/frontend_server/storage/base_the_ville_n25/personas/Isabella Rodriguez/bootstrap_memory/scratch.json",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "ENV-6. Perception also grows each agent's spatial-memory tree. Nodes are only added, never removed.",
+    "evidence": "# We then store the perceived space. Note that the s_mem of the persona is\n# in the form of a tree constructed using dictionaries. ... persona.s_mem.tree[i[\"world\"]][i[\"sector\"]][i[\"arena\"]] += [i[\"game_object\"]]",
+    "source": "perceive.py perceive() L43-68",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "TIME-1. One simulation step is 10 seconds of game time. The value comes from sec_per_step in meta.json, and the server adds it to the clock after every step.",
+    "evidence": "meta.json: \"sec_per_step\": 10; reverie.py: `self.step += 1\n          self.curr_time += datetime.timedelta(seconds=self.sec_per_step)`; repo README: \"One game step represents 10 seconds in the game.\"",
+    "source": "environment/frontend_server/storage/base_the_ville_n25/reverie/meta.json and base_the_ville_isabella_maria_klaus/reverie/meta.json; reverie.py start_server() L404-407; README.md L65",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "TIME-2. Wall-clock speed is not a design parameter. The backend waits until the browser frontend writes environment/<step>.json, then calls each agent's move() in turn, which makes the LLM calls. The frontend moves an agent one tile per step, because movement_speed equals tile_width (32 px). Walking speed is therefore 1 tile per 10 game seconds.",
+    "evidence": "reverie.py: `curr_env_file = f\"{sim_folder}/environment/{self.step}.json\"\n      if check_if_file_exists(curr_env_file):`; frontend views.py process_environment: `with open(f\"storage/{sim_code}/environment/{step}.json\", \"w\") as outfile:`; main_script.html: `let tile_width = 32;` `let movement_speed = 32;` `let execute_count_max = tile_width/movement_speed;`",
+    "source": "reverie.py start_server() L311-316, L373-381; environment/frontend_server/translator/views.py process_environment() L241-263; environment/frontend_server/templates/home/main_script.html L104-121",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "TIME-3. The paper's real-time-to-game-time ratio does not agree with itself. Appendix A says one real second equals one game minute. Section 8.2 says two game days for 25 agents took multiple days of wall time. At 1 s = 1 min, 2 game days (2,880 game minutes) would take about 48 real minutes. The 1 s : 1 min figure is a loose speed estimate, not an enforced rate, and no code paces the simulation to it.",
+    "evidence": "Appendix A: \"Our current architecture runs sequentially in roughly real-time game time (where one second real time is one minute game time), but it may be parallelized such that each agent runs in parallel.\" Section 8.2: \"The present study required substantial time and resources to simulate 25 agents for two days, costing thousands of dollars in token credits and taking multiple days to complete.\" Code: reverie.py `self.server_sleep = 0.1` (the only sleep in the loop).",
+    "source": "https://arxiv.org/html/2304.03442 Appendix A and Section 8.2; reverie.py L138, L412",
+    "confidence": "likely"
+   },
+   {
+    "claim": "TIME-4. A plan is decomposed top-down: a day plan in broad strokes, then hour-long chunks, then 5-15 minute actions, each with a location, start time and duration.",
+    "evidence": "\"A plan includes a location, a starting time, and a duration.\" ... \"We then recursively decompose this again into 5–15 minute chunks\"",
+    "source": "arXiv 2304.03442 Section 4.3; code plan.py generate_hourly_schedule() L71-138 and generate_task_decomp() L141-164",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "TIME-5. An action ends only when the clock exactly equals start + duration, compared as HH:MM:SS strings. With 10-second steps every minute boundary is reached. With coarser ticks, such as this project's 30-minute ticks, a 5-minute sub-action ending at 09:05 would never match a tick and could hang.",
+    "evidence": "end_time = (x + datetime.timedelta(minutes=self.act_duration))\n\n    if end_time.strftime(\"%H:%M:%S\") == self.curr_time.strftime(\"%H:%M:%S\"): \n      return True\n    return False",
+    "source": "persona/memory_structures/scratch.py act_check_finished() L533-558",
+    "confidence": "likely"
+   },
+   {
+    "claim": "OBJ-1. The language model decides an object's new state, at the moment the agent picks its next action. In _determine_action, after choosing sector, arena and object by LLM, the code asks the LLM for the object's state description, its emoji and its event triple, and stores them in the agent's scratch.",
+    "evidence": "# Persona's actions also influence the object states. We set those up here. \n  act_obj_desp = generate_act_obj_desc(act_game_object, act_desp, persona)\n  act_obj_pron = generate_action_pronunciatio(act_obj_desp, persona)\n  act_obj_event = generate_act_obj_event_triple(act_game_object, \n                                                act_obj_desp, persona)",
+    "source": "reverie/backend_server/persona/cognitive_modules/plan.py _determine_action() L622-652",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "OBJ-2. The active object-state prompt is v3_ChatGPT/generate_obj_event_v1.txt. The v2 few-shot version is commented out. The prompt is wrapped to ask for JSON with example output \"being fixed\". If parsing fails, the fallback is \"<object> is idle\".",
+    "evidence": "run_gpt_prompt.py: `prompt_template = \"persona/prompt_template/v3_ChatGPT/generate_obj_event_v1.txt\"` `example_output = \"being fixed\"` `special_instruction = \"The output should ONLY contain the phrase that should go in <fill in>.\"` `fs = f\"{act_game_object} is idle\"`. Template text: \"Task: We want to understand the state of an object that is being used by someone. \\n\\nLet's think step by step. \\nWe want to know about !<INPUT 0>!'s state. \\nStep 1. !<INPUT 1>! is at/using the !<INPUT 2>!.\\nStep 2. Describe the !<INPUT 3>!'s state: !<INPUT 4>! is\"",
+    "source": "reverie/backend_server/persona/prompt_template/run_gpt_prompt.py run_gpt_prompt_act_obj_desc() L965-1035; persona/prompt_template/v3_ChatGPT/generate_obj_event_v1.txt",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "OBJ-3. The commented-out v2 template has three few-shot examples (oven, computer, sink). Input slot 2 is filled with the action description (create_prompt_input order: object, name, act_desp, object, object). The live prompt therefore reads like \"<Name> is at/using the <action description>\" rather than naming the object.",
+    "evidence": "v2 template: \"Step 1. Sam Johnson is eating breakfast at/using the oven. \\nStep 2. Describe the cooking utensils's state: oven is being heated to cook breakfast.\" ... \"Step 2. Describe the sink's state: sink is running with water.\"; code: `prompt_input = [act_game_object, persona.name, act_desp, act_game_object, act_game_object]`",
+    "source": "persona/prompt_template/v2/generate_obj_event_v1.txt; run_gpt_prompt.py L966-972",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "OBJ-4. The state phrase is turned into an (object, predicate, object) triple by a second LLM call, generate_event_triple_v1.txt (text-davinci-003, temperature 0). The fallback is (object, \"is\", \"idle\").",
+    "evidence": "prompt_template = \"persona/prompt_template/v2/generate_event_triple_v1.txt\" ... fs = (act_game_object, \"is\", \"idle\") ... output = (act_game_object, output[0], output[1]); template: \"Task: Turn the input into (subject, predicate, object).\"",
+    "source": "run_gpt_prompt.py run_gpt_prompt_act_obj_event_triple() L1045-1084; persona/prompt_template/v2/generate_event_triple_v1.txt",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "OBJ-5. ChatGPT-path calls, including the object-state call, go to gpt-3.5-turbo without any temperature argument. The gpt_param dict in each wrapper, which says temperature 0, is never passed. These calls therefore run at the API's default temperature. That the default is 1.0 is not verified here.",
+    "evidence": "gpt_structure.py ChatGPT_request: `completion = openai.ChatCompletion.create(\n    model=\"gpt-3.5-turbo\", \n    messages=[{\"role\": \"user\", \"content\": prompt}]\n    )`; ChatGPT_safe_generate_response calls `ChatGPT_request(prompt)` only",
+    "source": "reverie/backend_server/persona/prompt_template/gpt_structure.py ChatGPT_request() L59-81, ChatGPT_safe_generate_response() L123-164",
+    "confidence": "likely"
+   },
+   {
+    "claim": "OBJ-6. Object state is transient. The object event is written to its tile only once the agent has arrived (planned_path empty). At the start of every cycle all such events are reset to idle, then re-added from whoever is still using the object. Nothing like 'fridge stays empty' outlives the action that produced it.",
+    "evidence": "# When a persona arrives at a game object, we give a unique event\n    # to that object. \n    # e.g., ('double studio[...]:bed', 'is', 'unmade', 'unmade')\n    # Later on, before this cycle ends, we need to return that to its \n    # initial state ... for key, val in game_obj_cleanup.items(): \n            # We turn all object actions to their blank form (with None). \n            self.maze.turn_event_from_tile_idle(key, val) ... if not persona.scratch.planned_path: ... self.maze.add_event_from_tile(persona.scratch.get_curr_obj_event_and_desc(), new_tile)",
+    "source": "reverie.py start_server() L295-303, L328-334, L352-365; maze.py turn_event_from_tile_idle() L360-366",
+    "confidence": "likely"
+   },
+   {
+    "claim": "OBJ-7. The paper's account of object state matches the code for in-use states but also claims a persistent effect (an empty refrigerator) that the released code does not keep.",
+    "evidence": "Section 3.2: \"For example, a bed can be occupied when an agent is sleeping, and a refrigerator can be empty when an agent uses up the ingredients to make breakfast.\" Section 5: \"updates the status of any sandbox objects that the agents are interacting with (e.g., changing the status of the coffee machine from “idle” to “brewing coffee” ...)\". Section 5.1: \"When an agent executes an action on an object, we prompt the language model to ask what happens to the state of the object.\"",
+    "source": "arXiv 2304.03442 Sections 3.2, 5, 5.1",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "USER-1. In the paper, a user directs an agent by speaking as its 'inner voice'.",
+    "evidence": "\"To directly command one of the agents, the user takes on the persona of the agent’s “inner voice”—this makes the agent more likely to treat the statement as a directive. For instance, when told “You are going to run against Sam in the upcoming election” by a user as John’s inner voice, John decides to run in the election and shares his candidacy with his wife and son.\"",
+    "source": "arXiv 2304.03442 Section 3.1.2",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "USER-2. In the code, a whisper is rewritten by the LLM into a statement about the agent (prompt whisper_inner_thought_v1.txt). It is stored as a 'thought' with a 30-day expiration, an LLM poignancy score computed on the raw whisper, and an embedding. It is never applied to state directly; it only enters memory.",
+    "evidence": "elif convo_mode == \"whisper\": \n    whisper = input(\"Enter Input: \")\n    thought = generate_inner_thought(persona, whisper)\n    created = persona.scratch.curr_time\n    expiration = persona.scratch.curr_time + datetime.timedelta(days=30)\n    s, p, o = generate_action_event_triple(thought, persona) ... thought_poignancy = generate_poig_score(persona, \"event\", whisper) ... persona.a_mem.add_thought(...); template: \"Translate the following thought into a statement about !<INPUT 0>!. \\n\\nThought: \\\"!<INPUT 1>!\\\"\\nStatement: \\\"\"",
+    "source": "persona/cognitive_modules/converse.py open_convo_session() L279-291, generate_inner_thought() L207-209; persona/prompt_template/v2/whisper_inner_thought_v1.txt; run_gpt_prompt.py run_gpt_prompt_generate_whisper_inner_thought() L2618-2651 (text-davinci-003, temperature 0)",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "USER-3. The released CLI cannot send a single interactive whisper. open_server only calls open_convo_session('analysis'), which is stateless. Whispers enter only in bulk through 'call -- load history <csv>' (load_history_via_whisper), which splits each agent's CSV cell on ';' into separate whispers.",
+    "evidence": "elif (\"call -- analysis\" in sim_command.lower()): \n          # Starts a stateless chat session with the agent. It does not save \n          # anything to the agent's memory. ... self.personas[persona_name].open_convo_session(\"analysis\") ... elif (\"call -- load history\" in sim_command.lower()): ... whispers = row[1].split(\";\") ... load_history_via_whisper(self.personas, clean_whispers)",
+    "source": "reverie.py open_server() L569-591; converse.py load_history_via_whisper() L239-254",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "USER-4. The paper says users can edit object states in natural language (for example, a stove set to 'burning'). The released open_server has no command for this. Its branches are fin, path tester, exit, save, run, the print-* commands, call -- analysis and call -- load history. test.py, global_methods.py and path_finder.py were not read.",
+    "evidence": "Paper: \"End users can also reshape an agent’s environment in Smallville by rewriting the status of objects surrounding the agent in natural language. For instance, when Isabella is making breakfast in the morning, the user can change the status of the kitchen stove from “turned on” to “burning” by inputting a command to the system that chooses the object and illustrates its new status, like this: “<Isabella’s apartment: kitchen: stove> is burning.” Isabella will notice this in the next moment and go to turn off the stove and remake her breakfast.\"",
+    "source": "arXiv 2304.03442 Section 3.2; reverie.py open_server() L433-598 (full command list read); GitHub API listing of reverie/backend_server: global_methods.py, maze.py, path_finder.py, persona/, reverie.py, test.py",
+    "confidence": "likely"
+   },
+   {
+    "claim": "USER-5. In the released code, object events cannot trigger a reaction. _should_react returns False for any event whose subject contains ':', which is every object address, and _choose_retrieved prefers agent events. A 'stove is burning' event would be stored in memory but would not reach the react-or-replan branch. The only reaction modes are 'chat with <agent>' and 'wait'.",
+    "evidence": "curr_event = retrieved[\"curr_event\"]\n\n  if \":\" not in curr_event.subject: \n    # this is a persona event. \n    if lets_talk(persona, personas[curr_event.subject], retrieved):\n      return f\"chat with {curr_event.subject}\"\n    react_mode = lets_react(persona, personas[curr_event.subject], \n                            retrieved)\n    return react_mode\n  return False",
+    "source": "plan.py _should_react() L794-803; _choose_retrieved() L679-696; plan() L980-989",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "USER-6. Isabella's Valentine's Day party is seeded in two places: a whisper row in agent_history_init_n25.csv (and n3.csv), and her base scratch.json 'currently' field. Her base associative memory (nodes.json) is empty, so the party enters her memory stream only when the history file is loaded. Maria's crush on Klaus and Sam's candidacy are seeded the same way.",
+    "evidence": "CSV row: \"Isabella Rodriguez,\\\"You are excited to be planning a Valentine's Day party at *Hobbs Cafe on February 14th from 5pm* and you are eager to tell everyone to come to the party; ...\"; Maria row: \"This is very important -- you have a secret crush on Klaus Mueller; ...\"; Sam row: \"You are thinking of running in the upcoming local mayor election; You are telling people that you are running for the upcoming local mayor election; ...\"; scratch.json currently: \"Isabella Rodriguez is planning on having a Valentine's Day party at Hobbs Cafe with her customers on February 14th, 2023 at 5pm. She is gathering party material, and is telling everyone to join the party at Hobbs Cafe on *February 14th, 2023, from 5pm to 7pm*.\"; nodes.json content: \"{}\"",
+    "source": "environment/frontend_server/static_dirs/assets/the_ville/agent_history_init_n25.csv rows 9, 13, 23 and agent_history_init_n3.csv row 4; environment/frontend_server/storage/base_the_ville_n25/personas/Isabella Rodriguez/bootstrap_memory/scratch.json and .../associative_memory/nodes.json",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "USER-7. The paper says the seeds were the only user intervention and that both pieces of information started with their originators alone.",
+    "evidence": "Section 3.4.3: \"In this scenario, the end user only set Isabella’s initial intent to throw a party and Maria’s crush on Klaus: the social behaviors of spreading the word, decorating, asking each other out, arriving at the party, and interacting with each other at the party were initiated by the agent architecture.\" Section 7.1.1: \"At the start of the simulation, both pieces of information were known only by their respective originators, Sam for the candidacy and Isabella for the party, as they were added to the characters’ memories during initialization.\"",
+    "source": "arXiv 2304.03442 Sections 3.4.3 and 7.1.1",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "USER-8. Seed descriptions are semicolon-delimited phrases. Each phrase becomes one initial memory.",
+    "evidence": "Section 3.1: \"Each semicolon-delimited phrase is entered into the agent’s initial memory as memories at the start of the simulation.\" README: \"These files include semicolon-separated lists of memory records for each of the agents—loading them will insert the memory records into the agents' memory stream.\"",
+    "source": "arXiv 2304.03442 Section 3.1 and Section 5; repo README.md 'Author and Load Agent History'",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "DIFF-1. Measured diffusion over two game days with 25 agents: knowledge of Sam's candidacy rose from 1 to 8 agents, knowledge of the party from 1 to 13, with no user intervention and none of it hallucinated. Network density went from 0.167 to 0.74. Five of the twelve invited agents came to the party.",
+    "evidence": "\"During the two-day simulation, the number of agents who knew about Sam’s mayoral candidacy increased from one (4%) to eight (32%), and the number of agents who knew about Isabella’s party increased from one (4%) to thirteen (52%), all without any user intervention. None who claimed to know about this information had hallucinated it. We also observed that the agent community formed new relationships during the simulation, with the network density increasing from 0.167 to 0.74. ... On Valentine’s Day, five out of the twelve invited agents showed up at Hobbs cafe to join the party.\"",
+    "source": "arXiv 2304.03442 Section 7.1.2; Figure 9 caption: \"involved a total of 12 agents, aside from Isabella, who heard about the party\"",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "DIFF-2. Of the seven invited agents who stayed away, three named a conflict and four said they were interested but never planned to go.",
+    "evidence": "\"Three cited conflicts that prevented them from joining the party. ... The remaining four agents expressed interest in attending the party when asked but did not plan to come on the day of the party.\"",
+    "source": "arXiv 2304.03442 Section 7.1.2",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "DIFF-3. Measurement method: interviews at the end of the run, with each 'yes' checked against the dialogue in the memory stream. A relationship counts only if both agents know each other.",
+    "evidence": "\"we conduct interviews at the end of the two game days with each of the 25 agents and ask: “Did you know there is a Valentine’s Day party?” and “Do you know who is running for mayor?” ... we verified that the agents did not hallucinate their responses by locating the specific dialogue in their memory stream that provided them with the information.\" \"we consider a pair of agents to have formed a relationship if they both know of each other.\"",
+    "source": "arXiv 2304.03442 Section 7.1.1",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "DIFF-4. Information spreads only through conversation. Before an LLM yes/no call (decide_to_talk_v2.txt) decides whether to start a chat, hard rules apply: both agents have a current action, neither is sleeping, the hour is not 23, the target is not waiting, neither is already chatting, and the pair's chat buffer is not positive.",
+    "evidence": "if (\"sleeping\" in target_persona.scratch.act_description \n        or \"sleeping\" in init_persona.scratch.act_description): \n      return False\n    if init_persona.scratch.curr_time.hour == 23: \n      return False ... if (target_persona.name in init_persona.scratch.chatting_with_buffer): \n      if init_persona.scratch.chatting_with_buffer[target_persona.name] > 0: \n        return False\n    if generate_decide_to_talk(init_persona, target_persona, retrieved): \n      return True",
+    "source": "plan.py _should_react.lets_talk() L715-744; persona/prompt_template/v2/decide_to_talk_v2.txt (\"Question: Would !<INPUT 8>! initiate a conversation with !<INPUT 9>!?\")",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "CONV-1. The whole conversation is generated inside one simulation step. agent_chat_v2 runs up to 8 rounds of 2 utterances (at most 16). Each utterance comes from iterative_convo_v1.txt as JSON with an 'end' flag. The target agent cannot decline: once the initiator decides to talk, _chat_react writes the chat action into both schedules. This differs from the paper's wording that the target responds 'if he decides to respond'.",
+    "evidence": "converse.py: `for i in range(8): ... utt, end = generate_one_utterance(maze, init_persona, target_persona, retrieved, curr_chat) ... if end:\n      break` (and the same for target_persona); template: \"Task: Given the above, what should !<INPUT 9>! say to !<INPUT 10>! next in the conversation? And did it end the conversation?\"; plan.py: `for role, p in [(\"init\", init_persona), (\"target\", target_persona)]: ... _create_react(p, inserted_act, inserted_act_dur, ...)`. Paper 4.3.2: \"If he decides to respond, we generate Eddy’s utterance using his summarized memory and the current dialogue history\"",
+    "source": "converse.py agent_chat_v2() L126-179; persona/prompt_template/v3_ChatGPT/iterative_convo_v1.txt; plan.py _chat_react() L860-904; arXiv 2304.03442 Section 4.3.2",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "CONV-2 (key for the user's idea). Smallville does not ask the model how long an utterance or a reply takes. Conversation length is a fixed formula on transcript character count, in game minutes: ceil(int(chars/8)/30). Both agents are locked in 'chat with' until chatting_end_time. No per-utterance timing, listening delay or response latency exists anywhere in the code.",
+    "evidence": "convo_length = math.ceil(int(len(all_utt)/8) / 30) ... return convo, convo_length; _chat_react: `convo, duration_min = generate_convo(maze, init_persona, target_persona)` ... `chatting_end_time = curr_time + datetime.timedelta(minutes=inserted_act_dur)`",
+    "source": "plan.py generate_convo() L277-293; _chat_react() L868-880; scratch.py act_check_finished() L547-548 (`if self.chatting_with: end_time = self.chatting_end_time`)",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "CONV-3. The formula works out to about 240 transcript characters (speaker names included) per game minute. That is roughly 40 words per minute, assuming about 6 characters per word. Normal speech is about 130-150 wpm, so conversations last about 3-4 times longer than speaking the transcript aloud. The code has no comment explaining the /8 and /30 constants.",
+    "evidence": "convo_length = math.ceil(int(len(all_utt)/8) / 30)   [e.g., 1,920 chars -> 240 -> 8 minutes]",
+    "source": "plan.py generate_convo() L290 (arithmetic is mine; the speech rate is an outside assumption)",
+    "confidence": "likely"
+   },
+   {
+    "claim": "CONV-4. After a chat, the pair cannot chat again for a while. Each side gets a buffer of 800, which drops by 1 each step the agent is not chatting with that person. At 10 s per step that is about 2.2 game hours.",
+    "evidence": "chatting_with_buffer[target_persona.name] = 800 ... for persona_name, buffer_count in curr_persona_chat_buffer.items():\n    if persona_name != persona.scratch.chatting_with: \n      persona.scratch.chatting_with_buffer[persona_name] -= 1",
+    "source": "plan.py _chat_react() L888/L894; plan() L998-1005",
+    "confidence": "likely"
+   },
+   {
+    "claim": "CONV-5. What the listener remembers from a chat is mostly two LLM-written thoughts, created just before the chat ends: a 'planning' note and a 'memo' note, linked to the chat node as evidence. The trigger hard-codes a 10-second offset equal to sec_per_step. With a different step length, curr_time+10s may never equal chatting_end_time, and these thoughts would not be written.",
+    "evidence": "if persona.scratch.curr_time + datetime.timedelta(0,10) == persona.scratch.chatting_end_time: ... planning_thought = generate_planning_thought_on_convo(persona, all_utt)\n      planning_thought = f\"For {persona.scratch.name}'s planning: {planning_thought}\" ... memo_thought = generate_memo_on_convo(persona, all_utt); template: \"Write down if there is anything from the conversation that !<INPUT 1>! need to remember for her planning, from !<INPUT 2>!'s perspective, in a full sentence.\"",
+    "source": "persona/cognitive_modules/reflect.py reflect() L189-244; persona/prompt_template/v2/planning_thought_on_convo_v1.txt; v3_ChatGPT/memo_on_convo_v1.txt",
+    "confidence": "likely"
+   },
+   {
+    "claim": "DIFF-5. Remembered information turns into next-day behavior through revise_identity. At each new day it retrieves on \"<name>'s plan for <date>\" and \"Important recent events\", asks gpt-3.5-turbo for scheduling notes, and rewrites the agent's 'currently' status. That is how a remembered invitation can become attendance.",
+    "evidence": "focal_points = [f\"{p_name}'s plan for {persona.scratch.get_str_curr_date_str()}.\",\n                  f\"Important recent events for {p_name}'s life.\"] ... plan_prompt += f\"Given the statements above, is there anything that {p_name} should remember as they plan for\" ... persona.scratch.currently = new_currently",
+    "source": "plan.py revise_identity() L408-458; called from _long_term_planning() L484-485 on \"New day\"",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "REACT-1. A 'wait' reaction exists for resource conflicts such as a shared bathroom. It fires only when both agents target the same address and the LLM (decide_to_react_v1.txt) chooses Option 1. The agent then waits until the other agent's current action ends.",
+    "evidence": "if (init_persona.scratch.act_address \n        != target_persona.scratch.act_address): \n      return False\n    react_mode = generate_decide_to_react(init_persona, target_persona, retrieved)\n    if react_mode == \"1\": \n      wait_until = ((target_persona.scratch.act_start_time \n        + datetime.timedelta(minutes=target_persona.scratch.act_duration - 1)); template few-shot: \"Jane sees Liz already using the bathroom. ... Option 1: Wait on using the bathroom until Liz is done using the bathroom\"",
+    "source": "plan.py lets_react() L746-782, _wait_react() L907-928; persona/prompt_template/v2/decide_to_react_v1.txt",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "FAIL-1. Without a plan, agents repeat actions, such as eating lunch three times. Planning is the paper's fix.",
+    "evidence": "\"If we prompt a language model with Klaus’s background, describe the time, and ask what action he ought to take at the given moment, Klaus would eat lunch at 12 pm, but then again at 12:30 pm and 1 pm, despite having already eaten his lunch twice. Optimizing for believability in the moment sacrifices believability over time. To overcome this issue, planning is essential.\"",
+    "source": "arXiv 2304.03442 Section 4.3 (Challenge)",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "FAIL-2. As agents learn more places, they pick less typical locations, for example going to the bar for lunch.",
+    "evidence": "\"some agents chose less typical locations for their actions, potentially making their behavior less believable over time. For instance, while deciding where to have lunch, many initially chose the cafe. However, as some agents learned about a nearby bar, they opted to go there instead for lunch, even though the bar was intended to be a get-together location for later in the day—unless the town had spontaneously developed an afternoon drinking habit.\"",
+    "source": "arXiv 2304.03442 Section 7.2 (first error mode)",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "FAIL-3. Physical norms of a place that are not written into its description get ignored, for example a one-person bathroom or a store that closes at 5 pm. The paper suggests putting the norm in the location's state text.",
+    "evidence": "\"the college dorm has a bathroom that can only be occupied by one person despite its name, but some agents assumed that the bathroom is for more than one person because dorm bathrooms tend to support multiple people concurrently and choose to enter it when another person is inside. Likewise, ... the stores in Smallville all close around 5 pm, but occasionally, a few agents enter the store after 5 pm, not understanding that the shop has already closed. These issues could likely be addressed by adding these norms to the state of the locations, for instance, by describing the dorm bathroom as a “one-person bathroom,” instead of a “dorm bathroom.”\"",
+    "source": "arXiv 2304.03442 Section 7.2 (second error mode)",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "FAIL-4. Instruction tuning makes agents overly formal and overly cooperative. Isabella rarely said no to ideas from others, and over time other agents' interests became hers.",
+    "evidence": "\"we observed that the instruction tuning also seemed to make the agents overly cooperative with one another. For example, Isabella received a wide range of suggestions and ideas from other agents for the Valentine’s Day party ... Despite these ideas not aligning with her own interests and characteristics, she rarely said no. Over time, the interests of others shaped her own interests\"; footnote 3: \"We note that the conversational style of these agents can feel overly formal, likely a result of instruction tuning in the underlying models.\"",
+    "source": "arXiv 2304.03442 Section 7.2 (third error mode) and Section 3.1.1 footnote 3",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "FAIL-5. Memory errors: failed retrieval, partial retrieval (Tom remembers his plan for the party but not the party itself), and embellishment, including world knowledge leaking in ('authored Wealth of Nations'). Of 453 answers about knowing other agents, 1.3% (n=6) were hallucinated.",
+    "evidence": "\"Tom retrieved the memory where he and Isabella planned to discuss the election at the party, but not the memory where he heard about the party\" ... \"she also added that “he’s going to make an announcement tomorrow”, even though Sam and Isabella had not discussed any such plans. Agents may also embellish their knowledge based on the world knowledge encoded in the language model\"; \"Out of the 453 agent responses regarding their awareness of other agents, 1.3% (n=6) were found to be hallucinated.\"",
+    "source": "arXiv 2304.03442 Sections 6.5.2 and 7.1.2",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "FAIL-6. The paper names 'memory hacking' as an untested robustness risk: a conversation that plants a false past event. Whispers and loaded history use the same entry path, writing directly into the memory stream.",
+    "evidence": "\"They may be vulnerable to prompt hacking, memory hacking—where a carefully crafted conversation could convince an agent of the existence of a past event that never occurred—and hallucination, among other issues.\"",
+    "source": "arXiv 2304.03442 Section 8.2; converse.py load_history_via_whisper() L239-254",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "MEM-1. Retrieval in the code differs from the paper. The paper describes recency as a 0.995 decay per game hour since last access, with all weights equal to 1. The code instead uses decay^rank over nodes sorted oldest-access first, so the least recently accessed node gets the highest recency score. Its weights are [0.5, 3, 2] for recency, relevance and importance. This project's README section 8 quotes the paper's per-hour version, not the code.",
+    "evidence": "Paper 4.1: \"we treat recency as an exponential decay function over the number of sandbox game hours since the memory was last retrieved. Our decay factor is 0.995\" and \"In our implementation, all \\alpha s are set to 1.\" Code: `nodes = sorted(nodes, key=lambda x: x[0])` (x[0] = last_accessed); `recency_vals = [persona.scratch.recency_decay ** i \n                  for i in range(1, len(nodes) + 1)]`; `gw = [0.5, 3, 2]`",
+    "source": "arXiv 2304.03442 Section 4.1; persona/cognitive_modules/retrieve.py extract_recency() L132-152, new_retrieve() L220-249",
+    "confidence": "confirmed"
+   },
+   {
+    "claim": "MEM-2. Reflection threshold: the paper says 150 and the scratch.py default is 150, but the shipped base Isabella scratch.json uses 250 and recency_decay 0.995 (the default is 0.99).",
+    "evidence": "Paper 4.2: \"we generate reflections when the sum of the importance scores for the latest events perceived by the agents exceeds a threshold (150 in our implementation). In practice, our agents reflected roughly two or three times a day.\" scratch.py: `self.recency_decay = 0.99` `self.importance_trigger_max = 150`; base scratch.json: importance_trigger_max 250, recency_decay 0.995",
+    "source": "arXiv 2304.03442 Section 4.2; scratch.py L56-64; storage/base_the_ville_n25/personas/Isabella Rodriguez/bootstrap_memory/scratch.json",
+    "confidence": "confirmed"
+   }
+  ],
+  "open_questions": [
+   "Real-time ratio. Appendix A says 1 real second = 1 game minute, but Section 8.2 says two game days took multiple days. Which does 'keep the same time as the town' mean? The code fixes only game time per step (10 s) and has no wall-clock pacing. Copying 'the town's time' can only mean copying sec_per_step = 10 s, which conflicts with this project's 30-minute ticks (README section 7.1).",
+   "The user's plan to have the model estimate how long an utterance takes and how long the listener needs to react is not in Smallville. Smallville generates the whole conversation in one 10-second step and sets its duration with a fixed character-count formula, ceil(chars/8/30) minutes. A model-estimated duration would be a new design choice that changes state. Under this project's 'program owns state' rule (CLAUDE.md, D2, D24), it would need to be parsed and range-checked, and replayed from the log.",
+   "Changing sec_per_step would break two code paths that assume 10-second steps: the exact HH:MM:SS end-of-action match (scratch.py L556) and the hard-coded 10-second post-chat thought trigger (reflect.py L192). Untested. A short run with a different sec_per_step would show whether actions stall and whether post-chat thoughts are skipped.",
+   "Was the paper's object-state editing (the 'burning' stove) and the reaction to object events run with code that was never released? Released plan.py ignores object events in _should_react, and reverie.py has no command for editing objects. test.py, global_methods.py and path_finder.py were not read.",
+   "The UIST run's saved storage (e.g. March20_the_ville_n25_UIST_RUN-step-1-141, which views.py references) was not inspected. It is not confirmed whether that run was seeded with load history or with pre-built memory.",
+   "ChatGPT-path calls pass no temperature. The effective default for gpt-3.5-turbo in 2023 (believed to be 1.0) was not verified here."
+  ]
+ }
+]

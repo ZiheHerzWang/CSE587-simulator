@@ -1,0 +1,235 @@
+{
+ "facts": {
+  "checked": [
+   {
+    "claim": "The town's one time setting is sec_per_step = 10 game seconds. It is set in both base meta.json files and added to curr_time after every step, and the README says 'One game step represents 10 seconds in the game.'",
+    "verdict": "correct",
+    "note": "Refetched 2026-10-10. Both base_the_ville_n25 and base_the_ville_isabella_maria_klaus reverie/meta.json have \"sec_per_step\": 10 (line 5). reverie.py:84 reads it, and reverie.py:406-407 runs `self.step += 1; self.curr_time += datetime.timedelta(seconds=self.sec_per_step)`. README.md:65 has the quoted sentence."
+   },
+   {
+    "claim": "The paper's 'one second real time is one minute game time' is in Appendix A and describes how fast the sequential code ran, not a parameter. No downloaded backend file reads the wall clock, and the backend sleeps only 0.1 s per loop while it waits for environment/<step>.json.",
+    "verdict": "correct",
+    "note": "The quote is verbatim from arXiv 2304.03442v2, Appendix A 'Architecture Optimizations', last paragraph ('runs sequentially in roughly real-time game time (where one second real time is one minute game time), but it may be parallelized'). I grepped every backend file I fetched for datetime.now, time.time(), perf_counter and monotonic and found none. In start_server the only wait is time.sleep(self.server_sleep) with server_sleep = 0.1 (reverie.py:138, 412), and it polls f\"{sim_folder}/environment/{self.step}.json\" (line 315). There is one other sleep, a 1 s sleep (server_sleep*10, line 276), but it is in start_path_tester_server, not the simulation loop. Not every repo file was grepped (test.py was not read)."
+   },
+   {
+    "claim": "Section 8.2: 25 agents for two game days cost 'thousands of dollars in token credits' and took 'multiple days to complete', which implies at least about 60 real seconds per game minute and contradicts the 1 s : 1 min figure.",
+    "verdict": "correct",
+    "note": "Quote verified verbatim in Section 8.2 'Future Work and Limitations'. The arithmetic holds: 2 real days = 172,800 s over 2,880 game minutes is 60 s per game minute, whereas 1 s : 1 min would take about 48 real minutes. The 'at least' bound assumes 'multiple' means 2 or more days. The paper does not say which setting produced the Appendix A figure."
+   },
+   {
+    "claim": "Conversation length is ceil(int(len(all_utt)/8)/30) game minutes over the 'Speaker: utterance\\n' transcript (names included). That is about 240 characters, or roughly 40 words, per game minute, 3-4x slower than speech, and the constants are undocumented. The whole dialogue (agent_chat_v2, at most 8 rounds = 16 utterances) is generated inside one step, and the utterance prompt asks only for the line and an end flag.",
+    "verdict": "correct",
+    "note": "plan.py generate_convo (lines ~277-293) builds all_utt += f\"{speaker}: {utt}\\n\" and convo_length = math.ceil(int(len(all_utt)/8) / 30). converse.py:130 has `for i in range(8):` with one utterance from each side and `if end: break`. iterative_convo_v1.txt asks 'what should X say ... next ... And did it end the conversation?' as JSON. _chat_react sets chatting_end_time = curr_time rounded up to the next minute plus duration. I found no comment or paper text explaining the 8 and 30. The 40 wpm figure assumes about 6 characters per word including the space."
+   },
+   {
+    "claim": "Worked example: 12 lines of about 12 words take about 61 s at 150 wpm plus gaps; the town formula gives 4 min; rounding each turn up to a 10 s step gives 2 min.",
+    "verdict": "correct",
+    "note": "144 words / 150 wpm = 57.6 s, plus 11 gaps of 0.3 s = 60.9 s. 12 turns x 10 s = 120 s. For the town formula, 800 characters is a little low: 12 lines with names and newlines come to about 850-950 characters. The result is still 4 min (int(900/8) = 112, and ceil(112/30) = 4)."
+   },
+   {
+    "claim": "Plan decomposition grain: the hourly schedule is built from one LLM call per hour and merged into multiples of 60 minutes. Subtasks are 5-15 minute chunks (paper), with model-written minutes rounded down to multiples of 5 and padded or trimmed to the parent total. Decomposition is just in time (current and next hour, not sleep, not after 23:00).",
+    "verdict": "correct",
+    "note": "plan.py:136 n_m1_hourly_compressed += [[task, duration*60]]. task_decomp_v3.txt: 'Describe subtasks in 5 min increments.' The prompt's own example uses 15-, 30- and 10-minute subtasks, so subtasks are multiples of 5, not 5-minute units. run_gpt_prompt.py:391 i_duration -= (i_duration % 5) and :448/473 fin_output[-1][1] += (duration - ftime_sum). The decomposition call runs at temperature 0 on text-davinci-003. plan.py _determine_action covers curr_index_60, the hour < 23 guard and determine_decomp excluding sleep. Paper Section 4.3: 'recursively decompose this again into 5–15 minute chunks'. The design's '5-minute subtasks' in table (a) should read 'multiples of 5 minutes'."
+   },
+   {
+    "claim": "Reaction: the town makes a separate yes/no call ('Would X initiate a conversation with Y?'), which likely always falls back to 'yes' because of a parse bug. The paper instead describes one prompt, 'Should John react to the observation, and if so, what would be an appropriate reaction?'",
+    "verdict": "correct",
+    "note": "decide_to_talk_v2.txt ends with 'Question: Would !<INPUT 8>! initiate a conversation with !<INPUT 9>!? Reasoning: Let's think step by step.' and shows the format 'Answer in \"yes\" or \"no\": []'. The validator splits on 'Answer in yes or no:' (no quotes), with fail_safe 'yes', max_tokens 20, temperature 0 and 5 retries. plan.py generate_decide_to_talk returns True only if x == 'yes'. A step-by-step completion capped at 20 tokens is unlikely to parse, so an always-'yes' fallback is likely but not observed (text-davinci-003 is retired, so this cannot be rerun). The paper's prompt is verbatim in Section 4.3.1 and does not appear in the released code."
+   },
+   {
+    "claim": "Retrieval: the paper sets recency to 0.995^(game hours since last retrieval) with all alpha = 1. The released code uses gw = [0.5, 3, 2] (recency, relevance, importance) and recency = decay**rank over nodes sorted oldest last_accessed first, so the oldest node gets 1.0 and the newest 0.0 after min-max scaling.",
+    "verdict": "correct",
+    "note": "Paper Section 4.1: 'exponential decay function over the number of sandbox game hours since the memory was last retrieved. Our decay factor is 0.995' and 'all α s are set to 1'. retrieve.py new_retrieve: nodes sorted by last_accessed ascending, then recency_vals = [recency_decay ** i for i in range(1, len+1)], then gw = [0.5, 3, 2] (with [1,1,1] and [1,2,1] commented out). My re-computation with decay 0.995 and N = 5 gives [1.0, 0.748, 0.497, 0.248, 0.0], index 0 being the oldest. Decay values in the code: scratch.py default 0.99, n25 Isabella 0.995, 3-agent Klaus 0.99. If all values in a component are equal, every value becomes 0.5."
+   },
+   {
+    "claim": "Reflection threshold: 150 in the paper (about 2-3 reflections a day) and 250 in the 25-agent bootstrap. The trigger sums the importance of perceived events only. The town makes 1 focal call plus 3 insight calls.",
+    "verdict": "correct",
+    "note": "Paper Section 4.2: 'exceeds a threshold (150 in our implementation). In practice, our agents reflected roughly two or three times a day.' scratch.py:61 defaults to 150, the n25 Isabella bootstrap has importance_trigger_max 250, and the 3-agent Klaus has 150. perceive.py:178 subtracts only event_poignancy; chat poignancy is never subtracted. reflect.py:110-121 calls generate_focal_points(persona, 3), then new_retrieve, then generate_insights_and_evidence(..., 5) for each focal point."
+   },
+   {
+    "claim": "Importance option (a): 'The town: a model rates every node 1–10, persona-specific.' The town's poignancy_chat anchors are 'morning hello' (1) and 'fight or a confession' (10).",
+    "verdict": "overstated",
+    "note": "The event prompt (v3_ChatGPT/poignancy_event_v1.txt) does start with the ISS, so it is persona-specific: 'rate the likely poignancy of the following event for <name>'. Not every node gets a model score, though. Any description containing 'is idle' gets 1 with no call (perceive/reflect/converse generate_poig_score), and the daily-plan thought is fixed at 5 (plan.py). Chats are scored on the one-sentence summary (act_description), not the transcript. Reflections and post-chat thoughts are scored with the EVENT template, because generate_poig_score routes 'thought' to run_gpt_prompt_event_poignancy. The actual chat anchors are 'routine morning greetings' and 'a conversation about breaking up, a fight'. The design's 'morning hello' and 'confession' are paraphrases, not the town's text."
+   },
+   {
+    "claim": "Object states are written by the model: every new action triggers 8 calls (sector, arena, object, 2 emoji, 2 triples, object state). The states are transient.",
+    "verdict": "correct",
+    "note": "plan.py _determine_action: generate_action_sector, _arena, _game_object, _pronunciatio (action), _event_triple (action), generate_act_obj_desc, _pronunciatio (object) and generate_act_obj_event_triple, which makes 8. The live template is v3_ChatGPT/generate_obj_event_v1.txt ('Describe the X's state: X is'), and its fallback is '<object> is idle'. reverie.py start_server adds the object event only once planned_path is empty, and resets every game_obj_cleanup entry to idle at the start of each cycle. Paper Section 5.1: 'we prompt the language model to ask what happens to the state of the object'."
+   },
+   {
+    "claim": "Inner voice: the paper has the user speak as the agent's 'inner voice'. The released command loop has only bulk 'load history', in which a model rewrites each semicolon-separated phrase (whisper_inner_thought) and stores it as a thought. User object edits ('stove is burning') appear only in the paper, and released _should_react ignores object events.",
+    "verdict": "correct",
+    "note": "The paper Section 3.1.2 quote is verbatim. reverie.py open_server only calls open_convo_session(\"analysis\") (line 575) and load_history_via_whisper (line 591), splitting on ';'. The 'whisper' branch of converse.open_convo_session exists but is unreachable from the CLI (test.py not read). load_history_via_whisper calls generate_inner_thought (template: 'Translate the following thought into a statement about X') and stores the result with add_thought, a +30-day expiration, and event-prompt poignancy computed on the raw whisper. plan.py _should_react returns False for any subject that contains ':' (that is, any object address)."
+   },
+   {
+    "claim": "Chat cooldown: 800 steps (about 2.2 h) after any chat, as a hard rule. Chats are also blocked in the 23:00 hour and while either agent is asleep.",
+    "verdict": "overstated",
+    "note": "800 x 10 s = 8,000 s, about 2.2 h, correct. But the buffer is per partner: chatting_with_buffer[target] = 800, merged with dict.update in add_new_action, and lets_talk checks only that partner. It is decremented only on steps where that person is not the current chat partner, so it effectively starts when the chat ends. Each persona's buffer drops by 1 on each of its plan() calls. With 2 people this equals 'after any chat'; with 4 it does not. The hour == 23 and sleeping gates are confirmed (plan.py lets_talk)."
+   },
+   {
+    "claim": "'Two code paths assume exactly 10 s': the HH:MM:SS equality in act_check_finished, and curr_time + 10 s == chatting_end_time in reflect.py.",
+    "verdict": "overstated",
+    "note": "Both code lines are confirmed (scratch.py act_check_finished; reflect.py:192). act_check_finished needs only steps that land on whole-minute boundaries (a step that divides 60 s), not exactly 10 s. The reflect.py trigger needs a step that lands exactly 10 s before a whole-minute end (for example 5 s or 10 s). The design's conclusion, using `t >= end`, is still right."
+   },
+   {
+    "claim": "Human reference: conversational English is about 150 words per minute, and turn gaps are typically about 0.2 s (Stivers et al. 2009, PNAS, 10 languages; means from near 0 to under 0.5 s).",
+    "verdict": "correct",
+    "note": "Stivers is confirmed via PMC2705608: 10 languages, mean offsets from +7 ms (Japanese) to +469 ms (Danish), cross-language mean +208 ms, mode 0 ms. The 150 wpm figure is a common rounded value. Corpus measurements of American English telephone conversation are higher: mean 172.7 wpm, SD 27 (Liberman, Language Log 2005, LDC data). At 150 wpm the design overestimates speaking time by about 15%, which does not change any conclusion."
+   },
+   {
+    "claim": "Town retrieval context: memory-node expiration is set but never read; _choose_retrieved uses unseeded random.choice; the utterance prompt drops prior-chat context when seq_chat[-1] is more than 480 minutes old, and seq_chat is newest-first; daily_req is never regenerated (TODO).",
+    "verdict": "correct",
+    "note": "In the downloaded files, `.expiration` appears only in associative_memory save/load. plan.py:687 and :695 call random.choice, and no random.seed appears in any downloaded file. run_gpt_prompt.py:1472, 2348 and 2834 contain the seq_chat[-1] > 480 check, and associative_memory.py:260 has seq_chat[0:0] = [node], so seq_chat[-1] is the oldest chat. plan.py _long_term_planning has the TODO and `persona.scratch.daily_req = persona.scratch.daily_req`. The 480-minute check being a bug is an inference, though a strong one."
+   },
+   {
+    "claim": "Daily plan: the town code prepends 'wake up and complete the morning routine at {h}:00 am'; plan thoughts have a fixed importance of 5; revise_identity uses two focal points and a '4~6 items' plan; after an interruption the model rewrites the window (it must add up exactly), with 'truncated + remaining' as the fallback.",
+    "verdict": "correct",
+    "note": "run_gpt_prompt.py:151 has the wake-up line. plan.py _long_term_planning has thought_poignancy = 5 and a 30-day expiration. revise_identity has focal_points [\"<name>'s plan for <date>.\", 'Important recent events ...'] and 'Follow this format (the list should have 4~6 items but no more)'. run_gpt_prompt.py:1176 `if int(dur_sum) != int(delta_min): return False`, with fallback ret = truncated_act_dur[:] plus main_act_dur[len(ret)-1:] (lines 1187-1188)."
+   },
+   {
+    "claim": "Local facts: the bge-m3 snapshot 5617a9f has pytorch_model.bin, config.json and 1_Pooling, and uses CLS pooling. sim.py has BUDGET = 24000, CAP_TALK = 12 and the hourly rule `self.t - p.last_prompt >= 2`. Duo jobs 22790781/782/862/91063 failed at argument parsing or because DUO_PART was unset. The dose job produced 1,984 calls in a 55-minute job with about 2.7 min of loading on 4x A40.",
+    "verdict": "correct",
+    "note": "Confirmed on disk. 1_Pooling/config.json has pooling_mode_cls_token: true. duo_pilot/sim.py:17-18 and :787. The logs show \"argument --part: invalid choice: 'gpuA100x8-interactive'\" (3 jobs) and \"DUO_PART: set DUO_PART=sims or DUO_PART=probes\" (22791063). mbti_dose-22784536.log shows 4x NVIDIA A40, weights loaded at 2:44, 1984/3012 done, then CANCELLED DUE TO TIME LIMIT; run_dose.slurm has --time=00:55:00. That gives 1984 / (55 − 2.7) ≈ 38 calls/min. The slurm file names gpuA100x4-interactive, but the log shows A40s were used."
+   }
+  ],
+  "issues": [
+   "Table (a) says two code paths 'assume exactly 10 s'. That is too strong. act_check_finished only needs steps that land on whole-minute boundaries (any step that divides 60 s). The reflect.py post-chat trigger needs a step that lands exactly 10 s before the end. The recommendation to use t >= end is unaffected.",
+   "Importance option (a), 'a model rates every node', is overstated. Idle events get a fixed 1 and the daily-plan thought a fixed 5, with no model call. Chats are scored on the one-sentence summary, not the transcript. Reflections and post-chat thoughts use the EVENT poignancy template, because generate_poig_score routes 'thought' to run_gpt_prompt_event_poignancy. The '~110 calls per character-day' estimate should count only the scored nodes.",
+   "The proposed closing IMPORTANCE anchors ('a morning hello'; 'a fight or a confession') are called 'the town's poignancy_chat anchors', but they are paraphrases. The actual text is 'routine morning greetings' (1) and 'a conversation about breaking up, a fight' (10). Either quote the original or label these as adapted.",
+   "The chat cooldown in the town is per partner (chatting_with_buffer[target] = 800, merged with dict.update), not 'after any chat'. It also counts down only while the agent is not chatting with that partner. This is equivalent in the 2-person duo but matters for the 4-person engine.",
+   "'5-minute subtasks' (table a) should read 'subtasks in multiples of 5 minutes'. The decomposition prompt's own example uses 15-, 30- and 10-minute subtasks, and the paper says 5–15 minute chunks.",
+   "The 150 wpm speaking rate is lower than corpus measurements of American English conversation (mean about 173 wpm, SD about 27; Liberman, Language Log 2005, LDC telephone data). Consider about 170 wpm or cite a source. Stivers et al. 2009 is confirmed: 10 languages, means +7 ms to +469 ms, overall mean +208 ms, mode 0 ms.",
+   "The likely always-'yes' decide_to_talk bug is inferred from the template/parser mismatch plus max_tokens 20 after 'Let's think step by step.'. It cannot be confirmed empirically because text-davinci-003 is retired. The design labels it 'likely' in (d) and 'possible' in (f); pick one.",
+   "The worked example's '~800 characters' for 12 lines of 12 words plus names is slightly low (about 850-950 characters). The town result of 4 minutes is unchanged.",
+   "Scope limits: test.py, global_methods.py, path_finder.py and the frontend templates were not re-read in this check. 'No command for object edits or whisper' and 'no wall-clock reads' hold for the files fetched (reverie.py, persona.py and the cognitive_modules, memory_structures and prompt_template files)."
+  ]
+ },
+ "critic": {
+  "checked": [
+   {
+    "claim": "The town's only time setting is sec_per_step = 10 in both base meta.json files, and curr_time advances by it after every step",
+    "verdict": "correct",
+    "note": "Both base_the_ville_isabella_maria_klaus and base_the_ville_n25 reverie/meta.json have sec_per_step 10. reverie.py:407 does curr_time += timedelta(seconds=sec_per_step). The repo README says 'One game step represents 10 seconds in the game.'"
+   },
+   {
+    "claim": "The paper says 'one second real time is one minute game time', and the 25-agent run took 'multiple days' for 2 game days",
+    "verdict": "unverifiable",
+    "note": "The paper is not on disk; only the repo README (10 s per step) was available. The conclusion does not depend on the quote: agents never read the wall clock, so it cannot change their behavior."
+   },
+   {
+    "claim": "Released retrieval uses weights gw = [0.5, 3, 2] and an inverted recency (oldest node scores highest)",
+    "verdict": "correct",
+    "note": "retrieve.py new_retrieve sorts nodes by last_accessed ascending, and extract_recency gives decay**1 to the first (oldest) node, so after min-max the oldest gets 1 and the newest 0. gw = [0.5, 3, 2] is hard-coded."
+   },
+   {
+    "claim": "Reflection threshold is 150 (paper) and 250 in the 25-agent bootstrap",
+    "verdict": "correct",
+    "note": "scratch.py default importance_trigger_max = 150. The n25 bootstrap scratch.json has 250 and recency_decay 0.995 (code default 0.99)."
+   },
+   {
+    "claim": "Town chat length is ceil(int(len/8)/30) minutes over text that includes names; agent_chat_v2 runs 8 rounds; chat buffer is 800 steps; action end uses an HH:MM:SS equality; reflect.py checks curr_time + 10 s == chatting_end_time; decide_to_talk falls back to 'yes'",
+    "verdict": "correct",
+    "note": "plan.py:290 (all_utt includes 'speaker: utt'), converse.py:130 range(8), plan.py:888/894 buffer 800, scratch.py:556 strftime equality, reflect.py:192, decide_to_talk get_fail_safe 'yes'. Whether every parse really fails was not checked."
+   },
+   {
+    "claim": "The v2 memory stream is 'town-style', with each heard line, own line and INNER stored as a separate node",
+    "verdict": "overstated",
+    "note": "The town stores one chat node per conversation with one poignancy score (perceive.py add_chat). One node per line is a departure from the town, not a port of it."
+   },
+   {
+    "claim": "Body rates divided by 180 per step, and a regression test that 180 steps reproduce v1's per-tick deltas for every activity kind",
+    "verdict": "wrong",
+    "note": "Numerical check: with a constant -2 penalty, v1 gives gap -11.0 after one tick while 180 steps give -10.90 (penalty x0.949); steady state is -20 vs -19.0. Threshold terms (needy energy, need penalties) start partway through a tick: hunger 72 to 77 is penalised for 41% of the tick instead of all or nothing. Only the linear terms reproduce exactly."
+   },
+   {
+    "claim": "Duo is about 35k person-steps; main study about 3M",
+    "verdict": "correct",
+    "note": "2 x 8,640 x 2 = 34,560; 4 x 86 x 8,640 = 2.97M."
+   },
+   {
+    "claim": "Worked example: 12 lines of 12 words take about 61 s; the town formula gives 4 min; rounding each turn up to a step gives 2 min",
+    "verdict": "correct",
+    "note": "144/150 x 60 + 11 x 0.3 = 60.9 s; ceil(100/30) = 4; 12 x 10 s = 2 min."
+   },
+   {
+    "claim": "Conversational English runs at about 150 wpm, and turn gaps are about 0.2 s (Stivers et al. 2009)",
+    "verdict": "unverifiable",
+    "note": "The Stivers summary (means from near 0 to under 0.5 s across 10 languages) matches my memory. 150 wpm may be low for conversation: Tauroza & Allison (1990), from memory, report about 210 wpm. Verify before freezing, as the design itself says."
+   },
+   {
+    "claim": "v1 under the stub makes 141-200 calls per 2-character run, which is 38-61 per character-day",
+    "verdict": "correct",
+    "note": "Re-run here: ethan_claire 141/194/171, owen_megan 181/200/199. Character-days are 3.72 and 3.28, giving 37.9-61.1. v1 decisions are 67-75 per run, about 18-23 per character-day, and that is with the hourly rule."
+   },
+   {
+    "claim": "Cost is about 77 calls per character-day (1 + 20 + 16 x 8/3 + 4 + 5 + 3 + 1)",
+    "verdict": "overstated",
+    "note": "The arithmetic is right (76.7). The formula leaves out silent speaking chances during shared activities: v1 rate() runs after every turn, even with an empty SAY, so each chance costs 1 + 5/3 calls. It also leaves out re-prompts at conversation end and after zero-duration actions, and plan-parse re-asks."
+   },
+   {
+    "claim": "Dose job: 1,984 calls in a 55-min job with about 2.7 min of loading, about 38 calls/min, on 4x A40",
+    "verdict": "correct",
+    "note": "mbti_dose-22784536.log shows A40 GPUs, 1984/3012 calls done, then cancelled at the time limit. The extrapolation to the duo is optimistic: that job had full batches of 16 independent short prompts, while duo turns are serial, prompts are about 3k tokens, and CPU embedding runs synchronously. The duo jobs also landed on A100-40GB, not A40."
+   },
+   {
+    "claim": "All four v1 jobs failed at argument parsing (PART collision, then DUO_PART unset); resubmitting with DUO_PART exported fixes it",
+    "verdict": "correct",
+    "note": "Three logs show --part given partition names; 22791063 shows DUO_PART unset. relay_until_done.sh calls sbatch -p without --export, so the caller's exported environment reaches the job."
+   },
+   {
+    "claim": "bge-m3 rev 5617a9f is on disk with pytorch_model.bin, config, tokenizer and CLS pooling",
+    "verdict": "correct",
+    "note": "The snapshot under HeatAtt_Herz/hf-home/hub has all of these; 1_Pooling/config.json has pooling_mode_cls_token true."
+   },
+   {
+    "claim": "The closing MOOD stays 'the one model number applied to state'",
+    "verdict": "wrong",
+    "note": "v2 also applies PAUSE/TAKES (conversation clock), SEND_IN (delivery time), plan start times and lengths (auto-started actions), IMPORTANCE (retrieval ranking and the reflection trigger), and STATUS and intention text (shown in later prompts)."
+   },
+   {
+    "claim": "Dropping the hourly rule is safe because every action end already prompts unless the next plan item starts by itself",
+    "verdict": "overstated",
+    "note": "A conversation ending is not an action end. Need triggers disarm after one crossing and re-arm only 10 points back, so a skipped meal never re-triggers. Triggers that fire while a character is gated must be latched."
+   },
+   {
+    "claim": "Plan mapping keeps 'the character decides'",
+    "verdict": "overstated",
+    "note": "Food items prompt, with 'skip it for now'. But exercise, go out alone, nap and go to bed start with 0 calls from text written in the morning, whatever the body and mood words say now."
+   },
+   {
+    "claim": "Expected effect: conversations of realistic length",
+    "verdict": "overstated",
+    "note": "With CAP_TALK = 12 kept, the cap ends any conversation at about 1 game minute (12 x about 5 s)."
+   },
+   {
+    "claim": "A literal town port would cost about 250-300 calls per character-day",
+    "verdict": "unverifiable",
+    "note": "This is an estimate. The listed extras add up consistently (77 + 210 = 287)."
+   }
+  ],
+  "issues": [
+   "1 (user request overridden). The user asked for the model itself to set both how long a line takes to say and how long the listener waits before answering. The design's default is program word-count time (option B), with the model's TAKES adopted only if probe P-T passes. Also, P-T's rule for TAKES (median ratio to word-count time in [0.67, 1.5] and Spearman rho >= 0.7) accepts the model's estimate only when it copies word-count time, so it can never show that A adds anything. Fix: make A the default (TAKES and a numeric PAUSE, both parsed, clamped to [0.5x, 2x] and [0, 60] s, with raw and applied values logged), keep B as the fallback, or get the user's explicit approval for B. Change P-T to test what A should add: the same line in calm, upset, awkward and flirty contexts, with word count fixed, should move TAKES and PAUSE in the expected direction and stay within the bounds.",
+   "2 (need trigger stops after a skipped meal). check_needs fires once each at hunger 55 and 75 and re-arms only when hunger falls 10 below the cut. With the hourly re-prompt gone, a character who skips food at 'very hungry' while upset is never asked about food again that day unless an unrelated trigger fires. In v1 the hourly rule was what offered food again. Fix: while hunger >= 55 (or thirst >= 60, bladder >= 70) and the character is not eating, cooking or ordering, re-prompt every 60 game minutes. This keeps 'may skip when upset' as a choice repeated over time rather than a one-time skip.",
+   "3 (missing and lost triggers). Conversation end is not in the trigger list. Two characters with no running activity (for example, the opener's action was go or continue) finish talking and nothing ever prompts them again. An action that ends while its owner is gated (in a conversation or on a call) is lost if triggers are events, not v1's latched flags (p.ended, p.news, p.need). Delivery arrival and 'food is ready' are not listed. Fix: add 'conversation or call ended' as a trigger for both people, latch every trigger until the gate opens (keep v1's flags), and list deliveries explicitly.",
+   "4 (bursts of prompts from instant actions). The 10-minute refractory covers presence only. go (1 step), order, invite, text and decline end within 10 s, and each end prompts again. That allows one decision per 10 s per character, where v1 allowed one per 30 min (C19). A model that goes back and forth between room and common, or re-invites, can burn hundreds of calls. Fix: an instant action is followed by exactly one re-ask in the same step with go removed (v1's goers / allow_go=False). Also cap decisions at 1 per character per 5 game minutes, except for direct address and texts.",
+   "5 (conversation clock contradicts itself). PAUSE is chosen in the same call that writes SAY. So the responder's prompt has to be built when the previous line ends, not 'at that turn's step', and events due during the pause can never reach that SAY. Fix for the duo: freeze the world during a conversation as the town does, sum speaking time and pauses, then advance the world by the total, deferring due events (v1 calls() already defers family calls while conv_busy). A 12-line conversation lasts about 1 min, during which hunger changes by about 0.17, so interleaving changes nothing measurable. If interleaving is kept, define prompt time as the end of the previous line, so events during a pause appear in the turn after.",
+   "6 (cap makes conversations about 1 minute). CAP_TALK = 12 was reviewed under 30-minute ticks, where 6 lines filled half an hour. Now it caps every conversation at about 1 game minute, so 'realistic length' cannot hold, and longer talks become chains of re-opened conversations, each costing a decision and 2 closings. Fix: either raise the cap (for example, 30-40 lines, about 3-5 min) and re-budget U and the batching, or state in DECISIONS that length is set by the cap and CONTINUE, not by realism.",
+   "7 (test 4 contradicts itself, and float rounding). 'Every event time is a multiple of 10 s' conflicts with utterance events that carry exact sub-step start times. Float sums (words x 0.4 s + 0.3 s) can land an epsilon above a grid boundary and round up a whole step. Fix: keep the conversation clock in integer milliseconds (400 ms per word; pauses of 300, 1000, 4000 and 12000 ms), log utterances as (step, offset_ms), and test only that events changing state fall on the 10-s grid.",
+   "8 (body regression test cannot pass). Verified numerically: with a -2 penalty, mood after one tick is -11.0 in v1 and -10.90 after 180 steps (0.949x); steady states are -20 and -19.0. Threshold-dependent terms (needy energy, need penalties, the forced bathroom at 100) switch on partway through a tick. v1's fluid lands at the end of ticks t+2 and t+3 (+90 and +120 min from the drink tick's start), not at +60 and +90. Fix: test the linear terms exactly; test relaxation and threshold terms against a stated tolerance, or rescale the per-step penalty so the steady state matches v1. Restate the fluid timing from sim.py, not from C08.",
+   "9 (plan lengths change physical outcomes). 'A plan item may set its own length within [0.5x, 2x]' would let morning model text change cooking-ready time, grocery and eat-out time, and exercise body extras. A 2x run doubles the hunger, thirst and energy extras and the exercise mood. Fix: plan length applies only to free time, rest, nap and unpack. Cook, eat, order, grocery, eat out and exercise use program durations, and the plan sets only their start time.",
+   "10 (auto-start ignores the current body). Exercise, go out alone, nap and go to bed start with 0 calls at the planned time, even if the character is now exhausted, very hungry, urgently needs the bathroom or is in a bad mood. Need triggers fire only on crossings. Fix: auto-start only when no body word is in its top band and mood is not 'bad'. Otherwise, and always for go to bed and go out, send a decision prompt with 'do what you planned: <item>' listed first (about 3-6 extra calls a day).",
+   "11 (plan is repaired only when it is written). An invitation accepted during the day becomes a fixed agreed item that can overlap model items, and the design repairs overlaps only at plan time. It also does not say what happens when a solo activity the character chose is still running at a plan item's start. Fix: rerun plan checks 3-4 on every accepted invitation, and define a running self-chosen activity as busy, so the plan item waits and is then dropped and logged by the existing rule.",
+   "12 (delayed text replies break v1 assumptions). (a) v1 applies ACCEPT when the turn call is made. With SEND_IN, a plan forms before the inviter has received the yes, and a yes delivered after the invitation's time or expiry contradicts state. (b) v1 keeps a single self.thread slot, which is overwritten once texts are in flight both ways. (c) 'Reading time' is undefined while the recipient is in a conversation or on a call. Fix: apply ACCEPT at delivery (logged as missed if delivery is at or after the plan time or expiry), keep a queue of pending threads per recipient, and define reading time as the first step after arrival when the recipient is not gated.",
+   "13 (one memory node per line floods retrieval). With each line and INNER stored separately, and all of them stamped with the closing IMPORTANCE (for example 8), one conversation can take all 6 slots outside the recent ones with fragments that mean nothing alone ('Claire said: \"Sure.\"'), and wastes the 1,500-token budget. The town stores one chat node per conversation (perceive.py add_chat). Fix: one node per conversation (the transcript with the owner's INNER inline, truncated), scored by the closing IMPORTANCE.",
+   "14 (reflection trigger is undefined under hybrid importance). The '180 a day, so threshold 90' estimate uses table units, but conversation nodes are re-scored after the closing. The design does not say whether the sum uses creation-time or re-scored values, or whether a reflection can run mid-conversation. Fix: count each observation once at creation with its table value, count each conversation once at its closing with its IMPORTANCE, and run reflections at the next ungated step. For a 2-day pilot, nightly-only reflection (README 8 default) is simpler, since the threshold cannot be calibrated and evaluated in the same run.",
+   "15 (new model-to-state channels are not listed or bounded). Raw and applied values are logged only for PAUSE, TAKES and SEND_IN. Plan start times and lengths, closing and insight IMPORTANCE (clamp 1-10), STATUS text and intention text also change state or later prompts. The sim.py docstring ('The one model output applied to state is the closing MOOD report') becomes false. Fix: add one table to DECISIONS.md listing each field, its parser, its bound, its fallback and its raw/applied log fields, and update the docstring.",
+   "16 (STATUS treated inconsistently). The design rejects the town's relationship summary because it is 'a model-written interpretation inside every turn' (D-23), yet puts the nightly STATUS line into every prompt. Fix: show STATUS only in the morning plan prompt (its stated reader), or accept both and say so.",
+   "17 (embedding calls stall the GPU and can break resume). embed is a synchronous CPU call inside the generator, so each sim's retrieval blocks all 8 runs that advance together, and the GPUs sit idle. About 170 texts per character-day x about 24 character-days is about 4k passes of a 568M-parameter model on 8 CPU cores, and none of this is in the wall-time estimate. A vector used in a logged prompt but not yet written to embeddings.jsonl gets recomputed on resume, possibly on different hardware, and the prompt-hash check then stops the run. Fix: yield embeddings through driver.drive as their own request kind, batched across runs and logged like llm_calls; a GPU is fine because replay reads the log. At minimum, flush embeddings.jsonl before each yield.",
+   "18 (cost and wall time understated). Add a term for speaking chances during shared activities, J x (1 + 5/3), because v1 rates even silent turns. Add re-prompts after conversation ends and instant actions, plus plan-parse re-asks. Wall time: the dose job's 38 calls/min came from full batches of 16 short independent prompts. The duo has at most about 8-16 concurrent requests, serial turns and about 3k-token prompts, so plan for 2-3 interactive jobs, not 1-2. Get D, U, K and J from the real v1 run, as the design's next action already proposes.",
+   "19 (too much for a 2-person, 2-day pilot). Cut: importance-triggered reflections and their 2-call structure; the NOTE/plan_note field; interleaving world events inside conversations; the re-plan call; and the calendar-notice and 7-day-compression rules, which belong to the main study and should go to README section 15. Over about 250 nodes, retrieval would fit v1's 24,000-character history anyway. Keep what the user asked for: the morning plan, the memory stream with paper-formula retrieval, and 10-s steps. Use nightly reflection only.",
+   "20 (the pilot is too short to test memory). With 2 days and one night, retrieval across days is exercised only on day 2, so a difference between retrieval and full history cannot be measured. Fix: run v2 for 4-7 days (define day-3+ obligations and family contacts), or state that the duo tests only time and plan mechanics, and add a within-day check against v1 (repeated meals or repeated questions).",
+   "21 (the plan prompt pushes toward planning, and the planned comparison is impossible). Requiring '4 to 8 lines in time order' conflicts with README D11 (1-3 blocks) and with the J-pull documented in README 17, especially for Claire (P). 'Measure plan length and adherence by J/P against v1' cannot be done, because v1 has no plans. Fix: allow 0-8 items and say the day may be left open, or use README's 1-3 blocks. Compare plan length and adherence across Claire, the J characters and the no-persona control.",
+   "22 (constants still in 30-minute ticks). sim.py's later() rounds invitation times up to the half hour and checks them against TICKS. Invitation expiry is t+2 ticks, delivery t+1 tick, coffee crash t+2. sleep_quality uses bed_k >= at('23:30'), and the planned-meal rule is 'the one prompt of its tick' (C19). Fix: restate each one in seconds or minutes in DECISIONS (for example: expiry 60 min, delivery 30 min, invitation times on the 5-min grid, planned meal = that character's one decision at that step)."
+  ]
+ }
+}

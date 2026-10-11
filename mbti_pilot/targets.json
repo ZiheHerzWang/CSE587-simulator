@@ -1,0 +1,354 @@
+[
+ {
+  "id": "P01",
+  "shell": "Ethan",
+  "type": "ISFP",
+  "target": {
+   "E": 0.09,
+   "N": 0.13,
+   "T": 0.16,
+   "J": 0.06
+  }
+ },
+ {
+  "id": "P02",
+  "shell": "Megan",
+  "type": "ESFP",
+  "target": {
+   "E": 0.81,
+   "N": 0.25,
+   "T": 0.27,
+   "J": 0.18
+  }
+ },
+ {
+  "id": "P03",
+  "shell": "Owen",
+  "type": "INFP",
+  "target": {
+   "E": 0.05,
+   "N": 0.83,
+   "T": 0.12,
+   "J": 0.1
+  }
+ },
+ {
+  "id": "P04",
+  "shell": "Claire",
+  "type": "ENFP",
+  "target": {
+   "E": 0.82,
+   "N": 0.83,
+   "T": 0.4,
+   "J": 0.19
+  }
+ },
+ {
+  "id": "P05",
+  "shell": "Megan",
+  "type": "ISTP",
+  "target": {
+   "E": 0.37,
+   "N": 0.35,
+   "T": 0.89,
+   "J": 0.11
+  }
+ },
+ {
+  "id": "P06",
+  "shell": "Ethan",
+  "type": "ESTP",
+  "target": {
+   "E": 0.56,
+   "N": 0.42,
+   "T": 0.75,
+   "J": 0.32
+  }
+ },
+ {
+  "id": "P07",
+  "shell": "Claire",
+  "type": "INTP",
+  "target": {
+   "E": 0.26,
+   "N": 0.71,
+   "T": 0.56,
+   "J": 0.26
+  }
+ },
+ {
+  "id": "P08",
+  "shell": "Owen",
+  "type": "ENTP",
+  "target": {
+   "E": 0.83,
+   "N": 0.87,
+   "T": 0.57,
+   "J": 0.31
+  }
+ },
+ {
+  "id": "P09",
+  "shell": "Owen",
+  "type": "ISFJ",
+  "target": {
+   "E": 0.07,
+   "N": 0.28,
+   "T": 0.15,
+   "J": 0.93
+  }
+ },
+ {
+  "id": "P10",
+  "shell": "Claire",
+  "type": "ESFJ",
+  "target": {
+   "E": 0.9,
+   "N": 0.16,
+   "T": 0.41,
+   "J": 0.81
+  }
+ },
+ {
+  "id": "P11",
+  "shell": "Ethan",
+  "type": "INFJ",
+  "target": {
+   "E": 0.24,
+   "N": 0.71,
+   "T": 0.37,
+   "J": 0.58
+  }
+ },
+ {
+  "id": "P12",
+  "shell": "Megan",
+  "type": "ENFJ",
+  "target": {
+   "E": 0.63,
+   "N": 0.85,
+   "T": 0.33,
+   "J": 0.6
+  }
+ },
+ {
+  "id": "P13",
+  "shell": "Claire",
+  "type": "ISTJ",
+  "target": {
+   "E": 0.07,
+   "N": 0.24,
+   "T": 0.83,
+   "J": 0.91
+  }
+ },
+ {
+  "id": "P14",
+  "shell": "Owen",
+  "type": "ESTJ",
+  "target": {
+   "E": 0.62,
+   "N": 0.08,
+   "T": 0.88,
+   "J": 0.76
+  }
+ },
+ {
+  "id": "P15",
+  "shell": "Megan",
+  "type": "INTJ",
+  "target": {
+   "E": 0.44,
+   "N": 0.92,
+   "T": 0.66,
+   "J": 0.81
+  }
+ },
+ {
+  "id": "P16",
+  "shell": "Ethan",
+  "type": "ENTJ",
+  "target": {
+   "E": 0.71,
+   "N": 0.94,
+   "T": 0.59,
+   "J": 0.7
+  }
+ },
+ {
+  "id": "P17",
+  "shell": "Ethan",
+  "type": "ISFP",
+  "target": {
+   "E": 0.37,
+   "N": 0.09,
+   "T": 0.07,
+   "J": 0.13
+  }
+ },
+ {
+  "id": "P18",
+  "shell": "Megan",
+  "type": "ESFP",
+  "target": {
+   "E": 0.71,
+   "N": 0.11,
+   "T": 0.2,
+   "J": 0.3
+  }
+ },
+ {
+  "id": "P19",
+  "shell": "Owen",
+  "type": "INFP",
+  "target": {
+   "E": 0.2,
+   "N": 0.83,
+   "T": 0.25,
+   "J": 0.26
+  }
+ },
+ {
+  "id": "P20",
+  "shell": "Claire",
+  "type": "ENFP",
+  "target": {
+   "E": 0.87,
+   "N": 0.76,
+   "T": 0.23,
+   "J": 0.38
+  }
+ },
+ {
+  "id": "P21",
+  "shell": "Owen",
+  "type": "ISTP",
+  "target": {
+   "E": 0.25,
+   "N": 0.3,
+   "T": 0.77,
+   "J": 0.05
+  }
+ },
+ {
+  "id": "P22",
+  "shell": "Claire",
+  "type": "ESTP",
+  "target": {
+   "E": 0.71,
+   "N": 0.13,
+   "T": 0.75,
+   "J": 0.4
+  }
+ },
+ {
+  "id": "P23",
+  "shell": "Ethan",
+  "type": "INTP",
+  "target": {
+   "E": 0.08,
+   "N": 0.94,
+   "T": 0.95,
+   "J": 0.25
+  }
+ },
+ {
+  "id": "P24",
+  "shell": "Megan",
+  "type": "ENTP",
+  "target": {
+   "E": 0.93,
+   "N": 0.61,
+   "T": 0.9,
+   "J": 0.12
+  }
+ },
+ {
+  "id": "P25",
+  "shell": "Megan",
+  "type": "ISFJ",
+  "target": {
+   "E": 0.24,
+   "N": 0.22,
+   "T": 0.4,
+   "J": 0.65
+  }
+ },
+ {
+  "id": "P26",
+  "shell": "Ethan",
+  "type": "ESFJ",
+  "target": {
+   "E": 0.93,
+   "N": 0.38,
+   "T": 0.27,
+   "J": 0.58
+  }
+ },
+ {
+  "id": "P27",
+  "shell": "Claire",
+  "type": "INFJ",
+  "target": {
+   "E": 0.22,
+   "N": 0.57,
+   "T": 0.45,
+   "J": 0.89
+  }
+ },
+ {
+  "id": "P28",
+  "shell": "Owen",
+  "type": "ENFJ",
+  "target": {
+   "E": 0.79,
+   "N": 0.73,
+   "T": 0.26,
+   "J": 0.59
+  }
+ },
+ {
+  "id": "P29",
+  "shell": "Claire",
+  "type": "ISTJ",
+  "target": {
+   "E": 0.21,
+   "N": 0.17,
+   "T": 0.76,
+   "J": 0.86
+  }
+ },
+ {
+  "id": "P30",
+  "shell": "Owen",
+  "type": "ESTJ",
+  "target": {
+   "E": 0.74,
+   "N": 0.37,
+   "T": 0.8,
+   "J": 0.59
+  }
+ },
+ {
+  "id": "P31",
+  "shell": "Megan",
+  "type": "INTJ",
+  "target": {
+   "E": 0.11,
+   "N": 0.77,
+   "T": 0.59,
+   "J": 0.82
+  }
+ },
+ {
+  "id": "P32",
+  "shell": "Ethan",
+  "type": "ENTJ",
+  "target": {
+   "E": 0.66,
+   "N": 0.64,
+   "T": 0.79,
+   "J": 0.58
+  }
+ }
+]

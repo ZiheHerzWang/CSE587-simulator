@@ -1,0 +1,477 @@
+{
+ "decisions": [
+  {
+   "id": "D-01 time-meaning",
+   "question": "What does 'the same time as the town' set?",
+   "options": [
+    {
+     "label": "10 game seconds per step (the town code's sec_per_step)",
+     "effect": "Characters react within 10 s instead of within a 30-minute tick; durations at minute grain; agents see no change in kind, only finer timing"
+    },
+    {
+     "label": "Pace to 1 real second = 1 game minute (paper Appendix A)",
+     "effect": "No change in behavior (agents never see wall time). Adds idle waiting when fast; cannot be met when slow"
+    },
+    {
+     "label": "Keep 30-minute ticks",
+     "effect": "Same as v1; the user's time decision is not adopted"
+    }
+   ],
+   "recommendation": "10 game seconds per step. Log the measured real-to-game ratio for each run; never enforce it",
+   "why": "The town code's only time setting is sec_per_step = 10 (confirmed). The 1 s : 1 min figure is observed speed, has no code behind it, and is contradicted by the paper's own run (2 game days took 'multiple days')"
+  },
+  {
+   "id": "D-02 engine-form",
+   "question": "Fixed 10-s steps or an event queue on a 10-s grid?",
+   "options": [
+    {
+     "label": "Fixed 10-s steps",
+     "effect": "Town semantics, simplest code; about 35k person-steps for the duo, about 3M for the main study, negligible CPU"
+    },
+    {
+     "label": "Event queue",
+     "effect": "Same behavior only if every threshold crossing and the mood relaxation are solved analytically; more code; only faster"
+    }
+   ],
+   "recommendation": "Fixed 10-s steps",
+   "why": "Model calls are not tied to steps, so the queue buys no behavior and no cost saving, while CLAUDE.md asks for minimal code"
+  },
+  {
+   "id": "D-03 speech-duration",
+   "question": "Who sets how long a line takes to say?",
+   "options": [
+    {
+     "label": "Model estimates it (TAKES: seconds), clamped to [0.5x, 2x] of the word-count time",
+     "effect": "The user's proposal; adds model noise on a quantity the program can compute; anchoring risk"
+    },
+    {
+     "label": "Program: words / 150 wpm, at least 0.6 s",
+     "effect": "Deterministic, realistic, no extra fields"
+    },
+    {
+     "label": "Town formula ceil(int(chars/8)/30) minutes for the whole conversation",
+     "effect": "About 4x longer than speech; no interleaving within a conversation"
+    }
+   ],
+   "recommendation": "Program word-count time, unless probe P-T passes (median ratio in [0.67, 1.5] and Spearman rho >= 0.7)",
+   "why": "Speaking time is a fact of the words, not a character choice ('Models only choose actions...'); the town has no precedent for model-estimated timing"
+  },
+  {
+   "id": "D-04 reply-pause",
+   "question": "How is the listener's delay before answering set face to face?",
+   "options": [
+    {
+     "label": "Model numeric PAUSE in seconds, clamped [0, 60]",
+     "effect": "Closest to the user's wording; anchoring risk"
+    },
+    {
+     "label": "Model picks a labeled PAUSE (right away / a moment / a few seconds / a long pause); program maps to 0.3/1/4/12 s",
+     "effect": "A real character choice; long pauses shown to the other as words; no extra call"
+    },
+    {
+     "label": "Fixed 0.3 s",
+     "effect": "No social meaning to latency"
+    }
+   ],
+   "recommendation": "Labeled PAUSE in the same turn call; numeric only if probe P-T shows it varies sensibly",
+   "why": "Normal gaps (about 0.2 s) are below one 10-s step and change nothing; only hesitations and silences matter, and those are choices"
+  },
+  {
+   "id": "D-05 text-latency",
+   "question": "How fast are texts answered?",
+   "options": [
+    {
+     "label": "Model chooses SEND_IN (now / few minutes / about an hour / later tonight), written now, delivered later",
+     "effect": "Meaningful social signal at minutes scale; 1 call"
+    },
+    {
+     "label": "Immediate (v1, next tick)",
+     "effect": "No latency choice"
+    },
+    {
+     "label": "Write at send time",
+     "effect": "Content reflects events in between; 2 calls"
+    }
+   ],
+   "recommendation": "SEND_IN categories, written at reading time",
+   "why": "Text latency is minutes to hours, so it changes state and is a real choice; one call keeps cost"
+  },
+  {
+   "id": "D-06 speech-rate",
+   "question": "Which conversational speech rate?",
+   "options": [
+    {
+     "label": "150 wpm default, citation verified before freezing",
+     "effect": "Simple, one constant"
+    },
+    {
+     "label": "Per-persona rates",
+     "effect": "Adds a personality channel outside the persona text"
+    }
+   ],
+   "recommendation": "150 wpm, same for everyone, citation checked before freezing",
+   "why": "A shared constant avoids an unplanned personality manipulation; 150 is from memory, not verified"
+  },
+  {
+   "id": "D-07 conversation-cap",
+   "question": "Maximum utterances per conversation?",
+   "options": [
+    {
+     "label": "Keep 12 (v1, reviewed)",
+     "effect": "No change in cost"
+    },
+    {
+     "label": "Town 16 (8 rounds)",
+     "effect": "Longer conversations, more ratings"
+    }
+   ],
+   "recommendation": "Keep 12",
+   "why": "Already reviewed; the user's town request covered events, schedules, memory and time, not caps"
+  },
+  {
+   "id": "D-08 plan-levels",
+   "question": "How many planning levels?",
+   "options": [
+    {
+     "label": "Town: daily plan + one call per hour + just-in-time decomposition into 5-minute subtasks",
+     "effect": "About +22 calls per character-day; subtasks outside the menu would be text with no state"
+    },
+    {
+     "label": "One timed plan call; items must be menu activities; program decomposes",
+     "effect": "1 call; every item maps to state"
+    },
+    {
+     "label": "One plan call + model decomposition of 60+ minute items",
+     "effect": "About +7 calls; narrative detail only"
+    }
+   ],
+   "recommendation": "One timed plan call mapped to the menu",
+   "why": "Our menu already has 30-90 minute actions; the town's hourly level exists to feed its tile/object system, which we do not have"
+  },
+  {
+   "id": "D-09 plan-size",
+   "question": "How many plan items?",
+   "options": [
+    {
+     "label": "4-8 items with gaps allowed (town/paper 5-8 chunks)",
+     "effect": "Town-like day structure"
+    },
+    {
+     "label": "README 8/D11: 1-3 time blocks",
+     "effect": "Looser plans, less pull toward planfulness"
+    }
+   ],
+   "recommendation": "4-8 with gaps allowed; measure adherence by J/P",
+   "why": "Follows the town as the user asked, while gaps limit the risk of making P personas planful"
+  },
+  {
+   "id": "D-10 plan-timing",
+   "question": "When is the plan written?",
+   "options": [
+    {
+     "label": "Morning at waking (town), day 1 at arrival",
+     "effect": "Uses last night's STATUS and morning body and mood"
+    },
+    {
+     "label": "End of the previous day (README 8, 9.5)",
+     "effect": "Plan written before sleep and the morning mood"
+    }
+   ],
+   "recommendation": "Morning (town); remove PLAN from the nightly prompt",
+   "why": "Town order; the morning plan sees sleep quality and the morning body"
+  },
+  {
+   "id": "D-11 wake-time",
+   "question": "Who sets the wake time?",
+   "options": [
+    {
+     "label": "Fixed 09:00 (v1)",
+     "effect": "Comparable to v1; sleep model unchanged"
+    },
+    {
+     "label": "Model-chosen at bedtime (town's LLM wake hour), clamped 06:00-11:00",
+     "effect": "Needs a sleep-duration term in sleep_quality (new dynamics)"
+    }
+   ],
+   "recommendation": "Fixed 09:00 for the 2-day pilot",
+   "why": "sleep_quality has no duration term; adding one is unreviewed new dynamics"
+  },
+  {
+   "id": "D-12 replan",
+   "question": "How is the plan revised after a reaction or conversation?",
+   "options": [
+    {
+     "label": "Program shifts or drops items; a model re-plan only when 60+ minutes of items have been dropped",
+     "effect": "About 0-2 calls a day"
+    },
+    {
+     "label": "Town: a model rewrites the window after every reaction",
+     "effect": "About +1 call per reaction, about +8 a day"
+    },
+    {
+     "label": "Program only",
+     "effect": "0 calls; plans may go stale"
+    }
+   ],
+   "recommendation": "Program shift plus re-plan at 60 or more minutes dropped",
+   "why": "The town's own fallback is the same truncation; the decision prompt already shows the remaining plan"
+  },
+  {
+   "id": "D-13 reaction-form",
+   "question": "Separate react check or one decision prompt?",
+   "options": [
+    {
+     "label": "Fold the trigger into the v1 decision prompt with 'continue' first",
+     "effect": "1 call per trigger"
+    },
+    {
+     "label": "Town yes/no decide_to_talk, then a decision",
+     "effect": "2 calls; the town version has a likely always-yes fallback"
+    }
+   ],
+   "recommendation": "Fold into the decision prompt",
+   "why": "Our menu already contains continue and talk; it halves the reaction calls"
+  },
+  {
+   "id": "D-14 hourly-reprompt",
+   "question": "Keep README 7.3(c) 'one hour since last prompt'?",
+   "options": [
+    {
+     "label": "Drop (plan items and action ends cover it)",
+     "effect": "Fewer redundant decisions"
+    },
+    {
+     "label": "Keep",
+     "effect": "About 10 more decisions a day"
+    }
+   ],
+   "recommendation": "Drop",
+   "why": "The town has no periodic prompt; every action end already prompts unless the next plan item starts by itself"
+  },
+  {
+   "id": "D-15 refractory",
+   "question": "How to stop presence events from waking characters every 10 s?",
+   "options": [
+    {
+     "label": "Presence triggers at most once per 10 game minutes; direct address, texts and needs always wake",
+     "effect": "Bounded calls"
+    },
+    {
+     "label": "Town 800-step (about 2.2 h) chat cooldown",
+     "effect": "Roommates could not talk again for 2 h"
+    },
+    {
+     "label": "None",
+     "effect": "Possible wake storms"
+    }
+   ],
+   "recommendation": "10-minute presence refractory",
+   "why": "Replaces the coalescing that 30-minute ticks gave for free (C19) without blocking talk"
+  },
+  {
+   "id": "D-16 joint-talk-cadence",
+   "question": "During a shared activity, how often is there a chance to speak?",
+   "options": [
+    {
+     "label": "At start, then every 30 game minutes (v1 cadence)",
+     "effect": "Cost unchanged"
+    },
+    {
+     "label": "Every 10 minutes",
+     "effect": "About 3x the calls during shared activities"
+    }
+   ],
+   "recommendation": "Every 30 game minutes",
+   "why": "Keeps the reviewed v1 cost; a running conversation already continues turn by turn"
+  },
+  {
+   "id": "D-17 importance",
+   "question": "How is memory importance scored?",
+   "options": [
+    {
+     "label": "Town: a model rates every node 1-10",
+     "effect": "About +110 calls per character-day; persona-specific"
+    },
+    {
+     "label": "Fixed table (README D3)",
+     "effect": "0 calls; not persona-specific"
+    },
+    {
+     "label": "Hybrid: table for observations; IMPORTANCE added to the closing and reflection calls",
+     "effect": "0 extra calls; persona-specific for conversations and reflections"
+    }
+   ],
+   "recommendation": "Hybrid; calendar notices always use the table",
+   "why": "Keeps the town's persona-specific importance where romance and liking live, at no cost; the notice stays identical across conditions"
+  },
+  {
+   "id": "D-18 retrieval",
+   "question": "Which retrieval version?",
+   "options": [
+    {
+     "label": "Paper: all weights 1, recency 0.995 per game hour since last access, plus README extras (6 recent, at most 3 reflections)",
+     "effect": "Matches README 8"
+    },
+    {
+     "label": "Released code: weights 0.5/3/2, rank-based recency",
+     "effect": "Oldest memory gets the highest recency (confirmed inversion)"
+    }
+   ],
+   "recommendation": "Paper version plus README extras; rating and survey calls read-only",
+   "why": "The code's recency is inverted; README already specifies the paper formula"
+  },
+  {
+   "id": "D-19 reflection-trigger",
+   "question": "When do reflections happen?",
+   "options": [
+    {
+     "label": "Town importance sum (default 90 table points, about 2 a day) plus a nightly call",
+     "effect": "Insights the same day; about +4 calls a day"
+    },
+    {
+     "label": "Nightly only (README 8, v1)",
+     "effect": "Cheaper; insights only overnight"
+    }
+   ],
+   "recommendation": "Town trigger plus nightly; calibrate the threshold to about 2 a day on the first run",
+   "why": "Same-day reflection is part of the town's memory, which the user chose; the threshold depends on table units, so calibrate it"
+  },
+  {
+   "id": "D-20 reflection-calls",
+   "question": "Reflection call structure?",
+   "options": [
+    {
+     "label": "2 calls (focal questions; all insights with BECAUSE and IMPORTANCE), up to 5 insights",
+     "effect": "Evidence pointers kept"
+    },
+    {
+     "label": "Town: 1 focal call + 1 per question, up to 15 insights, plus importance and triple calls per insight",
+     "effect": "About 4 calls plus about 20 per reflection"
+    }
+   ],
+   "recommendation": "2 calls, up to 5 insights",
+   "why": "README caps retrieved reflections at 3; 15 a trigger would crowd memory and multiply cost"
+  },
+  {
+   "id": "D-21 status",
+   "question": "How is the town's 'currently' status updated?",
+   "options": [
+    {
+     "label": "STATUS line in the nightly call",
+     "effect": "0 extra calls"
+    },
+    {
+     "label": "Town revise_identity",
+     "effect": "4 calls a day"
+    },
+    {
+     "label": "None",
+     "effect": "No running self-summary"
+    }
+   ],
+   "recommendation": "STATUS line in the nightly call",
+   "why": "Same information, read by the morning plan, no cost"
+  },
+  {
+   "id": "D-22 inner-in-memory",
+   "question": "Does a character's own INNER enter its memory?",
+   "options": [
+    {
+     "label": "Yes, as inner nodes retrievable only by its owner (v1 already shows own INNER in history)",
+     "effect": "Continuity of private feeling"
+    },
+    {
+     "label": "No",
+     "effect": "Private reactions forgotten after the conversation"
+    }
+   ],
+   "recommendation": "Yes",
+   "why": "Matches v1 behavior; the other's INNER never enters any node"
+  },
+  {
+   "id": "D-23 relationship-summary",
+   "question": "Town relationship-summary call before each utterance?",
+   "options": [
+    {
+     "label": "Skip; retrieve by the other's name",
+     "effect": "0 calls"
+    },
+    {
+     "label": "Adopt",
+     "effect": "+1 call per utterance (about +16 per character-day)"
+    }
+   ],
+   "recommendation": "Skip",
+   "why": "Retrieval plus the character's own INNER carry the relationship; the summary is a model-written interpretation inside every turn"
+  },
+  {
+   "id": "D-24 embedding-device",
+   "question": "Where does bge-m3 run?",
+   "options": [
+    {
+     "label": "CPU fp32 with a logged cache (README D3)",
+     "effect": "Deterministic replay; speed unknown"
+    },
+    {
+     "label": "GPU",
+     "effect": "Faster; float differences, so the cache is still needed"
+    }
+   ],
+   "recommendation": "CPU fp32 plus cache; move to GPU only if measured too slow",
+   "why": "The cache makes replay independent of hardware; volume is small (about 170 texts per character-day, estimate)"
+  },
+  {
+   "id": "D-25 rollout",
+   "question": "Run v1 before building v2?",
+   "options": [
+    {
+     "label": "Run v1 first",
+     "effect": "Real conversation lengths, call counts and transcripts to calibrate v2 (U, D, threshold)"
+    },
+    {
+     "label": "Go straight to v2",
+     "effect": "v2 defaults rest on stub numbers"
+    }
+   ],
+   "recommendation": "Run v1 first",
+   "why": "v1 is built and tested; its jobs failed only on DUO_PART/PART, not on the model"
+  },
+  {
+   "id": "D-26 scope",
+   "question": "Does v2 change the README engine (M1) now?",
+   "options": [
+    {
+     "label": "Duo pilot only; record the exemption in DECISIONS; the team decides README changes after the pilot",
+     "effect": "M1 spec unchanged for now"
+    },
+    {
+     "label": "Rewrite the README time step, 7.3 and the tick-based tests and outcomes now",
+     "effect": "Large spec change before evidence"
+    }
+   ],
+   "recommendation": "Duo pilot only",
+   "why": "The 30-minute tick is in README sections 2, 7, 13 and 14; changing it is a team decision, not a default"
+  }
+ ],
+ "conflicts": [
+  "CLAUDE.md: \"Current milestone ... M1: engine with scripted agents. No model calls.\" and \"Build one milestone at a time. Do not start the next until the current one's tests pass.\" A v2 with planning, retrieval and reflections is M3-scope (README 13 M3: \"Then `LLMAgent`, `memory.py`, ...\") while README status says \"Nothing from M0 exists yet\". The duo pilot is recorded as outside the M1 layout at the user's request; this redesign needs the same recorded exemption.",
+  "README 2 (\"Time step | 30-minute ticks inside active windows\") and 7.1 (\"Ticks are 30 minutes, labeled by start time.\") vs the town's 10 game seconds per step. The README also uses ticks in 7.3, 7.4 (durations in ticks), 5.1 (\"when a noisy activity is running in the 23:00 tick\"), 13 tests 2, 13 and 17, and 14 (\"Opportunity tick\", \"Cohesion denominator: evening ticks\"). For the duo pilot this is not binding; for the main engine these must be rewritten or defined as 30-minute bins of a 10-s clock.",
+  "README 7.3 step 2: \"(c) one hour has passed since their last prompt\". The plan-driven design drops this periodic prompt.",
+  "README 8: \"Plans: written at the end of each day as 1-3 time blocks for tomorrow\" and D11(4) \"Today's plan in 1-3 time blocks\" vs the town's morning plan of 5-8 chunks (proposed: 4-8, written at waking). README 9.5's reflection prompt (\"Then write up to three lines that start with PLAN: for tomorrow\") would lose its PLAN lines.",
+  "README 8: \"Reflections: end of each day, up to three short inferences\" vs the town's importance-sum trigger (several reflections a day, up to 15 insights per trigger in the code).",
+  "README 8 / 9.1 / D3: \"Importance: ... Default: a fixed table by event type\" and \"Importance | Fixed table by event type (no model)\" vs the town's model-rated importance for every node (about +110 calls per character-day). D3 is still open, so this is a decision, but following the town literally departs from the README default.",
+  "README 8: \"Recency decays by 0.995 per simulated hour since the memory was last retrieved, as in Park et al.\" matches the paper but not the released town code (weights gw = [0.5, 3, 2], rank-based recency that is inverted). Following 'the town' literally, as coded, would contradict README 8; following the paper does not.",
+  "CLAUDE.md: \"The program owns all state. Models only choose actions, write reflections, answer surveys, and narrate. Model text never changes state directly.\" Model-estimated speaking time and reply latency change the clock. They are compatible only as parsed, range-checked parameters applied by the program (precedent: README 7.4 \"DETAIL: <optional key=value pairs: ... ticks=3; ... return=21:00 ...>\"). Model-estimated speaking time (TAKES) is an estimate, not a choice, so it sits outside the listed model roles; this is why the program computes it in the recommendation.",
+  "Same CLAUDE.md rule vs the town's model-decided object states (a model writes each object's state when an action starts): rejected; inventory and activities stay program state with template text.",
+  "README 7.8: starting memories are \"identical in every run\", and README 7.7 notices are \"verbatim; identical except the rent sentence\" vs the town's seeding path, which rewrites each seed phrase with a model (whisper_inner_thought) and summarizes chats with a model. Seeds and notices must be stored as fixed text, never paraphrased.",
+  "README 8: \"Observations: written by the program from witnessed log events with fixed templates ... No model writes them.\" vs the town's model-written conversation summaries and event triples: replaced by templates and \"X said: ...\" nodes.",
+  "README 9.6: \"Never tell agents they are in a simulation, study, or condition.\" and D2 (\"No model controls the day\") vs the town's 'inner voice' user intervention, an experimenter channel into the agent: not adopted for logged runs.",
+  "README 7.5: \"Future calendar events | Nobody until they happen\" means family calls and notices cannot be planning inputs; they stay injected events. Only habits the persona already states may be anticipated.",
+  "README D13 (\"(a) one utterance per `talk` tick (M1 default); (b) one tick holds a bounded exchange\") and 7.4 (\"`talk` | 1, repeatable\") assume ticks; with per-utterance timing on a 10-s clock, D13's options no longer apply as written.",
+  "CLAUDE.md: \"Every random process takes an explicit seed. With scripted agents, the same config must give a byte-identical `events.jsonl`.\" The town uses unseeded random.choice (in _choose_retrieved and for random objects), and embeddings are floats that vary with hardware. This requires seeded keys per step, deterministic tie-breaks, rounding of cosines, and a logged embedding cache.",
+  "CLAUDE.md: \"Keep code minimal: no defensive extras, no unused options, no abstraction without a second use.\" vs porting the town's pipeline (location tree, emoji, triples, hourly and decomposition levels): only the named subset is ported.",
+  "duo DECISIONS.md: \"the C35 order (probes first, revise prompts if A or C fails) is then applied before any later run.\" v2 is a later run, so probes A-C (plus the new probe P-T) must run with the v2 prompts before the v2 simulations.",
+  "Existing inconsistency, not created by this proposal: README status says \"Current milestone: M0, then M1\" while CLAUDE.md says \"Current milestone ... M1\". It should be reconciled before M1 work resumes."
+ ],
+ "call_estimate": "Proposed v2, per 14.5-hour awake character-day:\nN = 1 plan + D decisions + U own lines x (1 turn + 5/3 ratings, since every third line is rated 3 times) + K closings + (2R + 1) reflection calls + 3 surveys + P re-plans.\n\nWith D=20, U=16 (4 conversations a day x 8 lines, half each), K=4, R=2, P=1: 1 + 20 + 16 x 2.667 + 4 + 5 + 3 + 1 = 1 + 20 + 42.7 + 4 + 5 + 3 + 1 ≈ 77. Add 2 on a family-call day. Range 47-129 for U=8-30 and D=15-30. Importance adds 0 under the hybrid; scoring every node with the model would add about 110 (about 187 total).\n\nv1 under the deterministic stub (confirmed by a scratch count): 141-200 calls per 2-character run over 3.3-3.7 character-days, so 38-61 per character-day. Real conversations are likely longer (unknown until a live run).\n\nA literal port of the town without location, object and emoji calls adds about +195: hourly schedule 15, decomposition 7, revise_identity 4, importance per node 110, decide_to_talk 10, relationship summary 16 (+1 per own line), post-chat calls 18, per-insight importance and triples 30. That gives about 250-300. The town's 8 calls per new action x 60-100 actions would add about 500-800 more.\n\nPilot total: (6 runs x 3.5 + 2 controls x 1.6) character-days x 77 ≈ 1,860 calls. The dose job measured about 38 calls/min (1,984 calls in a 55-minute job with 2.7 minutes of loading, batch 16, 4x A40). That is about 50-100 minutes, or 1-2 interactive jobs (estimate)."
+}

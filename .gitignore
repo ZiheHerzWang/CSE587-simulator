@@ -1,0 +1,11 @@
+__pycache__/
+results/
+results_r1/
+*.log
+core.*
+.pytest_cache/
+viewer/data_*.json
+viewer/need*.json
+viewer/roommates.html
+viewer/tr/
+viewer/zh.json
