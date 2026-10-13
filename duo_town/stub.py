@@ -30,6 +30,9 @@ def stub(prompt, kind):
         msg = r.choice(["none"] * 6 + [f"{who}, are you home later?"])
         return (f"THOUGHT: I could {react}.\nREACT: {react}\nSAY: {say}\nTAKES: {r.choice([1, 2, 3])}\nNOW: {now}\n"
                 f"MESSAGE: {msg}")
+    if kind == "compose":
+        who = re.search(r"You can text (\w+)", prompt).group(1)
+        return f"THOUGHT: Maybe.\nMESSAGE: {r.choice(['none', 'none', f'{who}, what are you up to?'])}"
     if kind in ("turn", "text"):
         say = r.choice(["Sure.", "Yeah, I just got here.", "", "Nice to meet you.", "I'm going to unpack."])
         if kind == "text":
@@ -81,7 +84,7 @@ def stub(prompt, kind):
 def kind_of(prompt):
     """The request kind, read back from a prompt (for driving through driver.drive, which passes prompts only).
     Each pattern comes from a task template, not from text that can also appear in a memory."""
-    for pattern, kind in (("REACT: <", "react"), ("REPLY_IN: <how many", "text"), ("PAUSE: <how many seconds", "turn"),
+    for pattern, kind in (("REACT: <", "react"), ("You have your phone in your hands", "compose"), ("REPLY_IN: <how many", "text"), ("PAUSE: <how many seconds", "turn"),
                           ("ROMANTIC: <1-7>\nMOOD: <-2 to +2>", "closing"),
                           ("Reply in this format:\nLIKING: <1-7>", "rating"),
                           ("You are on the phone with", "call_turn"), ("just ended.\nMOOD:", "call_closing"),

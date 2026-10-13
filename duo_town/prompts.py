@@ -6,9 +6,8 @@ import re
 
 SPEECH = {
     "strangers": "Talk the way you would really talk to a new roommate you just met: short and casual, usually one or "
-                 "two sentences. Most people are polite but brief with someone they will live with. You don't have to "
-                 "be enthusiastic, agree, share personal things, or keep the conversation going, and you can end it "
-                 "whenever you want.",
+                 "two sentences. You don't have to be enthusiastic, agree, share personal things, or keep the "
+                 "conversation going, and you can end it whenever you want.",  # round 2: no 'polite but brief' line
     "couple": "Talk the way you really talk to someone you are dating and into, now that you know each other well: "
               "casual and natural, with whatever affection, teasing or edge you feel at the moment, usually one or two "
               "sentences. You don't have to agree or keep the conversation going, and you can end it whenever you want.",
@@ -27,7 +26,9 @@ LINE = "HH:MM-HH:MM | place | what you do | type"
 def line_help(other):
     return (f"place is your room, {other}'s room, the kitchen/living room, or out: <where> (for example, out: the "
             "grocery store). what you do is a short phrase that starts with an -ing verb and does not use I, me or my "
-            f"(for example, cooking pasta for dinner). type is one of: {TYPES}.")
+            "(for example, cooking pasta for dinner). type says what the activity does for your body: eat whenever "
+            "you have a meal during it, even while doing something else; otherwise snack, drink, bathroom, sleep, nap, "
+            "exercise, work, or other. Every line ends with its type.")
 
 
 def header(ctx):
@@ -71,6 +72,13 @@ def react(ctx, other, can_talk, speech, message_to, now):
             f"NOW: <if you change: one line, {LINE}, starting at {now}; otherwise leave empty>\n"
             "MESSAGE: <name, then the text; or none>\n"
             f"In NOW, {line_help(other)}")
+
+
+def compose(ctx, message_to):
+    """Round 2: an activity with the phone in hand (texting, scrolling) is a moment to text someone, or no one."""
+    return (f"{header(ctx)}\n\nYou have your phone in your hands. You can text {' or '.join(message_to)}, or no one.\n\n"
+            "Reply in this format:\nTHOUGHT: <what you privately think right now, one sentence>\n"
+            "MESSAGE: <name, then the text; or none>")
 
 
 def turn(ctx, other, convo, mode, speech, now=None):
@@ -251,8 +259,9 @@ def schedule_line(line):
     t = CLOCK.findall(parts[0]) if len(parts) >= 3 else []
     if len(t) < 2 or not parts[2]:
         return None
+    kind = re.findall(r"[a-z]+", parts[3].lower()) if len(parts) > 3 else []
     return {"start": clock(*t[0]), "end": clock(*t[1]), "place": parts[1], "what": parts[2],
-            "type": (parts[3] if len(parts) > 3 else "").lower().strip(" .")}
+            "type": kind[0] if kind else ""}
 
 
 def parse(kind, text):
@@ -263,6 +272,10 @@ def parse(kind, text):
                "say": f.get("SAY", ""), "takes": amount(f.get("TAKES")), "now": f.get("NOW", "").split("\n")[0],
                "message": f.get("MESSAGE", "")}
         return out, [] if out["react"] else ["REACT"]
+    if kind == "compose":
+        f = fields(text, ["THOUGHT", "MESSAGE"])
+        out = {"thought": f.get("THOUGHT", ""), "message": f.get("MESSAGE", "").split("\n")[0]}
+        return out, [] if "MESSAGE" in f else ["MESSAGE"]
     if kind in ("turn", "text"):
         f = fields(text, ["INNER", "PAUSE", "SAY", "TAKES", "REPLY_IN", "CONTINUE", "NOW"])
         out = {"inner": f.get("INNER", ""), "say": f.get("SAY", ""),

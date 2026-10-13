@@ -4,16 +4,16 @@ An LLM agent simulation of people sharing an apartment in Bloomfield, Pittsburgh
 
 The full study design (four roommates, 86 days, personality sampling, assignment table, outcomes) is in [`SPEC.md`](SPEC.md). What this repository runs today is the **two-person pilot**: one man and one woman sharing a two-bedroom apartment for a few days. The pilot is used to check that the simulated days, conversations and relationships look human before the four-person study is built.
 
-## Status (2026-10-11)
+## Status (2026-10-13)
 
 | Folder | What it is | Status |
 | --- | --- | --- |
-| [`duo_town/`](duo_town/) | **Current engine.** Two roommates run the way Generative Agents runs Smallville: characters decide everything themselves from what they perceive, their persona and their memories. Two scenarios: strangers moving in, and a couple of two weeks. | Current; first GPU runs in progress |
+| [`duo_town/`](duo_town/) | **Current engine.** Two roommates run the way Generative Agents runs Smallville: characters decide everything themselves from what they perceive, their persona and their memories. Two scenarios: strangers moving in, and a couple of two weeks. | Current; round 2 on the GPU: 7 of 8 runs finished (see [Pilot findings](#pilot-findings-so-far)) |
 | [`duo_couple/`](duo_couple/) | `duo_v2` started as a couple, with couple-specific actions (dates, affection, bringing something up, breaking up). | Superseded by `duo_town` |
 | [`duo_v2/`](duo_v2/) | Second pilot: Generative Agents' clock (10-second steps), daily plans, memory retrieval and reflection, but actions still chosen from a program menu and every object owned by the program. | Superseded |
 | [`duo_pilot/`](duo_pilot/) | First pilot (v1): the move-in weekend with 30-minute ticks and menu-based decisions. [`v2_design/`](duo_pilot/v2_design/) holds the notes on how Smallville works, taken from the paper and its released code. | Superseded |
 | [`mbti_pilot/`](mbti_pilot/) | Persona-fidelity pilot: can the character model play a written personality? Personas take a questionnaire three times and answer scenes; a blind judge rates them. A follow-up tests how strongly persona text must be written. Also holds the character shells and persona paragraphs that the duo engines import. | Done (summary in `SPEC.md`, section 17) |
-| [`viewer/`](viewer/) | Builds a single HTML page that replays runs as a chat, with plans, private thoughts and texts. | Tool |
+| [`viewer/`](viewer/) | Builds a single HTML page that replays runs as a chat, with plans, private thoughts and texts (`build_v2.py` for the menu engines, `build_town.py` for `duo_town`, `page.py` merges them). | Tool |
 
 The earlier engines are kept for comparison and so that their logged runs (not included here) can still be replayed.
 
@@ -31,11 +31,11 @@ The design follows Park et al. (2023), *Generative Agents: Interactive Simulacra
 
 **One step = 10 game seconds.** In each step:
 
-1. **Plan.** On waking (or arriving), each character writes the rest of the day as schedule lines, `HH:MM-HH:MM | place | what you do | type`. The place is the character's room, the other's room, the kitchen/living room, or `out: <where>`. The type (eat, snack, drink, bathroom, sleep, nap, exercise, work, other) only drives the feelings. Items of 1 to 3 hours are broken into 5-15 minute steps.
+1. **Plan.** On waking (or arriving), each character writes the rest of the day as schedule lines, `HH:MM-HH:MM | place | what you do | type`. The place is the character's room, the other's room, the kitchen/living room, or `out: <where>`. The type (eat, snack, drink, bathroom, sleep, nap, exercise, work, other) only drives the feelings; a line without a valid type is asked for again. Items of 1 to 3 hours are broken into 5-15 minute steps.
 2. **Perceive.** A character notices only what happens in its own space: the other arriving, leaving, or starting something. It also notices its own feelings when they reach a level ("You notice you are getting hungry"). An event it has just perceived is not perceived again.
 3. **React.** Only when something new was perceived, the character answers one prompt: keep going, start talking to the other, or stop and do something else now (one new schedule line). It may also send a text. With nothing new, characters follow their plans and no model call is made.
-4. **Talk.** A conversation is generated as a whole in one step, at most 16 lines. Each speaker also estimates its pause and speaking time, which set the conversation's length in game time. After a conversation the two cannot start another for 800 steps (about 2.2 game hours); this is Smallville's own rule. Afterwards both rewrite the rest of their day, which is how plans agreed in conversation enter their schedules.
-5. **Text.** Texts are answered in a thread, after a delay the writer chooses. A reply can also change what the writer does now.
+4. **Talk.** A conversation is generated as a whole in one step, at most 16 lines. Each speaker also estimates its pause and speaking time, which set the conversation's length in game time. Smallville then blocks a new chat between the two for 800 steps; round 2 removed that block, and both instead see when they last talked. Afterwards both rewrite the rest of their day, which is how plans agreed in conversation enter their schedules.
+5. **Text.** Texts are answered in a thread, after a delay the writer chooses. A reply can also change what the writer does now. When an activity puts the phone in hand (texting, scrolling), the character is asked once whether to text someone, or no one.
 6. **Remember and reflect.** Every perceived event, conversation and plan becomes a memory with an importance rating from the character's model. Prompts include the memories retrieved by recency, importance and relevance (bge-m3 embeddings). Reflection runs when the summed importance reaches 150.
 7. **Night.** Going to bed is a schedule item. At bedtime the character writes private thoughts and a one-line status (read again the next morning), sets an alarm, and answers three shuffled copies of a private survey.
 
@@ -44,9 +44,26 @@ The design follows Park et al. (2023), *Generative Agents: Interactive Simulacra
 - `strangers`: Saturday, September 5 to Tuesday, September 8. The two found each other on a roommate-finder app and arrive at different times with their boxes.
 - `couple`: Saturday, October 3 to Monday, October 5. The two have been a couple since September 21, with a shared history written by the program and the same facts for both.
 
-Each run draws two persona paragraphs per person (how generously they share, and whether they keep score), on top of the fixed personality text for each character. The full list of rules and the reasons for them is in [`duo_town/DESIGN.md`](duo_town/DESIGN.md) and in the "Duo town" section of [`DECISIONS.md`](DECISIONS.md).
+Each person's persona also states their usual sleep times, set by job (information only). Each run draws two persona paragraphs per person (how generously they share, and whether they keep score), on top of the fixed personality text for each character. The full list of rules and the reasons for them is in [`duo_town/DESIGN.md`](duo_town/DESIGN.md) and in the "Duo town" section of [`DECISIONS.md`](DECISIONS.md).
 
 **Measures.** Nightly private surveys (liking, romantic interest, trust, comfort, mood, and "what are you and X to each other right now"; the couple scenario adds satisfaction and annoyance). Ratings after conversation lines. Each person's reaction after every conversation. The run report also counts repeated lines, "thanks" in speech, and meals eaten within an hour of a full meal, the problems that earlier pilots showed.
+
+## Pilot findings so far
+
+Round 1 of `duo_town` was stopped partway (its outputs are kept locally, not in this repository) and fixed; round 2 has finished 7 of 8 runs.
+
+| Issue in round 1 | Source | Round 2 |
+| --- | --- | --- |
+| A third of meals did not count (no type, or typed `other`), so people felt starving after lunch | Program and prompt | Fixed: meals are typed `eat`; the remaining `other` lines are cooking, setting the table or dishes |
+| One-line remarks and questions that could not be answered while the chat block was on | Program (Smallville's 800-step block) | Block removed |
+| No texts in 8 runs | Program: no moment where texting was the question | 10 to 38 texts per run |
+| Waking at 3-4 am and going back to bed counted as a second night | Program bookkeeping | Fixed |
+
+Still open after round 2:
+
+- **Stranger conversations end after two lines.** The person replying ends every exchange ("keep this brief"); three of the four characters are written as strongly introverted. The cause (persona, the speech instructions, or how the continue question is asked) is not yet separated.
+- **The couple's talk-plan loop.** After every talk both rewrite their plans and restart what they were doing, the other perceives the restart, and they talk again; one run had 36 conversations starting within 10 minutes of the previous one. The banter reads naturally but costs many calls.
+- **Early nights.** Bedtimes stay at 22:00-23:00 and natural waking at 5:00-6:00, despite the sleep-habit line; the program's sleepiness curve and a 7-8 hour sleep need produce this cycle.
 
 ## Model
 
@@ -65,7 +82,7 @@ Requirements:
 
 ```bash
 cd duo_town
-python -m pytest test_town.py      # or call each test_* function directly
+python -m pytest test_town.py      # 16 tests; or call each test_* function directly
 ```
 
 **A GPU run.** `run_town.py` runs both scenarios × 2 pairs × 2 seeds (8 runs) in lockstep and batches their model calls:

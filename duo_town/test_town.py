@@ -105,7 +105,7 @@ def test_perception_is_same_space_only():
     assert "You last saw Claire at 17:00 in the kitchen/living room" in s.situation(e)
 
 
-def test_talk_is_offered_only_together_and_after_the_town_buffer():
+def test_talk_is_offered_whenever_both_are_free_together_and_the_last_talk_is_shown():
     s = at_home(Ethan="Ethan's room")
     e, c = s.p["Ethan"], s.p["Claire"]
     prompt = lambda p: P.react(s.ctx(p, []), p.other, s.can_talk(p, s.other(p)), s.speech, [p.other, "mom"], "17:00")
@@ -114,12 +114,59 @@ def test_talk_is_offered_only_together_and_after_the_town_buffer():
     assert "- talk:" in prompt(e) and s.speech in prompt(e)
     script(s.open_conversation([(e, "Hey, you hungry?", 1.0)]))
     conv = next(x for x in s.events if x["type"] == "conversation")
-    assert s.chat_after == s.s + conv["seconds"] + W.CHAT_BUFFER * STEP
-    assert e.revise_due and c.revise_due and s.talking(e) and s.talking(c)
-    s.s += conv["seconds"]
-    assert not s.can_talk(e, c) and "- talk:" not in prompt(e)
-    s.s = s.chat_after
-    assert s.can_talk(e, c)
+    assert s.last_talk == s.s + conv["seconds"]
+    assert e.revise_due and c.revise_due and s.talking(e) and s.talking(c) and not s.can_talk(e, c)
+    s.s += conv["seconds"] + 600
+    assert s.can_talk(e, c) and "- talk:" in prompt(e)  # round 2: no town buffer
+    assert "You last talked with Claire at 17:" in prompt(e) and "(about 10 minutes ago)" in prompt(e)
+    assert "polite but brief" not in P.SPEECH["strangers"]
+
+
+def test_every_schedule_line_needs_a_type_and_a_meal_counts_only_as_eat():
+    s = at_home(time="12:00")
+    e = s.p["Ethan"]
+    assert s.item(e, P.schedule_line("12:00-12:30 | kitchen | eating lunch"))[1].startswith("end the line with its type")
+    assert P.schedule_line("12:00-12:30 | kitchen | eating lunch | Eat.")["type"] == "eat"
+    untyped = "TODAY: lunch.\n12:00-12:30 | kitchen | eating lunch\n12:30-23:00 | your room | reading | other"
+    typed = "TODAY: lunch.\n12:00-12:30 | kitchen | eating lunch | eat\n12:30-23:00 | your room | reading | other"
+    seen = []
+
+    def reply(kind, prompt):
+        if kind == "plan":
+            seen.append(prompt)
+            return untyped if len(seen) == 1 else typed
+    script(s.make_plan(e, None), reply)
+    assert len(seen) == 2 and "end every line with its type" in seen[1]
+    assert [x["type"] for x in e.plan] == ["eat", "other"]
+    assert "eat whenever you have a meal during it" in seen[0]
+
+
+def test_going_back_to_bed_soon_after_waking_continues_the_night():
+    s = at_home(time="03:30", day=2, Ethan="Ethan's room")
+    e = s.p["Ethan"]
+    e.asleep, e.night, e.bed, e.alarm = True, True, (s.s - 7 * 3600, 50.0, 20.0, 20.0), None
+    s.wake(e)
+    assert e.woke_night and e.plan_needed
+    s.s += 900
+    s.start_item(e, item(s, e, "03:45-08:00 | your room | going back to sleep | sleep"))
+    assert e.asleep and not e.night and e not in s.going_to_bed and S.hhmm(e.wake_s) == "08:00"
+    s2 = at_home(time="23:00", Ethan="Ethan's room")
+    e2 = s2.p["Ethan"]
+    e2.woke, e2.woke_night = s2.s - 14 * 3600, True
+    s2.start_item(e2, item(s2, e2, "23:00-07:00 | your room | sleeping | sleep"))
+    assert e2.night and e2 in s2.going_to_bed
+
+
+def test_phone_in_hand_is_a_moment_to_text_and_sleep_habits_are_in_the_persona():
+    s = at_home(Ethan="Ethan's room", Claire="out:grocery store")
+    e, c = s.p["Ethan"], s.p["Claire"]
+    assert W.SLEEP_HABIT["Ethan"] in e.persona and W.SLEEP_HABIT["Claire"] in c.persona
+    s.start_item(e, item(s, e, "17:00-18:00 | your room | scrolling on the phone | other"))
+    assert e.compose_due
+    script(s.compose(e), lambda kind, prompt: "THOUGHT: miss her.\nMESSAGE: Claire, grab me some chips?" if kind == "compose" else None)
+    assert not e.compose_due and [m["text"] for m in s.outbox] == ["grab me some chips?"]
+    s.start_item(e, item(s, e, "18:00-19:00 | your room | reading a book | other"))
+    assert not e.compose_due
 
 
 def test_a_change_happens_now_and_the_interrupted_item_resumes():

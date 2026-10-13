@@ -82,9 +82,12 @@ def measures(ev):
         meals = [e for e in mine if e["type"] == "end" and e["kind"] == "eat"]
         again = sum(1 for a, b in zip(meals, meals[1:]) if a["done"] and b["s"] - a["s"] < 3600)
         reacts = Counter(e["react"] for e in mine if e["type"] == "react")
+        composed = [e for e in mine if e["type"] == "compose"]
         out[who] = {"lines": len(said), "repeat_share": round(repeats / len(said), 2) if said else None,
                     "thanks_share": round(sum(bool(re.search(r"\bthank", s, re.I)) for s in said) / len(said), 2) if said else None,
-                    "texts": sum(e["type"] == "message" for e in mine), "meals": len(meals), "meal_within_1h_of_meal": again,
+                    "texts": sum(e["type"] == "message" for e in mine),
+                    "phone_moments": len(composed),
+                    "texted_then": sum(not e["message"].lower().startswith("none") for e in composed), "meals": len(meals), "meal_within_1h_of_meal": again,
                     "react_continue": reacts["continue"], "react_talk": reacts["talk"], "react_change": reacts["change"],
                     "bed": [e["time"] for e in mine if e["type"] == "sleep" and e["night"]],
                     "wake": [e["time"] for e in mine if e["type"] == "wake"],
@@ -96,8 +99,11 @@ def summarize(folders):
     lines = ["# Duo town runs", ""]
     for folder in folders:
         ev = [json.loads(x) for x in (folder / "events.jsonl").read_text().splitlines()]
+        convs = [e for e in ev if e["type"] == "conversation"]
+        soon = sum(b["s"] - (a["s"] + a["seconds"]) < 600 for a, b in zip(convs, convs[1:]))
         lines += [f"## {folder.name}", "",
-                  f"Conversations {sum(e['type'] == 'conversation' for e in ev)}, face-to-face lines "
+                  f"Conversations {len(convs)} (lines {[c['lines'] for c in convs]}; {soon} started within 10 minutes "
+                  f"of the previous one ending), face-to-face lines "
                   f"{sum(e['type'] == 'utterance' and e.get('kind') == 'talk' and bool(e['say']) for e in ev)}, "
                   f"texts {sum(e['type'] == 'message' for e in ev)}.", ""]
         for who, m in measures(ev).items():

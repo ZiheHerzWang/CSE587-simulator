@@ -28,7 +28,7 @@ NEED_HOLDS = {"you are very hungry": lambda p: p.hunger >= 75, "you are very thi
               "you are exhausted": lambda p: p.energy <= 25, "you badly need the bathroom": lambda p: p.bladder >= 90}
 MAX_TOKENS = {"react": 260, "turn": 200, "text": 230, "rating": 20, "closing": 170, "call_turn": 120,
               "call_closing": 100, "nightly": 260, "survey": 180, "plan": 700, "decompose": 260, "importance": 12,
-              "focal": 120, "insight": 360}
+              "focal": 120, "insight": 360, "compose": 160}
 SHORT = ("bathroom", "drink", "snack")   # types that may last a minute or two
 
 
@@ -76,7 +76,7 @@ def morning_mood(bed_mood, sq, busy_hours):
 
 def persona_text(name, other, pair, scenario, giving):
     sc = W.SCENARIOS[scenario]
-    parts = [shell_text({"shell": name, "story": None}) + " " + sc["schedule"][name]]
+    parts = [shell_text({"shell": name, "story": None}) + " " + sc["schedule"][name] + " " + W.SLEEP_HABIT[name]]
     traits = " ".join(" ".join(W.PARAGRAPHS[W.DIM_OF[c]][c]["A"][:W.LEVEL]) for c in W.LETTERS[name])
     ways = "".join(f" {W.GIVING[axis][pole]}" for axis, pole in giving.items())
     romance = W.COUPLE_ROMANCE[name].format(o=other) if scenario == "couple" else W.ROMANCE[name]
@@ -131,6 +131,8 @@ class Person:
         self.seen = None            # (s, place words, doing) when this person last saw the other
         self.on_call_until = self.conv_until = -1
         self.unread, self.inbox, self.sent = [], [], []
+        self.woke_night = False     # the last sleep that ended was a night's (going back to bed soon after continues it)
+        self.compose_due = False    # an activity with the phone in hand just started
 
 
 class Sim:
@@ -149,7 +151,7 @@ class Sim:
         self.s = secs(1, self.S["start"])
         self.events, self.rows = [], []
         self.outbox, self.thread, self.done_calls, self.going_to_bed = [], None, set(), []
-        self.chat_after = -1        # Smallville chatting_with_buffer: no new chat between the two before this time
+        self.last_talk = None       # when the two last finished talking (shown to both; round 2 drops the town's buffer)
         self.n_conv = self.n_utt = 0
 
     # ---------- small helpers
@@ -188,8 +190,9 @@ class Sim:
         return a.arrived and b.arrived and a.loc == b.loc and a.loc != "out:"   # "out:" is somewhere unnamed
 
     def can_talk(self, p, q):
-        """Smallville lets_talk gates: both awake, neither already talking, same place, and the pair's buffer over."""
-        return self.together(p, q) and self.free(p) and self.free(q) and self.s >= self.chat_after
+        """Smallville lets_talk gates without its 800-step buffer (round 2, user): both awake, neither already talking,
+        same place. When they last talked is shown instead, and the character decides."""
+        return self.together(p, q) and self.free(p) and self.free(q)
 
     def sleepiness(self, p):
         """Felt sleepiness: sleep pressure plus the daily rhythm (sleepiest around CIRC_PEAK)."""
@@ -269,14 +272,18 @@ class Sim:
 
     def around(self, p):
         q = self.other(p)
+        last = ""
+        if self.last_talk is not None and self.last_talk <= self.s:
+            ago = "just now" if self.s - self.last_talk < 120 else dur(self.s - self.last_talk) + " ago"
+            last = f" You last talked with {q.name} at {self.stamp(self.last_talk)} ({ago})."
         if self.together(p, q):
-            return f"{q.name} is here, {self.doing(q, p)}."
+            return f"{q.name} is here, {self.doing(q, p)}.{last}"
         if not q.arrived:
             return f"{q.name} hasn't arrived yet."
         if p.seen is None:
             return f"You haven't met {q.name} yet."
         s0, place, what = p.seen
-        return f"You last saw {q.name} at {self.stamp(s0)} in {place}, {what}."
+        return f"You last saw {q.name} at {self.stamp(s0)} in {place}, {what}.{last}"
 
     def plan_line(self, p):
         items = [x for x in p.plan if x["end"] > self.s and x["status"] in ("pending", "started")]
@@ -515,7 +522,9 @@ class Sim:
         a, b = a + shift, b + shift
         if b <= a:
             b += DAY
-        kind = raw["type"] if raw["type"] in W.TYPES else "other"
+        kind = raw["type"]
+        if kind not in W.TYPES:  # round 1: a third of meals had no type or 'other', so eating did not count
+            return None, f"end the line with its type, one of: {P.TYPES}"
         if b - a > 14 * 3600 or b <= self.s:
             return None, "the times do not fit: write HH:MM-HH:MM from now on"
         return {"start": max(a, self.s), "end": b, "place": place, "what": raw["what"], "type": kind,
@@ -528,7 +537,8 @@ class Sim:
     def start_item(self, p, x):
         x["status"] = "started"
         if x["type"] in ("sleep", "nap"):
-            night = x["type"] == "sleep" and (self.night_time() or x["end"] - self.s >= 4 * 3600)
+            night = x["type"] == "sleep" and (self.night_time() or x["end"] - self.s >= 4 * 3600) \
+                and not (p.woke_night and self.s - p.woke < 3 * 3600)  # back to bed soon after waking: same night
             self.go_to_bed(p, night, x["place"] if x["place"].endswith("'s room") else p.room,
                            None if night else x["end"])
             return
@@ -542,6 +552,7 @@ class Sim:
             self.perceive(q, f"{p.name} is {self.doing(p, q)}.")
         if W.DECOMPOSE_MIN <= x["end"] - self.s <= 3 * W.DECOMPOSE_MIN and self.home(p):
             p.decomp_due = p.activity
+        p.compose_due = bool(re.search(r"\btext|\bmessag|\bphone\b", x["what"], re.I))
 
     def end_activity(self, p, why):
         """End p's activity, done or not; its effects on the body count in proportion to how much was done."""
@@ -626,6 +637,8 @@ class Sim:
                                              "in my life.")])
 
         def check(v):
+            if any(raw["type"] not in W.TYPES for raw in v["items"]):
+                return None, f"end every line with its type, one of: {P.TYPES}"
             items = [x for x, _ in (self.item(p, raw) for raw in v["items"]) if x]
             return (v | {"resolved": items}, None) if items else (None, "write schedule lines in the format given")
         (v,), _ = yield from self.ask([{"who": p.name, "kind": "plan", "check": check,
@@ -872,6 +885,19 @@ class Sim:
                 return
             speaker = listener
 
+    def compose(self, p):
+        """Round 2: phone in hand (an activity that says texting, messaging or the phone), the character may text
+        someone. Round 1 had no texts at all in 8 runs: the MESSAGE field of a reaction was 'none' 457 of 462 times."""
+        p.compose_due = False
+        fam = self.S["family"].get(p.name, ("", "", "your family", ""))[2]
+        (mems,) = yield from self.recall([(p, f"{p.other} {fam} {p.activity['what']}")])
+        (v,), _ = yield from self.ask([{"who": p.name, "kind": "compose", "fallback": {"thought": "", "message": "none"},
+                                        "prompt": P.compose(self.ctx(p, mems), [p.other, fam])}])
+        if v["thought"]:
+            self.note(p, f"(what you privately thought) {v['thought']}", recent=False, kind="thought")
+        self.log("compose", who=p.name, what=p.activity["what"], thought=v["thought"], message=v["message"])
+        self.send(p, v["message"])
+
     def rate(self, p, about, conv):
         """Separate rating call after each utterance (C27); every 3rd utterance is sampled 3 times. Retrieval for
         ratings is read-only, so measuring does not change what the character remembers."""
@@ -906,7 +932,7 @@ class Sim:
                  opener=True, takes=takes, clock=round(takes, 2))
         yield from self.converse(conv, q)
         length = math.ceil(conv["clock"] / STEP) * STEP
-        self.chat_after = self.s + length + W.CHAT_BUFFER * STEP
+        self.last_talk = self.s + length
         for x in (p, q):
             x.conv_until = self.s + length
             rendered = P.render(self.view(conv["lines"], x))
@@ -1032,7 +1058,7 @@ class Sim:
             + (["you didn't get much sleep"] if slept < 6.5 else [])
         p.causes = [(words.lower(), 0.4 * (sq - 72))]
         p.asleep, p.night, p.alarm, p.recent = False, False, None, []
-        p.woke, p.wday, p.day_s = self.s, self.day, self.s
+        p.woke, p.wday, p.day_s, p.woke_night = self.s, self.day, self.s, True
         p.reported, p.coffee_late, p.wakeups, p.news = 0.0, False, 0, False
         self.note(p, f"You wake up{' to your alarm' if alarm else ''}. {words}" + (f": {'; '.join(why)}." if why else "."))
         self.log("wake", who=p.name, sleep_quality=round(sq, 1), causes=why, morning_mood=round(p.mood, 1),
@@ -1044,7 +1070,7 @@ class Sim:
     def nap_wake(self, p):
         slept = (self.s - p.bed[0]) / 3600
         p.asleep, p.alarm, p.recent = False, None, []
-        p.woke, p.wakeups = self.s, 0
+        p.woke, p.wakeups, p.woke_night = self.s, 0, False
         self.note(p, "You wake up from your nap.")
         self.log("nap_end", who=p.name, slept_hours=round(slept, 2))
         self.show_unread(p)
@@ -1149,6 +1175,8 @@ class Sim:
                 yield from self.make_plan(p, None if p.plan_needed else p.revise_due)
             if p.reflect_due:
                 yield from self.reflect(p)
+            if p.compose_due and p.activity:
+                yield from self.compose(p)
         for p in self.p.values():
             if self.free(p) and not p.activity and not p.revise_due:
                 self.next_item(p)

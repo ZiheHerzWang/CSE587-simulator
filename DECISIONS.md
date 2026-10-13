@@ -116,3 +116,12 @@
 - Survey adds "what are you and X to each other" (1 strangers ... 6 a couple) in both scenarios; the couple scenario keeps satisfaction and annoyance.
 - Couple scenario: both start in their own rooms at 9:00 (round 1 started both in the kitchen/living room); the "a couple since Sep 21" line is part of the persona as the starting fact, and later changes live only in memory and the nightly STATUS.
 - Noise during sleep is not modelled (no noisy flag on free-form actions).
+
+### Duo town round 2 (2026-10-11; user stopped round 1 to fix, results kept in duo_town/results_r1/)
+
+- Schedule lines need a valid type; a reply with an untyped line is asked again (round 1: 82 of 252 meal lines untyped or 'other', so the meal did not reduce hunger).
+- The town's 800-step chat buffer is removed (user: no program cooldowns); both see when they last talked; back-to-back talks are counted in the report.
+- The strangers' speech line no longer says "Most people are polite but brief with someone they will live with" (round 1: every stranger conversation ended after two lines).
+- Phone in hand (an activity mentioning texting, messaging or the phone) asks once at its start whether to text someone; nothing is sent unless the character writes it.
+- Going back to bed within 3 hours of waking from the night continues that night (ends with its item; no second nightly call).
+- Usual sleep times per shell, by job (world.SLEEP_HABIT), in the persona as information.

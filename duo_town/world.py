@@ -122,7 +122,6 @@ SLEEP_NEED = (7.0, 8.0)
 LAST_NIGHT_CAP = "06:00"             # after the last day, anyone still up goes to bed (run end only)
 SPEECH_WPS, TAKES_BOUNDS, PAUSE_MAX, REPLY_MAX_MIN = 170 / 60, (0.5, 2.0), 60, 240
 CAP_TALK = 16               # Smallville: at most 8 rounds, 16 utterances
-CHAT_BUFFER = 800           # Smallville: steps before the same pair can start another chat (about 2.2 game hours)
 RETENTION = 5               # Smallville: an event already among one's newest few is not perceived again
 REVISE_GAP = 1800           # the rest of the day is revised after a reaction at most every half hour
 DECOMPOSE_MIN = 3600        # Smallville decomposes blocks of an hour or more into 5-15 minute steps
@@ -153,6 +152,18 @@ SCHEDULE_STRANGERS = {
     "Megan": "Your work week: fully remote, Monday to Friday 9:00-17:30, from your room.",
     "Claire": "Your work week: Monday to Friday 7:15-15:30 at school (you leave at 6:45 and are back around 16:00); you "
               "grade papers most weeknights at home.",
+}
+# Round 2 (2026-10-11): usual sleep times, one line per shell by job (round 1: bedtimes 20-23 h and natural waking at
+# 4-5 am, written into plans before any sleepiness). Information only; nothing enforces them.
+SLEEP_HABIT = {
+    "Ethan": "On work nights you usually go to bed around 23:00 and get up at 6:30; on weekends you stay up until about "
+             "midnight and get up around 8:30.",
+    "Owen": "Before a shift you go to bed around 22:00 and get up at 5:30; on days off you stay up past midnight and "
+            "sleep in until about 9:00.",
+    "Megan": "On work nights you usually go to bed around 23:30 and get up around 7:30; on weekends you stay up until "
+             "about 00:30 and get up around 9:00.",
+    "Claire": "On school nights you usually go to bed around 22:30 and get up at 5:45; on weekends you stay up until "
+              "about 1:00 and sleep in until around 9:30.",
 }
 FIXED_STRANGERS = {
     2: {"Owen": [("10:00", "11:00", "run an errand for the hospital ID badge", "out")],
