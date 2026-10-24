@@ -130,6 +130,9 @@ def load_vllm(path):
     prompts are rendered with the same chat template call as the transformers path."""
     t0 = time.time()
     import torch
+    # FlashInfer's top-k/top-p sampler is JIT-compiled at warm-up and failed there (jobs 23160416, 23161083: no ninja);
+    # vLLM's PyTorch sampler needs no build step.
+    os.environ.setdefault("VLLM_USE_FLASHINFER_SAMPLER", "0")
     from vllm import LLM, SamplingParams
     llm = LLM(model=str(path), tensor_parallel_size=torch.cuda.device_count(), dtype="bfloat16", max_model_len=8192,
               gpu_memory_utilization=0.90, seed=0, language_model_only=True, enable_prefix_caching=True,
@@ -200,8 +203,10 @@ def main():
     args = ap.parse_args()
     if Path(sys.prefix) != ENVS[args.engine]:
         os.execv(ENVS[args.engine] / "bin" / "python", [str(ENVS[args.engine] / "bin" / "python"), "-u", *sys.argv])
+    # The env is never activated, so tools it ships (ninja for JIT builds) are not on PATH unless added here.
+    os.environ["PATH"] = f"{Path(sys.prefix) / 'bin'}:{os.environ.get('PATH', '')}"
     for var, sub in (("TRITON_CACHE_DIR", "triton"), ("TORCHINDUCTOR_CACHE_DIR", "inductor"), ("TORCH_HOME", "torch"),
-                     ("VLLM_CACHE_ROOT", "vllm")):
+                     ("VLLM_CACHE_ROOT", "vllm"), ("FLASHINFER_WORKSPACE_BASE", "flashinfer")):
         os.environ.setdefault(var, str(CACHE / sub))
     batch = args.batch or {"hf": 16, "vllm": 512}[args.engine]
 

@@ -22,7 +22,8 @@ export OMP_NUM_THREADS=8 PYTHONNOUSERSITE=1 PYTHONPATH= TOKENIZERS_PARALLELISM=f
 export HF_HOME=/work/nvme/bbmr/kseo1/hf-home  # never the home quota
 # Weights leave a few GB per 40 GB card; expandable segments let the fragmented reserve be used (mbti_pilot).
 export PYTORCH_ALLOC_CONF=expandable_segments:True  # torch 2.9 name
-ARGS=(--out "${OUT:-results/calib.jsonl}" --batch "${BATCH:-16}")
+ARGS=(--out "${OUT:-results/calib.jsonl}")
+[ -n "${BATCH:-}" ] && ARGS+=(--batch "$BATCH")  # unset: calib.py picks the engine's default (vLLM 512)
 [ -n "${LIMIT:-}" ] && ARGS+=(--limit "$LIMIT")
 
 nvidia-smi --query-gpu=name,memory.total,clocks.sm,power.limit --format=csv

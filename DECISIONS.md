@@ -38,6 +38,11 @@
 - First vLLM run (job 23159629, A100):
   - Weights loaded in 346 s from the flash tier and torch.compile took 40 s; its cache is kept under /work/nvme/bbmr/kseo1/cache/vllm.
   - CUDA graph capture then failed in vLLM's custom all-reduce ("custom_all_reduce.cuh:164 invalid argument", a CUDA IPC failure), so disable_custom_all_reduce=True falls back to NCCL.
+- Next vLLM runs (jobs 23160416 and 23161083):
+  - Both failed at warm-up: FlashInfer's top-k/top-p sampler is JIT-compiled there and found no ninja, since the env is never activated. VLLM_USE_FLASHINFER_SAMPLER=0 switches to vLLM's PyTorch sampler.
+  - The env's bin is now on PATH and FlashInfer's cache is on the flash tier, in case another kernel builds.
+  - calib.slurm had always passed --batch 16; it now passes a batch only when BATCH is set, so vLLM gets 512.
+  - The rerun (job 23163661, A40) finished the Qwen judge calls.
 - Scene prompt: added "Describe only what you do and say, as it happens; do not explain your reasons or describe what kind of person you are". In the smoke test, replies restated or explained the persona; the verbatim 4-gram copy rate was 4.8%, and the paraphrased self-description was the larger part. The first smoke results are kept in results/smoke.jsonl and are not mixed with later runs.
 
 ## MBTI persona pilot (mbti_pilot/, 2026-10-09)
