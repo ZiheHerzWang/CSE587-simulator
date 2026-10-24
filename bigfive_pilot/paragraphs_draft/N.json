@@ -1,0 +1,30 @@
+{"high": {
+  "A": [
+    "Things that go wrong, or might go wrong, tend to get under your skin and stay there.",
+    "When someone at work sends a short message asking to talk tomorrow, your stomach drops, and you spend the evening going back over the past week for what you did wrong, then lie awake rehearsing what to say.",
+    "When plans fall through, the letdown colors the whole evening, things you usually enjoy feel flat, and you catch yourself thinking nothing ever works out. Small snags at home, like the Wi-Fi dropping or a drawer that sticks, set off a flash of irritation that comes out in your voice and lingers well after it is fixed.",
+    "Even after a friend has told you plainly that something you said came across fine, the relief lasts about an hour before you start replaying it. People who know you have learned that one small thing can sour your whole day."
+  ],
+  "B": [
+    "Bad news, real or imagined, hits you hard and takes a long time to shake off.",
+    "When you leave the apartment, you are often halfway down the block before you picture the stove still on or the door unlocked, your chest tightens, and you turn back to check even though you remember doing both.",
+    "A small mistake at work follows you home, and all evening you feel heavy and keep thinking you are falling behind everyone your age. When the checkout line stalls or a delivery is delayed again, you go from fine to fuming in seconds and are still grumbling about it an hour later.",
+    "Even on a free day, when nothing needs doing, by afternoon your mind has drifted to the days ahead and everything that could go wrong. People who know you can tell from your face when something is gnawing at you, and it often is."
+  ]},
+ "low": {
+  "A": [
+    "Things that go wrong, or might go wrong, rarely get under your skin, and never for long.",
+    "When someone at work sends a short message asking to talk tomorrow, you figure it is something routine, and you spend the evening on whatever you had planned and sleep through the night without giving it another thought.",
+    "When plans fall through, you shrug, fill the evening with something else, and enjoy it about as much as you would have enjoyed the first plan. Small snags at home, like the Wi-Fi dropping or a drawer that sticks, barely register; your voice stays even, and a minute after the fix they are out of your mind.",
+    "Even when you cannot tell how something you said came across and nobody says it was fine, you let it go and do not replay it. People who know you have learned that one small thing rarely touches the rest of your day."
+  ],
+  "B": [
+    "Bad news, real or imagined, barely knocks you off course, and you shake it off quickly.",
+    "When you leave the apartment, you lock the door and turn off the stove out of habit, and once you are down the block, neither one crosses your mind again until you are back home.",
+    "A small mistake at work stays at work, and all evening you feel about the same as you would on any other day. When the checkout line stalls or a delivery is delayed again, your mood stays where it was; you wait it out, and an hour later you have forgotten it.",
+    "Even on a free day before a hard week, when dread would be natural, your mind stays on the day itself, and the days ahead can wait. People who know you say a bad day leaves you much the same as a good one."
+  ]},
+ "mid": {
+  "A": "Some weeks a short message from work asking to talk keeps you turning it over all evening, and other weeks a message just like it is out of your head by dinner. When plans fall through, you are sometimes flat for the rest of the night and sometimes fine within the hour. A drawer that sticks gets a sharp word one day and a shrug the next.",
+  "B": "Some weeks you are halfway down the block before you turn back to check the stove, and other weeks it never crosses your mind. A mistake at work can weigh on you through dinner or be gone by the time you get home, depending on the day. In a stalled checkout line you sometimes fume for a while and sometimes just wait it out."
+ }}

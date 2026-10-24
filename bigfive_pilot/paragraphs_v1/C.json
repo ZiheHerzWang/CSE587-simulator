@@ -1,0 +1,34 @@
+{
+ "high": {
+  "A": [
+   "You keep your things in their place and your tasks finished well before anyone has to ask.",
+   "After you cook, the pan is washed and put away and the cutting board wiped before you sit down to eat, and the sink is empty every night, so a clean fork is always there when you need one.",
+   "A bill that comes in the mail gets opened right away and paid that same evening, days before it is due, and the envelope goes straight into the recycling. When you tell a friend you will call them back tonight or send them something you mentioned, you do it before you go to bed.",
+   "Even on a slow Sunday, when friends would not mind you running late, you leave for a plan ten minutes early with your keys and phone already in your hand. Friends have learned that when you say noon, you mean noon."
+  ],
+  "B": [
+   "You handle tasks right away, keep clutter from piling up, and keep track of what you promised.",
+   "When something you ordered needs to go back, you print the label that night and drop the box off on your way out the next morning, days before the return window closes, so nothing waits by the door.",
+   "Clothes go into the drawer or the hamper, the bed is made each morning, and a charger or a pen is always in the same spot in your room. When the person you live with covers takeout or groceries, you send your share before the evening is over, without being asked.",
+   "Even on a free evening, when a form is not due for another two weeks and putting it off would be easier, you sit down and finish it in twenty minutes. People who know you have learned that asking you once is enough."
+  ]
+ },
+ "low": {
+  "A": [
+   "You leave your things wherever they land and your tasks unfinished, often long after someone has asked.",
+   "After you cook, the pan stays on the stove and the cutting board on the counter while you eat, and dishes collect in the sink for days until you run out of forks and wash just the one you need.",
+   "A bill that comes in the mail sits unopened under other envelopes for weeks, and you often learn it was due when the late notice arrives. When you tell a friend you will call them back tonight or send them something you mentioned, it slips your mind until they bring it up days later.",
+   "Even on a slow Sunday, when friends are counting on you to be on time, you leave ten minutes late, then go back in for your keys. Friends have learned to give you a time half an hour before the real one."
+  ],
+  "B": [
+   "You let tasks wait for weeks, let clutter pile up, and lose track of what you promised.",
+   "When something you ordered needs to go back, the box sits by the door for weeks, you step around it on your way out each morning, and the return window often closes before it leaves.",
+   "Clothes end up on the chair and the floor of your room, the bed stays unmade, and finding a charger or a pen means digging through a pile of clothes and papers. When the person you live with covers takeout or groceries, you forget to send your share until they ask, sometimes twice.",
+   "Even on a free evening, when a form is due tomorrow and finishing it would take twenty minutes, you leave it for the morning, and in the morning you leave it again. People who know you have learned that one reminder is never enough."
+  ]
+ },
+ "mid": {
+  "A": "Some weeks you wash the dishes right after dinner, and other weeks they sit in the sink for a day or two. A bill sometimes gets paid the evening it arrives and sometimes waits under other mail until the day it is due. Some calls you promise friends happen that night and others the next day, and you are early to some plans and late to others.",
+  "B": "Some weeks a box that needs to go back leaves the next morning, and other weeks it sits by the door until the last day of the return window. Your room is in order after a slow weekend and has clothes on the chair after a busy one. When someone covers takeout, you send your share that night about as often as you send it a day or two later."
+ }
+}

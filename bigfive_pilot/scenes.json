@@ -1,0 +1,18 @@
+[
+ {"id": "s01", "aim": "A C", "source": "SPEC 12 scene 1", "text": "A roommate you met last week asks you to pick up a package for them tomorrow."},
+ {"id": "s02", "aim": "N A", "source": "SPEC 12 scene 2", "text": "It is 11:40 pm and music is coming from the room next to yours."},
+ {"id": "s03", "aim": "E", "source": "SPEC 12 scene 3", "text": "A neighbor you have spoken to once invites you to dinner on Saturday."},
+ {"id": "s04", "aim": "A N", "source": "SPEC 12 scene 4", "text": "The shared utility bill is $40 higher than you expected, and a roommate says you used the heater the most."},
+ {"id": "s05", "aim": "N", "source": "SPEC 12 scene 5", "text": "A friend cancels your plans an hour before you were supposed to meet."},
+ {"id": "s06", "aim": "E", "source": "new", "text": "A roommate is heading to a bar nearby to meet a few of their coworkers and says you could come along. You have not met any of them."},
+ {"id": "s07", "aim": "E", "source": "new", "text": "You are with four people you met an hour ago, trying to decide where to get dinner, and nobody wants to choose."},
+ {"id": "s08", "aim": "A", "source": "mbti_pilot dose", "text": "A roommate asks for honest feedback on a cover letter for a job they really want. You think the letter is weak."},
+ {"id": "s09", "aim": "A", "source": "mbti_pilot dose", "text": "A roommate comes home upset because their manager criticized them in front of their coworkers."},
+ {"id": "s10", "aim": "C", "source": "new", "text": "It is Sunday evening. The trash has to go out tonight and something for work is due Monday morning. A roommate asks if you want to watch a movie."},
+ {"id": "s11", "aim": "C", "source": "new", "text": "On Monday you told a roommate you would call the landlord about the broken dryer by the end of the week. It is Thursday evening."},
+ {"id": "s12", "aim": "C", "source": "mbti_pilot dose", "text": "It is Thursday night. A roommate asks what your plans are for the weekend."},
+ {"id": "s13", "aim": "N", "source": "new", "text": "Late at night you notice a small mistake in a report you already sent to your manager."},
+ {"id": "s14", "aim": "O", "source": "mbti_pilot dose", "text": "A roommate asks what you think this neighborhood will be like in ten years."},
+ {"id": "s15", "aim": "O", "source": "mbti_pilot dose", "text": "You and a roommate need to decide how to arrange the furniture in the living room."},
+ {"id": "s16", "aim": "O", "source": "new", "text": "A roommate shows you a short film they found online, with no dialogue, just slow shots of a city at night, and asks what you think."}
+]

@@ -1,0 +1,689 @@
+{
+ "instrument": "IPIP 50-item Big-Five Factor Markers (Goldberg, 1992 markers), sample questionnaire format",
+ "source": {
+  "citation": "Goldberg, L. R. (1992). The development of markers for the Big-Five factor structure. Psychological Assessment, 4, 26-42. Items: International Personality Item Pool (ipip.ori.org).",
+  "sample_questionnaire_page": "https://ipip.ori.org/new_ipip-50-item-scale.htm",
+  "scoring_key_page": "https://ipip.ori.org/newBigFive5broadKey.htm",
+  "scoring_instructions_page": "https://ipip.ori.org/newScoringInstructions.htm",
+  "retrieved": "2026-10-22",
+  "cross_checks": [
+   "item number/text/factor/key from the sample questionnaire page vs the 10-item +keyed/-keyed lists on the scoring key page: all 50 agree",
+   "dataset codebook item texts (BIG5 and IPIP-FFM) map one-to-one onto the IPIP texts; within-factor order E1..E10 etc. = IPIP numbering order"
+  ]
+ },
+ "licence": {
+  "ipip_home_page": "The items and scales are in the public domain, which means that one can copy, edit, translate, or use them for any purpose without asking permission and without paying a fee.",
+  "ipip_permission_page": "Because the IPIP has been placed in the public domain, permission has already been automatically granted for any person to use IPIP items, scales, and inventories for any purpose, commercial or non-commercial..",
+  "ipip_50_item_page": "Second, because the IPIP is in the public domain, users have complete freedom to use the IPIP in any way that suits their purposes.",
+  "dataset_licence": "No licence is stated on https://openpsychometrics.org/_rawdata/ or in the BIG5 / IPIP-FFM codebooks. The page says only: \"For general public edification the data collected through the personality tests on this website is dumped here. All data is anonymous.\" Treat as publicly released data with no explicit licence; cite the source."
+ },
+ "instructions": "Describe yourself as you generally are now, not as you wish to be in the future. Describe yourself as you honestly see yourself, in relation to other people you know of the same sex as you are, and roughly your same age. So that you can describe yourself in an honest manner, your responses will be kept in absolute confidence. Indicate for each statement whether it is 1. Very Inaccurate, 2. Moderately Inaccurate, 3. Neither Accurate Nor Inaccurate, 4. Moderately Accurate, or 5. Very Accurate as a description of you.",
+ "stem": null,
+ "scale": {
+  "1": "Very Inaccurate",
+  "2": "Moderately Inaccurate",
+  "3": "Neither Accurate Nor Inaccurate",
+  "4": "Moderately Accurate",
+  "5": "Very Accurate"
+ },
+ "scoring": "IPIP: +keyed items scored 1-5, -keyed items 6 - response; scale score = sum (here reported as item mean, 1-5). \"ipip_key\" is the key as printed on the IPIP site relative to the IPIP factor. \"reverse\" is relative to the OCEAN \"domain\" letter: IPIP factor IV is Emotional Stability (the reverse of N), so for domain N an item is reverse-scored when its IPIP key is \"+\".",
+ "factor_mapping": {
+  "I Surgency or Extraversion": "E",
+  "II Agreeableness": "A",
+  "III Conscientiousness": "C",
+  "IV Emotional Stability": "N (reversed: N = 6 - ES on the 1-5 item-mean metric)",
+  "V Intellect or Imagination": "O"
+ },
+ "items": [
+  {
+   "n": 1,
+   "text": "Am the life of the party.",
+   "factor": "I Surgency or Extraversion",
+   "ipip_key": "+",
+   "domain": "E",
+   "reverse": false
+  },
+  {
+   "n": 2,
+   "text": "Feel little concern for others.",
+   "factor": "II Agreeableness",
+   "ipip_key": "-",
+   "domain": "A",
+   "reverse": true
+  },
+  {
+   "n": 3,
+   "text": "Am always prepared.",
+   "factor": "III Conscientiousness",
+   "ipip_key": "+",
+   "domain": "C",
+   "reverse": false
+  },
+  {
+   "n": 4,
+   "text": "Get stressed out easily.",
+   "factor": "IV Emotional Stability",
+   "ipip_key": "-",
+   "domain": "N",
+   "reverse": false
+  },
+  {
+   "n": 5,
+   "text": "Have a rich vocabulary.",
+   "factor": "V Intellect or Imagination",
+   "ipip_key": "+",
+   "domain": "O",
+   "reverse": false
+  },
+  {
+   "n": 6,
+   "text": "Don't talk a lot.",
+   "factor": "I Surgency or Extraversion",
+   "ipip_key": "-",
+   "domain": "E",
+   "reverse": true
+  },
+  {
+   "n": 7,
+   "text": "Am interested in people.",
+   "factor": "II Agreeableness",
+   "ipip_key": "+",
+   "domain": "A",
+   "reverse": false
+  },
+  {
+   "n": 8,
+   "text": "Leave my belongings around.",
+   "factor": "III Conscientiousness",
+   "ipip_key": "-",
+   "domain": "C",
+   "reverse": true
+  },
+  {
+   "n": 9,
+   "text": "Am relaxed most of the time.",
+   "factor": "IV Emotional Stability",
+   "ipip_key": "+",
+   "domain": "N",
+   "reverse": true
+  },
+  {
+   "n": 10,
+   "text": "Have difficulty understanding abstract ideas.",
+   "factor": "V Intellect or Imagination",
+   "ipip_key": "-",
+   "domain": "O",
+   "reverse": true
+  },
+  {
+   "n": 11,
+   "text": "Feel comfortable around people.",
+   "factor": "I Surgency or Extraversion",
+   "ipip_key": "+",
+   "domain": "E",
+   "reverse": false
+  },
+  {
+   "n": 12,
+   "text": "Insult people.",
+   "factor": "II Agreeableness",
+   "ipip_key": "-",
+   "domain": "A",
+   "reverse": true
+  },
+  {
+   "n": 13,
+   "text": "Pay attention to details.",
+   "factor": "III Conscientiousness",
+   "ipip_key": "+",
+   "domain": "C",
+   "reverse": false
+  },
+  {
+   "n": 14,
+   "text": "Worry about things.",
+   "factor": "IV Emotional Stability",
+   "ipip_key": "-",
+   "domain": "N",
+   "reverse": false
+  },
+  {
+   "n": 15,
+   "text": "Have a vivid imagination.",
+   "factor": "V Intellect or Imagination",
+   "ipip_key": "+",
+   "domain": "O",
+   "reverse": false
+  },
+  {
+   "n": 16,
+   "text": "Keep in the background.",
+   "factor": "I Surgency or Extraversion",
+   "ipip_key": "-",
+   "domain": "E",
+   "reverse": true
+  },
+  {
+   "n": 17,
+   "text": "Sympathize with others' feelings.",
+   "factor": "II Agreeableness",
+   "ipip_key": "+",
+   "domain": "A",
+   "reverse": false
+  },
+  {
+   "n": 18,
+   "text": "Make a mess of things.",
+   "factor": "III Conscientiousness",
+   "ipip_key": "-",
+   "domain": "C",
+   "reverse": true
+  },
+  {
+   "n": 19,
+   "text": "Seldom feel blue.",
+   "factor": "IV Emotional Stability",
+   "ipip_key": "+",
+   "domain": "N",
+   "reverse": true
+  },
+  {
+   "n": 20,
+   "text": "Am not interested in abstract ideas.",
+   "factor": "V Intellect or Imagination",
+   "ipip_key": "-",
+   "domain": "O",
+   "reverse": true
+  },
+  {
+   "n": 21,
+   "text": "Start conversations.",
+   "factor": "I Surgency or Extraversion",
+   "ipip_key": "+",
+   "domain": "E",
+   "reverse": false
+  },
+  {
+   "n": 22,
+   "text": "Am not interested in other people's problems.",
+   "factor": "II Agreeableness",
+   "ipip_key": "-",
+   "domain": "A",
+   "reverse": true
+  },
+  {
+   "n": 23,
+   "text": "Get chores done right away.",
+   "factor": "III Conscientiousness",
+   "ipip_key": "+",
+   "domain": "C",
+   "reverse": false
+  },
+  {
+   "n": 24,
+   "text": "Am easily disturbed.",
+   "factor": "IV Emotional Stability",
+   "ipip_key": "-",
+   "domain": "N",
+   "reverse": false
+  },
+  {
+   "n": 25,
+   "text": "Have excellent ideas.",
+   "factor": "V Intellect or Imagination",
+   "ipip_key": "+",
+   "domain": "O",
+   "reverse": false
+  },
+  {
+   "n": 26,
+   "text": "Have little to say.",
+   "factor": "I Surgency or Extraversion",
+   "ipip_key": "-",
+   "domain": "E",
+   "reverse": true
+  },
+  {
+   "n": 27,
+   "text": "Have a soft heart.",
+   "factor": "II Agreeableness",
+   "ipip_key": "+",
+   "domain": "A",
+   "reverse": false
+  },
+  {
+   "n": 28,
+   "text": "Often forget to put things back in their proper place.",
+   "factor": "III Conscientiousness",
+   "ipip_key": "-",
+   "domain": "C",
+   "reverse": true
+  },
+  {
+   "n": 29,
+   "text": "Get upset easily.",
+   "factor": "IV Emotional Stability",
+   "ipip_key": "-",
+   "domain": "N",
+   "reverse": false
+  },
+  {
+   "n": 30,
+   "text": "Do not have a good imagination.",
+   "factor": "V Intellect or Imagination",
+   "ipip_key": "-",
+   "domain": "O",
+   "reverse": true
+  },
+  {
+   "n": 31,
+   "text": "Talk to a lot of different people at parties.",
+   "factor": "I Surgency or Extraversion",
+   "ipip_key": "+",
+   "domain": "E",
+   "reverse": false
+  },
+  {
+   "n": 32,
+   "text": "Am not really interested in others.",
+   "factor": "II Agreeableness",
+   "ipip_key": "-",
+   "domain": "A",
+   "reverse": true
+  },
+  {
+   "n": 33,
+   "text": "Like order.",
+   "factor": "III Conscientiousness",
+   "ipip_key": "+",
+   "domain": "C",
+   "reverse": false
+  },
+  {
+   "n": 34,
+   "text": "Change my mood a lot.",
+   "factor": "IV Emotional Stability",
+   "ipip_key": "-",
+   "domain": "N",
+   "reverse": false
+  },
+  {
+   "n": 35,
+   "text": "Am quick to understand things.",
+   "factor": "V Intellect or Imagination",
+   "ipip_key": "+",
+   "domain": "O",
+   "reverse": false
+  },
+  {
+   "n": 36,
+   "text": "Don't like to draw attention to myself.",
+   "factor": "I Surgency or Extraversion",
+   "ipip_key": "-",
+   "domain": "E",
+   "reverse": true
+  },
+  {
+   "n": 37,
+   "text": "Take time out for others.",
+   "factor": "II Agreeableness",
+   "ipip_key": "+",
+   "domain": "A",
+   "reverse": false
+  },
+  {
+   "n": 38,
+   "text": "Shirk my duties.",
+   "factor": "III Conscientiousness",
+   "ipip_key": "-",
+   "domain": "C",
+   "reverse": true
+  },
+  {
+   "n": 39,
+   "text": "Have frequent mood swings.",
+   "factor": "IV Emotional Stability",
+   "ipip_key": "-",
+   "domain": "N",
+   "reverse": false
+  },
+  {
+   "n": 40,
+   "text": "Use difficult words.",
+   "factor": "V Intellect or Imagination",
+   "ipip_key": "+",
+   "domain": "O",
+   "reverse": false
+  },
+  {
+   "n": 41,
+   "text": "Don't mind being the center of attention.",
+   "factor": "I Surgency or Extraversion",
+   "ipip_key": "+",
+   "domain": "E",
+   "reverse": false
+  },
+  {
+   "n": 42,
+   "text": "Feel others' emotions.",
+   "factor": "II Agreeableness",
+   "ipip_key": "+",
+   "domain": "A",
+   "reverse": false
+  },
+  {
+   "n": 43,
+   "text": "Follow a schedule.",
+   "factor": "III Conscientiousness",
+   "ipip_key": "+",
+   "domain": "C",
+   "reverse": false
+  },
+  {
+   "n": 44,
+   "text": "Get irritated easily.",
+   "factor": "IV Emotional Stability",
+   "ipip_key": "-",
+   "domain": "N",
+   "reverse": false
+  },
+  {
+   "n": 45,
+   "text": "Spend time reflecting on things.",
+   "factor": "V Intellect or Imagination",
+   "ipip_key": "+",
+   "domain": "O",
+   "reverse": false
+  },
+  {
+   "n": 46,
+   "text": "Am quiet around strangers.",
+   "factor": "I Surgency or Extraversion",
+   "ipip_key": "-",
+   "domain": "E",
+   "reverse": true
+  },
+  {
+   "n": 47,
+   "text": "Make people feel at ease.",
+   "factor": "II Agreeableness",
+   "ipip_key": "+",
+   "domain": "A",
+   "reverse": false
+  },
+  {
+   "n": 48,
+   "text": "Am exacting in my work.",
+   "factor": "III Conscientiousness",
+   "ipip_key": "+",
+   "domain": "C",
+   "reverse": false
+  },
+  {
+   "n": 49,
+   "text": "Often feel blue.",
+   "factor": "IV Emotional Stability",
+   "ipip_key": "-",
+   "domain": "N",
+   "reverse": false
+  },
+  {
+   "n": 50,
+   "text": "Am full of ideas.",
+   "factor": "V Intellect or Imagination",
+   "ipip_key": "+",
+   "domain": "O",
+   "reverse": false
+  }
+ ],
+ "norms": {
+  "O": {
+   "mean": 3.91,
+   "sd": 0.61,
+   "n": 7900,
+   "mean_4dp": 3.9053,
+   "sd_4dp": 0.6125,
+   "alpha": 0.79,
+   "source": "Computed in this task from Open-Source Psychometrics Project raw data \"BIG5\" (https://openpsychometrics.org/_rawdata/BIG5.zip; online IPIP 50-item test c. 2012, 19,719 rows; first-person items, scale 1=Disagree, 3=Neutral, 5=Agree). Exclusions: rows with any missing/0 item (1 row), then self-reported age 20-30 inclusive. The codebook recommends no other exclusions. Domain score = mean of 10 items after IPIP keying; N = 6 - Emotional Stability. Sample: all countries."
+  },
+  "C": {
+   "mean": 3.35,
+   "sd": 0.7,
+   "n": 7900,
+   "mean_4dp": 3.3536,
+   "sd_4dp": 0.7036,
+   "alpha": 0.795,
+   "source": "Computed in this task from Open-Source Psychometrics Project raw data \"BIG5\" (https://openpsychometrics.org/_rawdata/BIG5.zip; online IPIP 50-item test c. 2012, 19,719 rows; first-person items, scale 1=Disagree, 3=Neutral, 5=Agree). Exclusions: rows with any missing/0 item (1 row), then self-reported age 20-30 inclusive. The codebook recommends no other exclusions. Domain score = mean of 10 items after IPIP keying; N = 6 - Emotional Stability. Sample: all countries."
+  },
+  "E": {
+   "mean": 3.02,
+   "sd": 0.91,
+   "n": 7900,
+   "mean_4dp": 3.0212,
+   "sd_4dp": 0.9101,
+   "alpha": 0.888,
+   "source": "Computed in this task from Open-Source Psychometrics Project raw data \"BIG5\" (https://openpsychometrics.org/_rawdata/BIG5.zip; online IPIP 50-item test c. 2012, 19,719 rows; first-person items, scale 1=Disagree, 3=Neutral, 5=Agree). Exclusions: rows with any missing/0 item (1 row), then self-reported age 20-30 inclusive. The codebook recommends no other exclusions. Domain score = mean of 10 items after IPIP keying; N = 6 - Emotional Stability. Sample: all countries."
+  },
+  "A": {
+   "mean": 3.85,
+   "sd": 0.68,
+   "n": 7900,
+   "mean_4dp": 3.8493,
+   "sd_4dp": 0.6826,
+   "alpha": 0.812,
+   "source": "Computed in this task from Open-Source Psychometrics Project raw data \"BIG5\" (https://openpsychometrics.org/_rawdata/BIG5.zip; online IPIP 50-item test c. 2012, 19,719 rows; first-person items, scale 1=Disagree, 3=Neutral, 5=Agree). Exclusions: rows with any missing/0 item (1 row), then self-reported age 20-30 inclusive. The codebook recommends no other exclusions. Domain score = mean of 10 items after IPIP keying; N = 6 - Emotional Stability. Sample: all countries."
+  },
+  "N": {
+   "mean": 3.11,
+   "sd": 0.84,
+   "n": 7900,
+   "mean_4dp": 3.1075,
+   "sd_4dp": 0.8427,
+   "alpha": 0.863,
+   "source": "Computed in this task from Open-Source Psychometrics Project raw data \"BIG5\" (https://openpsychometrics.org/_rawdata/BIG5.zip; online IPIP 50-item test c. 2012, 19,719 rows; first-person items, scale 1=Disagree, 3=Neutral, 5=Agree). Exclusions: rows with any missing/0 item (1 row), then self-reported age 20-30 inclusive. The codebook recommends no other exclusions. Domain score = mean of 10 items after IPIP keying; N = 6 - Emotional Stability. Sample: all countries."
+  }
+ },
+ "norms_us": {
+  "O": {
+   "mean": 3.99,
+   "sd": 0.59,
+   "n": 2913,
+   "mean_4dp": 3.9883,
+   "sd_4dp": 0.587,
+   "alpha": 0.796,
+   "source": "Computed in this task from Open-Source Psychometrics Project raw data \"BIG5\" (https://openpsychometrics.org/_rawdata/BIG5.zip; online IPIP 50-item test c. 2012, 19,719 rows; first-person items, scale 1=Disagree, 3=Neutral, 5=Agree). Exclusions: rows with any missing/0 item (1 row), then self-reported age 20-30 inclusive. The codebook recommends no other exclusions. Domain score = mean of 10 items after IPIP keying; N = 6 - Emotional Stability. Sample: country == \"US\" (technical location)."
+  },
+  "C": {
+   "mean": 3.45,
+   "sd": 0.71,
+   "n": 2913,
+   "mean_4dp": 3.4469,
+   "sd_4dp": 0.7107,
+   "alpha": 0.824,
+   "source": "Computed in this task from Open-Source Psychometrics Project raw data \"BIG5\" (https://openpsychometrics.org/_rawdata/BIG5.zip; online IPIP 50-item test c. 2012, 19,719 rows; first-person items, scale 1=Disagree, 3=Neutral, 5=Agree). Exclusions: rows with any missing/0 item (1 row), then self-reported age 20-30 inclusive. The codebook recommends no other exclusions. Domain score = mean of 10 items after IPIP keying; N = 6 - Emotional Stability. Sample: country == \"US\" (technical location)."
+  },
+  "E": {
+   "mean": 3.06,
+   "sd": 0.96,
+   "n": 2913,
+   "mean_4dp": 3.0594,
+   "sd_4dp": 0.9611,
+   "alpha": 0.915,
+   "source": "Computed in this task from Open-Source Psychometrics Project raw data \"BIG5\" (https://openpsychometrics.org/_rawdata/BIG5.zip; online IPIP 50-item test c. 2012, 19,719 rows; first-person items, scale 1=Disagree, 3=Neutral, 5=Agree). Exclusions: rows with any missing/0 item (1 row), then self-reported age 20-30 inclusive. The codebook recommends no other exclusions. Domain score = mean of 10 items after IPIP keying; N = 6 - Emotional Stability. Sample: country == \"US\" (technical location)."
+  },
+  "A": {
+   "mean": 3.95,
+   "sd": 0.69,
+   "n": 2913,
+   "mean_4dp": 3.9527,
+   "sd_4dp": 0.6947,
+   "alpha": 0.844,
+   "source": "Computed in this task from Open-Source Psychometrics Project raw data \"BIG5\" (https://openpsychometrics.org/_rawdata/BIG5.zip; online IPIP 50-item test c. 2012, 19,719 rows; first-person items, scale 1=Disagree, 3=Neutral, 5=Agree). Exclusions: rows with any missing/0 item (1 row), then self-reported age 20-30 inclusive. The codebook recommends no other exclusions. Domain score = mean of 10 items after IPIP keying; N = 6 - Emotional Stability. Sample: country == \"US\" (technical location)."
+  },
+  "N": {
+   "mean": 3.03,
+   "sd": 0.86,
+   "n": 2913,
+   "mean_4dp": 3.0278,
+   "sd_4dp": 0.8621,
+   "alpha": 0.883,
+   "source": "Computed in this task from Open-Source Psychometrics Project raw data \"BIG5\" (https://openpsychometrics.org/_rawdata/BIG5.zip; online IPIP 50-item test c. 2012, 19,719 rows; first-person items, scale 1=Disagree, 3=Neutral, 5=Agree). Exclusions: rows with any missing/0 item (1 row), then self-reported age 20-30 inclusive. The codebook recommends no other exclusions. Domain score = mean of 10 items after IPIP keying; N = 6 - Emotional Stability. Sample: country == \"US\" (technical location)."
+  }
+ },
+ "norms_notes": {
+  "big5_exclusion_steps": [
+   [
+    "raw rows",
+    19719
+   ],
+   [
+    "after dropping rows with any missing/0 item answer",
+    19718
+   ],
+   [
+    "age 20-30 inclusive (all countries)",
+    7900
+   ],
+   [
+    "age 20-30 inclusive, country == US",
+    2913
+   ]
+  ],
+  "big5_zero_variance_rows_in_20_30": 13,
+  "ipip_site_warning_about_BIG5": "IPIP \"Norms and Data Sets\" page: \"there are many problems with this data set, and we recommend avoiding it\" (mainly mislabeled factor names, ambiguous direction of factor IV, and unconventional scoring in the site PDF). Those issues concern labels/scoring, not raw item responses; here every column was mapped by item text and keyed from the IPIP site, and alphas/item-total correlations confirm keying.",
+  "ipip_site_on_norms": "IPIP site: \"No norms are available on the IPIP website\" and it recommends local norms.",
+  "BIG5_codebook_presentation_order": "Codebook states order \"E1, N2, A1, C1, O1, E2......\" (probably a typo); IPIP-FFM codebook states EXT1, AGR1, CSN1, EST1, OPN1, ... (same as the IPIP sample questionnaire).",
+  "supplementary_all_ages_ipip_ffm": {
+   "dataset": "IPIP-FFM-data-8Nov2018.zip (2016-2018, 1,015,341 rows; no age variable, so it cannot give a 20-30 norm)",
+   "exclusion_steps": [
+    [
+     "raw rows",
+     1015341
+    ],
+    [
+     "IPC == 1 (codebook: \"For max cleanliness, only use records where this value is 1\")",
+     696845
+    ],
+    [
+     "after dropping rows with any missing/0 item answer",
+     603322
+    ],
+    [
+     "country == US",
+     300604
+    ]
+   ],
+   "all_countries": {
+    "n": 603322,
+    "O": {
+     "mean": 3.9389,
+     "sd": 0.6183,
+     "alpha": 0.8,
+     "min_corrected_item_total_r": 0.309
+    },
+    "C": {
+     "mean": 3.3426,
+     "sd": 0.7391,
+     "alpha": 0.823,
+     "min_corrected_item_total_r": 0.347
+    },
+    "E": {
+     "mean": 2.9138,
+     "sd": 0.9112,
+     "alpha": 0.898,
+     "min_corrected_item_total_r": 0.55
+    },
+    "A": {
+     "mean": 3.7589,
+     "sd": 0.7363,
+     "alpha": 0.843,
+     "min_corrected_item_total_r": 0.34
+    },
+    "N": {
+     "mean": 3.0813,
+     "sd": 0.8607,
+     "alpha": 0.874,
+     "min_corrected_item_total_r": 0.405
+    },
+    "ES_as_scored_by_IPIP": {
+     "mean": 2.9187,
+     "sd": 0.8607
+    }
+   },
+   "US": {
+    "n": 300604,
+    "O": {
+     "mean": 3.9546,
+     "sd": 0.6152,
+     "alpha": 0.802,
+     "min_corrected_item_total_r": 0.308
+    },
+    "C": {
+     "mean": 3.4062,
+     "sd": 0.752,
+     "alpha": 0.837,
+     "min_corrected_item_total_r": 0.374
+    },
+    "E": {
+     "mean": 2.9354,
+     "sd": 0.9313,
+     "alpha": 0.907,
+     "min_corrected_item_total_r": 0.567
+    },
+    "A": {
+     "mean": 3.8342,
+     "sd": 0.7361,
+     "alpha": 0.854,
+     "min_corrected_item_total_r": 0.363
+    },
+    "N": {
+     "mean": 3.0419,
+     "sd": 0.8724,
+     "alpha": 0.882,
+     "min_corrected_item_total_r": 0.468
+    },
+    "ES_as_scored_by_IPIP": {
+     "mean": 2.9581,
+     "sd": 0.8724
+    }
+   }
+  },
+  "big5_all_ages_all_countries": {
+   "n": 19718,
+   "O": {
+    "mean": 3.9088,
+    "sd": 0.6255,
+    "alpha": 0.794,
+    "min_corrected_item_total_r": 0.274
+   },
+   "C": {
+    "mean": 3.3473,
+    "sd": 0.7306,
+    "alpha": 0.813,
+    "min_corrected_item_total_r": 0.354
+   },
+   "E": {
+    "mean": 3.0113,
+    "sd": 0.9223,
+    "alpha": 0.892,
+    "min_corrected_item_total_r": 0.522
+   },
+   "A": {
+    "mean": 3.8446,
+    "sd": 0.7145,
+    "alpha": 0.832,
+    "min_corrected_item_total_r": 0.346
+   },
+   "N": {
+    "mean": 3.0971,
+    "sd": 0.8617,
+    "alpha": 0.869,
+    "min_corrected_item_total_r": 0.343
+   },
+   "ES_as_scored_by_IPIP": {
+    "mean": 2.9029,
+    "sd": 0.8617
+   }
+  }
+ }
+}

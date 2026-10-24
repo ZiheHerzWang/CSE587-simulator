@@ -1,0 +1,7 @@
+[
+ {"id": "h01", "aim": "O", "source": "held-out", "text": "On a break at work, a coworker tells you about an article they read arguing that every time people recall a memory, they partly rewrite it."},
+ {"id": "h02", "aim": "C", "source": "held-out", "text": "Your employer emails you a long guide to its health insurance plans, and you have to choose one within the next three weeks."},
+ {"id": "h03", "aim": "E", "source": "held-out", "text": "On your way home, your bus is running twenty minutes late, and the person waiting next to you at the stop starts making conversation."},
+ {"id": "h04", "aim": "A", "source": "held-out", "text": "Someone who says they live two floors up knocks on your door. They are locked out, their phone is dead, and they ask to use your phone to call someone who has a spare key."},
+ {"id": "h05", "aim": "N", "source": "held-out", "text": "After work you find a voicemail from your doctor's office asking you to call back about your recent blood test. It does not say why, and the office is closed until morning."}
+]

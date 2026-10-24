@@ -1,0 +1,34 @@
+{
+ "high": {
+  "A": [
+   "You go looking for people, do the talking and leading, and keep everything at full speed.",
+   "Stuck in a slow line or a waiting room, you strike up a conversation with the person next to you, keep it going with stories and questions, and often walk away knowing their name and half their week.",
+   "When a group at work goes silent over a decision, you are the first to say what you think, and soon you are running the discussion. You walk fast and talk fast, and when good news comes in you are out of your chair, loud about it, and telling the next person you see.",
+   "In an all-day training at work, where the back row would be easier, you take a seat up front, crack the first joke, and by lunch have met everyone there. People who know you say a room gets louder the minute you arrive."
+  ],
+  "B": [
+   "Company fires you up, and in any group you mostly do the talking and the leading.",
+   "On a lunch break, you carry your food to wherever coworkers are sitting, pull up a chair, and get the table talking, and you are usually still mid-story when it is time to head back.",
+   "When a group photo needs taking, you round everyone up and tell them where to stand, and when someone has to make a toast, you are already on your feet. On a day off you are out the door early, going from one thing to the next, telling stories with big gestures and a laugh that carries.",
+   "When there is something to celebrate and a small dinner would be easier, you throw a party, invite everyone from work and every friend in town, and keep it going past midnight. People who know you say most nights out start with you."
+  ]
+ },
+ "low": {
+  "A": [
+   "You rarely seek company, leave the talking and leading to others, and keep an easy pace.",
+   "Stuck in a slow line or a waiting room, you put in earbuds or read on your phone, give the person next to you no more than a nod, and are glad for the few minutes to yourself.",
+   "When a group at work goes silent over a decision, you wait for someone else to speak first, and you let them run the discussion. You walk and talk at an unhurried pace, and when good news comes in you stay in your chair, smile, and mention it to someone a day or two later.",
+   "In an all-day training at work, where joining in is expected, you take a seat near the back, speak only when called on, and spend the breaks on your own. People who know you say a whole evening can pass without you saying much."
+  ],
+  "B": [
+   "Time alone restores you, and in any group you mostly listen and let others lead.",
+   "On a lunch break, you take your food to a spot away from the crowd, eat while scrolling on your phone, and head back having spoken to almost no one, which suits you just fine.",
+   "When a group photo needs taking, you let someone else round everyone up and stand where they tell you, and when someone has to make a toast, you stay in your seat. On a day off you stay close to home, spend a slow afternoon on one or two things, and tell stories in a few plain sentences.",
+   "When there is something to celebrate and friends expect a big party, you mark it with a small dinner for two or three people and turn down every offer to make it bigger. People who know you say most nights out start with someone else."
+  ]
+ },
+ "mid": {
+  "A": "Some weeks you chat with the person next to you in a slow line, and other weeks you put in earbuds and read. In a group at work, you speak up first when you feel strongly about a decision and let others run the discussion when you don't. Some days you walk fast and share good news right away; on others you move slowly and mention it later.",
+  "B": "Some weeks you carry your lunch to a table of coworkers and get them talking; other weeks you eat alone with your phone. When a group photo needs taking, you round everyone up if nobody else does and otherwise stand where you are told. Some days off you are out the door early and busy all day; on others you stay home and take it slow."
+ }
+}

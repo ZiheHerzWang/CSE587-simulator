@@ -1,0 +1,34 @@
+{
+ "high": {
+  "A": [
+   "You want to know why things work the way they do, and to try doing them differently.",
+   "When a small question catches you, like why the moon looks bigger near the horizon, you look it up, and an hour later you are reading about how the eye and brain judge distance.",
+   "A song on the radio can stop you halfway through the dishes, and later you track it down to hear the part that gave you chills again. When you cook, you rarely make the same thing twice; you try a mix of flavors you have never tasted, just to see what it turns into.",
+   "Even on a worn-out evening, when the usual way home would take no thought, you turn down a street you have never walked, just to see what is there. People who know you say there is always some new question on your mind."
+  ],
+  "B": [
+   "Your thoughts wander off to new ideas, and how things look or sound often makes you stop.",
+   "When snow starts to fall or a storm rolls in, you stop at the window to watch for a long while, and the color of the sky afterward stays with you the rest of the evening.",
+   "On a long ride or walk, your mind drifts into made-up stories about the people you pass and odd what-ifs, and you arrive barely remembering the trip. When a documentary raises a big question it does not answer, you pause it to look things up, and you are still turning it over the next day.",
+   "Even on a tired night, when a rerun would be easiest, you put on something you know nothing about, a show in another language or songs you have never heard. People who know you say you are always onto something new."
+  ]
+ },
+ "low": {
+  "A": [
+   "You care that things work, not why, and you keep doing them the way you already know.",
+   "When a small question comes up, like why the moon looks bigger near the horizon, you let it pass; the answer would not change anything you do, so you go back to your evening.",
+   "A song on the radio is just background noise while you do the dishes, and once it ends, none of it stays with you. When you cook, you make the same few meals you know by heart; you stick with flavors you already like, and you enjoy knowing how dinner will taste before you start.",
+   "Even when a friend says a street you have never walked is worth a look, you take your usual way home and like it that way. People who know you say you know what you like and see no reason to change it."
+  ],
+  "B": [
+   "Your thoughts stay on what is useful, and how things look or sound rarely makes you stop.",
+   "When snow starts to fall or a storm rolls in, you glance out the window, see nothing worth watching, and go back to what you were doing; the color of the sky afterward never crosses your mind.",
+   "On a long ride or walk, your mind stays on the traffic and the street ahead, and the people you pass are just people heading somewhere. When a documentary raises a big question it does not answer, you put on something else; a question you cannot do anything with does not hold you long.",
+   "Even on a free night, when friends keep recommending something new, you put on a show you have already seen a few times and enjoy knowing exactly what comes next. People who know you say they always know what you will pick."
+  ]
+ },
+ "mid": {
+  "A": "Some weeks you chase a small question, like why the moon looks bigger near the horizon, until you understand it; other weeks you let questions like that pass. One evening a song on the radio stops you halfway through the dishes, and the next it is just background. Some nights you cook a meal you know by heart, and other nights you try something you have never made.",
+  "B": "Some nights when a storm rolls in, you stand at the window watching it; other nights you glance out and go back to what you were doing. On some long rides your mind drifts into what-ifs, and on others it stays on the traffic. Some weekends you pause a documentary to look things up; other weekends you put on a show you have already seen."
+ }
+}
