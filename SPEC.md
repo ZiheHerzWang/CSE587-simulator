@@ -854,6 +854,7 @@ apptainer exec --nv -B /scratch/bbmr/zwang60 /scratch/bbmr/zwang60/containers/vl
 ### B. Personality and persona text
 
 **D7 · Personality framework** — *needed now (it shapes M2 and the hypotheses)*
+- **Decided 2026-10-22 (team): (a) Big Five.** Persona calibration pilot: `bigfive_pilot/DESIGN.md`.
 - Options:
   - (a) Big Five as written (section 6);
   - (b) MBTI as piloted: four continuous leans and a type distance, with OEJTS as the instrument;

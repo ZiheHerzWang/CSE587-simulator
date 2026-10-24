@@ -1,5 +1,45 @@
 # Decisions
 
+## Big Five (bigfive_pilot/, 2026-10-22; team decision)
+
+- D7 decided: Big Five (SPEC D7 (a)). The MBTI pilot stays as the methods pilot; its harness is reused.
+- Persona calibration targets human-norm percentiles, not the scale midpoint (people also rate themselves above the midpoint on A and C), and is done on the input text and shared preamble, never by rescaling measured scores.
+- Every domain always gets text in deployment, including a middle paragraph; an omitted domain shows the model's default (MBTI pilot: J 0.70, T 0.67 with no persona), not the human median.
+- The mapping from target percentile to text step is chosen on the scene judge (behavior), with BFI-2 as the second check, because the simulation runs on behavior.
+- Instruments (bigfive_pilot/data/, sources in SOURCES.md): BFI-2 items and key from the official Colby form, cross-checked against the item list, the SPSS syntax and the paper's appendix. They are copyright John & Soto (personal and research use; public posting not stated), so bfi2.json is gitignored. IPIP-50 Big-Five Factor Markers are public domain.
+- Norms: BFI-2 from Soto (2019) Suppl. Table S2, US ages 18-25, n = 3,055 (no published norms for exactly 20-30). IPIP-50 computed from the Open-Source Psychometrics BIG5 data, ages 20-30, n = 7,900, the only IPIP-50 set with age.
+- Paragraphs: one Claude (Opus 5.5) writer and one adversarial checker per domain (writing_brief.md, checker_brief.md).
+  - Writers never saw the items.
+  - Each checker first rated its 18 texts blind on all five domains. The ladder rose step by step in both versions of every domain; M was 50-55 except C (42-45, tilted low on purpose by its writer, then made neutral). No off-domain rating moved more than 15 points from 50.
+  - The blind check is weak, because the nested parts make the length give away the step and checker and writer are the same family. The scene judge is the real test.
+  - paragraphs_v1 = checker revisions plus three item-echo fixes (paragraphs_v1/LINT.md); drafts are kept unchanged.
+- Scene s10 reworded: the original ("the weekend's dishes are still in the sink") presupposed low C and contradicted high-C text.
+- Smoke test (job 23113501, 2 profiles, 4 x A40):
+  - All questionnaire, scene and Qwen-judge replies parsed, and behavior followed the persona.
+  - Too slow: 48 character calls took about 20 minutes and 6 judge calls about 16 minutes, because transformers fell back to the reference Gated DeltaNet kernels. flash-linear-attention 0.6.0 (with fla-core, einops; torch and transformers unchanged) was installed into envs/qwen36.
+  - Gemma was still loading at the time limit.
+- Smoke test 2 (job 23146261, 1 profile):
+  - flash-linear-attention was active (its fallback warnings gone), but the run was no faster: 24 calls took about 30 minutes, about 3.6 s per decode step against about 0.2 s in mbti_pilot on the same A40 partition.
+  - sacct shows our processes nearly idle on CPU (3.5-5.5 min of CPU in 55 min, against 51 in mbti_pilot's job), so the job waits on something rather than computing.
+  - calib.py now prints per-batch timings, dumps Python stacks every 5 minutes, and stops after 3 batches below 10 generated tokens/s, so a slow full run does not spend its 16 hours.
+  - Triton, inductor and torch caches are moved off the home NFS, as mbti_pilot's job set them.
+  - Diagnostic smoke tests run on A40 and A100 interactive.
+- Likely cause: our Python env sits on Lustre (/scratch), while mbti_pilot's torch came from the home NFS. With CUDA's lazy module loading, each new kernel shape pages code in from the multi-GB CUDA libraries there; mbti_pilot's own GPU diagnostic once caught python in cl_sync_io_wait with the GPUs at 0%. The transformers path now sets CUDA_MODULE_LOADING=EAGER.
+- vLLM (SPEC D5 (c)) is the default engine from now on:
+  - Env: vLLM 0.32.0 (torch 2.13.0 cu13, transformers 5.19.0), installed with uv at /work/nvme/bbmr/kseo1/envs/vllm. The GPU nodes' driver (595.71) supports CUDA 13.
+  - Settings: tensor parallel over the job's GPUs, generation_config="vllm" so the checkpoint's sampling defaults never fill unset fields, language_model_only.
+  - Prompts are rendered with the same chat-template call as the transformers path.
+  - calib.py re-executes itself with the env matching --engine, so job scripts queued earlier with the transformers env still work.
+- A40 diagnostic (job 23159628):
+  - Loading Qwen from the HDD tier took 1,941 s (4-6 min on other days).
+  - The first batch ran at 1.95 s/step and the second at 0.14 s/step, mbti_pilot's speed. Compute is fine; Lustre I/O stalls loading and first-use kernels.
+  - Qwen was copied to /work/nvme/bbmr/kseo1/models/qwen36-35b-a3b; all 40 file sizes match mbti_pilot's installation.json.
+- The first vLLM env was built on the system miniforge Python 3.12. Its sqlite3 needs a newer libstdc++ than the GPU nodes have, so it failed on import. It was rebuilt on a uv-managed standalone CPython 3.12.15 (/work/nvme/bbmr/kseo1/uv-python).
+- First vLLM run (job 23159629, A100):
+  - Weights loaded in 346 s from the flash tier and torch.compile took 40 s; its cache is kept under /work/nvme/bbmr/kseo1/cache/vllm.
+  - CUDA graph capture then failed in vLLM's custom all-reduce ("custom_all_reduce.cuh:164 invalid argument", a CUDA IPC failure), so disable_custom_all_reduce=True falls back to NCCL.
+- Scene prompt: added "Describe only what you do and say, as it happens; do not explain your reasons or describe what kind of person you are". In the smoke test, replies restated or explained the persona; the verbatim 4-gram copy rate was 4.8%, and the paraphrased self-description was the larger part. The first smoke results are kept in results/smoke.jsonl and are not mixed with later runs.
+
 ## MBTI persona pilot (mbti_pilot/, 2026-10-09)
 
 - Run before M1 at the team's request; kept in `mbti_pilot/`, outside the M1 layout, because it tests MBTI, not the Big Five design.
