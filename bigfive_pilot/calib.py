@@ -7,6 +7,7 @@ held-out scene replies only, and from the persona's trait text itself (greedy). 
 wording from all scene replies, with X for items the replies give no evidence on. The Gemma judge is a different family
 (SPEC D4).
 --limit N keeps the first N profiles (smoke test); --profiles picks the profile file (profiles_s3.json for stage 3).
+--seed sets the sampling seed (default 0); a retest of the same profiles uses another seed and another --out.
 --engine vllm|hf: vLLM (default; re-executes this script with the vLLM env's Python) or transformers generate.
 """
 import argparse
@@ -135,7 +136,7 @@ def chats(tok, part):
                                     add_generation_prompt=True, enable_thinking=False) for j in part]
 
 
-def load_vllm(path):
+def load_vllm(path, seed):
     """generate(part, sampling) -> (texts, generated tokens, note) with vLLM, tensor-parallel over all GPUs. The
     prompts are rendered with the same chat template call as the transformers path."""
     t0 = time.time()
@@ -145,7 +146,7 @@ def load_vllm(path):
     os.environ.setdefault("VLLM_USE_FLASHINFER_SAMPLER", "0")
     from vllm import LLM, SamplingParams
     llm = LLM(model=str(path), tensor_parallel_size=torch.cuda.device_count(), dtype="bfloat16", max_model_len=8192,
-              gpu_memory_utilization=0.90, seed=0, language_model_only=True, enable_prefix_caching=True,
+              gpu_memory_utilization=0.90, seed=seed, language_model_only=True, enable_prefix_caching=True,
               generation_config="vllm",  # the checkpoint's own sampling defaults must not fill unset fields (SPEC D5)
               disable_custom_all_reduce=True)  # its CUDA IPC failed in graph capture on Delta (job 23159629); NCCL works
     tok = llm.get_tokenizer()
@@ -160,7 +161,7 @@ def load_vllm(path):
     return generate
 
 
-def load_hf(path):
+def load_hf(path, seed):
     # Our env lives on Lustre (mbti_pilot's torch came from the home NFS). With lazy module loading every new kernel
     # shape pages its code in from the multi-GB CUDA libraries there, which matches the stalls seen (process idle on
     # CPU, GPUs underused; mbti_pilot's own diagnostic caught python in cl_sync_io_wait). Load them all once at start.
@@ -168,7 +169,7 @@ def load_hf(path):
     t0 = time.time()
     import torch
     from transformers import AutoModelForImageTextToText, AutoTokenizer
-    torch.manual_seed(0)
+    torch.manual_seed(seed)
     tok = AutoTokenizer.from_pretrained(path)
     tok.padding_side = "left"
     max_memory = {i: int(torch.cuda.mem_get_info(i)[0] * 0.92) for i in range(torch.cuda.device_count())}
@@ -210,6 +211,8 @@ def main():
     ap.add_argument("--batch", type=int, help="calls per batch (default: 16 for hf, 512 for vllm)")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--profiles", default="profiles.json")
+    # A test-retest run replays the same prompts; with the same seed and batches the samples would repeat.
+    ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="results/calib.jsonl")
     args = ap.parse_args()
     if Path(sys.prefix) != ENVS[args.engine]:
@@ -235,7 +238,7 @@ def main():
     tries = Counter(r["id"] for r in records)
     done = {r["id"] for r in records if r["valid"]}
     if any(j["id"] not in done and tries[j["id"]] < MAX_ATTEMPTS for j in jobs):  # a resubmitted job skips loading
-        generate = (load_vllm if args.engine == "vllm" else load_hf)(MODELS[name])
+        generate = (load_vllm if args.engine == "vllm" else load_hf)(MODELS[name], args.seed)
         run(jobs, records, generate, batch, sampling, out, insts, f"{name}/{args.engine}")
     print("[done]", args.phase, name, Counter((r["kind"], r["valid"]) for r in records), flush=True)
 

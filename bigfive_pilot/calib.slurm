@@ -25,6 +25,7 @@ export PYTORCH_ALLOC_CONF=expandable_segments:True  # torch 2.9 name
 COMMON=()
 [ -n "${BATCH:-}" ] && COMMON+=(--batch "$BATCH")  # unset: calib.py picks the engine's default (vLLM 512)
 [ -n "${LIMIT:-}" ] && COMMON+=(--limit "$LIMIT")
+[ -n "${SEED:-}" ] && COMMON+=(--seed "$SEED")  # test-retest: SEED=1 OUT=results/gate_retest.jsonl
 # One output file (OUT, PROFILES; stage 3: PROFILES=profiles_s3.json OUT=results/calib_s3.jsonl), or several in one
 # job, since an interactive partition takes one queued job per user: RUNS="out:profiles out:profiles ...".
 RUNS=${RUNS:-"${OUT:-results/calib.jsonl}:${PROFILES:-profiles.json}"}

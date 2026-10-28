@@ -191,6 +191,16 @@ Job 23293136 (A40 interactive, 22 min). The report is in results/gate_report.txt
 - Gate (40 profiles, both judges pooled): r with the target is 0.70-0.84, against 0.70-0.85 for the percentile scene judge, so the rank-order result does not depend on the scoring method.
 - Absolute levels spread further: biases of −21 / +19 for A and −19 / +4 for C. So "calibrated" is relative to the scene-judge scale, and the bias size depends on the instrument while the ranking does not. Results are in results/gate_report.txt.
 
+**Test-retest of the gate** (2026-10-28; job 23297341, the same 40 profiles and text with sampling seed 1; retest.py, results/retest_report.txt):
+- No scene reply repeated, so the seed changed every sample. Measurement is reliable: retest r is 0.90-0.98 for the scene judge, 0.89-0.98 for the observer form and 0.95-1.00 for the BFI-2.
+- The person-level error (measured − target, SD 16-20 for the scene judge) is **77-93% stable across runs**. Run-to-run noise is only 4-8 points SD, so averaging runs or observing longer will not remove it. The persona's own text combination produces it.
+- **Shell** explains little of it. On stages 2 and 3 the shell offsets are within ±3 except O: Claire +7, Ethan −5.
+- **The additive leakage model** predicts the error at only r 0.27-0.54, so most of it comes from combinations the additive model does not capture.
+- **Joint five-domain mapping** from that model is therefore not pursued.
+- Because a persona's behavior is this repeatable, a study persona can be measured before it is used. The options:
+  - choose among a few candidate text combinations by measured behavior, then evaluate on other scenes or another seed so the selection does not fit the judge;
+  - use the measured profile as the personality variable in the analysis.
+
 **No human coding** (team decision, 2026-10-28). Validity rests on the two judge families, the held-out scenes and a judge-filled observer-report questionnaire, which is planned.
 
 **Status:** the behavior mapping is accepted for the simulation, with O's low end flagged. Options for O:
