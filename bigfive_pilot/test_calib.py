@@ -31,6 +31,31 @@ def test_steps_compose_nested_parts_and_mid():
     assert P.trait_text("E", ["M", "A"], PARAGRAPHS) == doc["mid"]["A"]
 
 
+def test_stage3_text_adds_lean_steps_and_versions_without_replacing_frozen_text():
+    import json
+    import tempfile
+    from pathlib import Path
+
+    import make_profiles_s3
+    add = {"lean": {"low": {"A": "lo A", "B": "lo B"}, "high": {"A": "hi A", "B": "hi B"}},
+           "high": {"C": ["c1", "c2", "c3", "c4"], "D": ["d1", "d2", "d3", "d4"]}}
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / "E.json").write_text(json.dumps(add))
+        docs = P.load_paragraphs(extra=Path(tmp))
+        (Path(tmp) / "E.json").write_text(json.dumps({"high": {"A": ["x"] * 4}}))
+        try:
+            P.load_paragraphs(extra=Path(tmp))
+            raise AssertionError("replaced frozen text")
+        except AssertionError as e:
+            assert "frozen" in str(e)
+    assert P.trait_text("E", ["M-", "A"], docs) == "lo A" and P.trait_text("E", ["M+", "B"], docs) == "hi B"
+    assert P.trait_text("E", ["H2", "D"], docs) == "d1 d2"
+    v1 = P.load_paragraphs(extra=None)
+    assert docs["E"]["high"]["A"] == v1["E"]["high"]["A"] and docs["O"] == v1["O"]
+    assert make_profiles_s3.new_cells(add) == [("M-", ("A", "B")), ("M+", ("A", "B"))] + [
+        (f"H{k}", ("C", "D")) for k in range(1, 5)]
+
+
 def test_persona_follows_order_omits_unwritten_and_adds_preamble_only_when_set():
     p = next(p for p in PROFILES if not p["preamble"] and sum(c is None for c in p["cells"].values()) == 1)
     text = P.persona(p, PARAGRAPHS)

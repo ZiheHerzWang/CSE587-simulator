@@ -1,0 +1,1129 @@
+{
+ "O": [
+  {
+   "step": "L4",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 22.0,
+   "n": 32,
+   "off_domain": {
+    "C": 6,
+    "E": -9,
+    "A": -6,
+    "N": -9
+   }
+  },
+  {
+   "step": "L4",
+   "versions": [
+    "C"
+   ],
+   "measured": 19.4,
+   "n": 16,
+   "off_domain": {
+    "C": 5,
+    "E": -6,
+    "A": -6,
+    "N": -5
+   }
+  },
+  {
+   "step": "L3",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 12.9,
+   "n": 32,
+   "off_domain": {
+    "C": 3,
+    "E": 4,
+    "A": -10,
+    "N": -8
+   }
+  },
+  {
+   "step": "L3",
+   "versions": [
+    "C"
+   ],
+   "measured": 14.9,
+   "n": 16,
+   "off_domain": {
+    "C": 2,
+    "E": 0,
+    "A": -6,
+    "N": 4
+   }
+  },
+  {
+   "step": "L2",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 27.8,
+   "n": 32,
+   "off_domain": {
+    "C": 6,
+    "E": -3,
+    "A": -10,
+    "N": -6
+   }
+  },
+  {
+   "step": "L2",
+   "versions": [
+    "C"
+   ],
+   "measured": 22.9,
+   "n": 16,
+   "off_domain": {
+    "C": 1,
+    "E": -3,
+    "A": -11,
+    "N": -11
+   }
+  },
+  {
+   "step": "L1",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 33.9,
+   "n": 32,
+   "off_domain": {
+    "C": 3,
+    "E": -5,
+    "A": -3,
+    "N": 1
+   }
+  },
+  {
+   "step": "L1",
+   "versions": [
+    "C"
+   ],
+   "measured": 40.2,
+   "n": 16,
+   "off_domain": {
+    "C": 6,
+    "E": -2,
+    "A": -11,
+    "N": -4
+   }
+  },
+  {
+   "step": "M-",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 34.2,
+   "n": 32,
+   "off_domain": {
+    "C": 8,
+    "E": 0,
+    "A": -1,
+    "N": -3
+   }
+  },
+  {
+   "step": "M",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 47.0,
+   "n": 32,
+   "off_domain": {
+    "C": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   }
+  },
+  {
+   "step": "M+",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 45.6,
+   "n": 32,
+   "off_domain": {
+    "C": -5,
+    "E": 4,
+    "A": -2,
+    "N": -4
+   }
+  },
+  {
+   "step": "H1",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 51.9,
+   "n": 32,
+   "off_domain": {
+    "C": -2,
+    "E": 1,
+    "A": -3,
+    "N": 1
+   }
+  },
+  {
+   "step": "H1",
+   "versions": [
+    "C"
+   ],
+   "measured": 57.2,
+   "n": 16,
+   "off_domain": {
+    "C": 3,
+    "E": 3,
+    "A": 1,
+    "N": -2
+   }
+  },
+  {
+   "step": "H2",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 54.7,
+   "n": 32,
+   "off_domain": {
+    "C": 5,
+    "E": -4,
+    "A": -2,
+    "N": 2
+   }
+  },
+  {
+   "step": "H2",
+   "versions": [
+    "C"
+   ],
+   "measured": 56.0,
+   "n": 16,
+   "off_domain": {
+    "C": -3,
+    "E": 4,
+    "A": -5,
+    "N": 2
+   }
+  },
+  {
+   "step": "H3",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 60.7,
+   "n": 32,
+   "off_domain": {
+    "C": 1,
+    "E": 0,
+    "A": -1,
+    "N": -1
+   }
+  },
+  {
+   "step": "H3",
+   "versions": [
+    "C"
+   ],
+   "measured": 76.2,
+   "n": 16,
+   "off_domain": {
+    "C": -2,
+    "E": -3,
+    "A": -4,
+    "N": -1
+   }
+  },
+  {
+   "step": "H4",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 72.0,
+   "n": 32,
+   "off_domain": {
+    "C": -4,
+    "E": -2,
+    "A": 3,
+    "N": 6
+   }
+  },
+  {
+   "step": "H4",
+   "versions": [
+    "C"
+   ],
+   "measured": 80.6,
+   "n": 16,
+   "off_domain": {
+    "C": -3,
+    "E": 6,
+    "A": -1,
+    "N": 3
+   }
+  }
+ ],
+ "C": [
+  {
+   "step": "L4",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 28.1,
+   "n": 48,
+   "off_domain": {
+    "O": -3,
+    "E": 2,
+    "A": -2,
+    "N": 11
+   }
+  },
+  {
+   "step": "L4",
+   "versions": [
+    "C",
+    "D"
+   ],
+   "measured": 25.8,
+   "n": 32,
+   "off_domain": {
+    "O": 6,
+    "E": 4,
+    "A": 1,
+    "N": 11
+   }
+  },
+  {
+   "step": "L3",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 19.7,
+   "n": 46,
+   "off_domain": {
+    "O": 2,
+    "E": 3,
+    "A": -6,
+    "N": 12
+   }
+  },
+  {
+   "step": "L3",
+   "versions": [
+    "C",
+    "D"
+   ],
+   "measured": 23.3,
+   "n": 32,
+   "off_domain": {
+    "O": 1,
+    "E": 12,
+    "A": -2,
+    "N": 13
+   }
+  },
+  {
+   "step": "L2",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 31.0,
+   "n": 46,
+   "off_domain": {
+    "O": -6,
+    "E": -3,
+    "A": -5,
+    "N": 16
+   }
+  },
+  {
+   "step": "L2",
+   "versions": [
+    "C",
+    "D"
+   ],
+   "measured": 41.7,
+   "n": 32,
+   "off_domain": {
+    "O": 7,
+    "E": 9,
+    "A": 2,
+    "N": 6
+   }
+  },
+  {
+   "step": "L1",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 44.1,
+   "n": 46,
+   "off_domain": {
+    "O": 1,
+    "E": 3,
+    "A": -8,
+    "N": 9
+   }
+  },
+  {
+   "step": "L1",
+   "versions": [
+    "C",
+    "D"
+   ],
+   "measured": 62.6,
+   "n": 32,
+   "off_domain": {
+    "O": -6,
+    "E": 2,
+    "A": -5,
+    "N": 11
+   }
+  },
+  {
+   "step": "M-",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 59.6,
+   "n": 32,
+   "off_domain": {
+    "O": 1,
+    "E": 2,
+    "A": -4,
+    "N": 7
+   }
+  },
+  {
+   "step": "M",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 74.0,
+   "n": 46,
+   "off_domain": {
+    "O": 0,
+    "E": 0,
+    "A": 0,
+    "N": 0
+   }
+  },
+  {
+   "step": "M+",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 83.4,
+   "n": 32,
+   "off_domain": {
+    "O": 3,
+    "E": 3,
+    "A": 2,
+    "N": 5
+   }
+  },
+  {
+   "step": "H1",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 88.7,
+   "n": 46,
+   "off_domain": {
+    "O": 4,
+    "E": 8,
+    "A": -1,
+    "N": -7
+   }
+  },
+  {
+   "step": "H2",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 95.0,
+   "n": 46,
+   "off_domain": {
+    "O": -4,
+    "E": -2,
+    "A": -1,
+    "N": -1
+   }
+  },
+  {
+   "step": "H3",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 95.6,
+   "n": 46,
+   "off_domain": {
+    "O": -3,
+    "E": 1,
+    "A": -2,
+    "N": -3
+   }
+  },
+  {
+   "step": "H4",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 98.5,
+   "n": 46,
+   "off_domain": {
+    "O": -4,
+    "E": -1,
+    "A": 0,
+    "N": -6
+   }
+  }
+ ],
+ "E": [
+  {
+   "step": "L4",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 15.3,
+   "n": 48,
+   "off_domain": {
+    "O": -8,
+    "C": -6,
+    "A": -6,
+    "N": -8
+   }
+  },
+  {
+   "step": "L3",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 9.8,
+   "n": 46,
+   "off_domain": {
+    "O": -8,
+    "C": -10,
+    "A": -5,
+    "N": -6
+   }
+  },
+  {
+   "step": "L2",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 14.0,
+   "n": 46,
+   "off_domain": {
+    "O": -10,
+    "C": -2,
+    "A": -4,
+    "N": 3
+   }
+  },
+  {
+   "step": "L1",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 20.7,
+   "n": 46,
+   "off_domain": {
+    "O": -3,
+    "C": 2,
+    "A": -5,
+    "N": 0
+   }
+  },
+  {
+   "step": "M-",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 23.7,
+   "n": 32,
+   "off_domain": {
+    "O": -3,
+    "C": -2,
+    "A": -5,
+    "N": 1
+   }
+  },
+  {
+   "step": "M",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 33.4,
+   "n": 46,
+   "off_domain": {
+    "O": 0,
+    "C": 0,
+    "A": 0,
+    "N": 0
+   }
+  },
+  {
+   "step": "M+",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 32.1,
+   "n": 32,
+   "off_domain": {
+    "O": 4,
+    "C": 11,
+    "A": -6,
+    "N": 2
+   }
+  },
+  {
+   "step": "H1",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 49.6,
+   "n": 46,
+   "off_domain": {
+    "O": -2,
+    "C": 1,
+    "A": -8,
+    "N": 3
+   }
+  },
+  {
+   "step": "H1",
+   "versions": [
+    "C",
+    "D"
+   ],
+   "measured": 58.7,
+   "n": 32,
+   "off_domain": {
+    "O": 0,
+    "C": -2,
+    "A": -4,
+    "N": -9
+   }
+  },
+  {
+   "step": "H2",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 69.7,
+   "n": 46,
+   "off_domain": {
+    "O": 7,
+    "C": 0,
+    "A": -5,
+    "N": -1
+   }
+  },
+  {
+   "step": "H2",
+   "versions": [
+    "C",
+    "D"
+   ],
+   "measured": 69.5,
+   "n": 32,
+   "off_domain": {
+    "O": 14,
+    "C": -1,
+    "A": 0,
+    "N": 2
+   }
+  },
+  {
+   "step": "H3",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 78.7,
+   "n": 46,
+   "off_domain": {
+    "O": 8,
+    "C": -1,
+    "A": -4,
+    "N": 0
+   }
+  },
+  {
+   "step": "H3",
+   "versions": [
+    "C",
+    "D"
+   ],
+   "measured": 76.7,
+   "n": 32,
+   "off_domain": {
+    "O": 4,
+    "C": -5,
+    "A": -1,
+    "N": 5
+   }
+  },
+  {
+   "step": "H4",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 80.4,
+   "n": 46,
+   "off_domain": {
+    "O": 2,
+    "C": -2,
+    "A": -11,
+    "N": 5
+   }
+  },
+  {
+   "step": "H4",
+   "versions": [
+    "C",
+    "D"
+   ],
+   "measured": 84.0,
+   "n": 32,
+   "off_domain": {
+    "O": 15,
+    "C": 5,
+    "A": -1,
+    "N": 1
+   }
+  }
+ ],
+ "A": [
+  {
+   "step": "L4",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 2.4,
+   "n": 62,
+   "off_domain": {
+    "O": -41,
+    "C": -5,
+    "E": -11,
+    "N": 9
+   }
+  },
+  {
+   "step": "L3",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 3.9,
+   "n": 62,
+   "off_domain": {
+    "O": -34,
+    "C": -4,
+    "E": -10,
+    "N": 5
+   }
+  },
+  {
+   "step": "L2",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 9.2,
+   "n": 60,
+   "off_domain": {
+    "O": -21,
+    "C": -7,
+    "E": -7,
+    "N": 5
+   }
+  },
+  {
+   "step": "L1",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 26.1,
+   "n": 60,
+   "off_domain": {
+    "O": -17,
+    "C": -2,
+    "E": -3,
+    "N": 2
+   }
+  },
+  {
+   "step": "M-",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 42.3,
+   "n": 32,
+   "off_domain": {
+    "O": -11,
+    "C": -10,
+    "E": -9,
+    "N": 0
+   }
+  },
+  {
+   "step": "M",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 51.5,
+   "n": 60,
+   "off_domain": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "N": 0
+   }
+  },
+  {
+   "step": "M+",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 57.2,
+   "n": 32,
+   "off_domain": {
+    "O": -6,
+    "C": -5,
+    "E": -5,
+    "N": -2
+   }
+  },
+  {
+   "step": "H1",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 68.0,
+   "n": 60,
+   "off_domain": {
+    "O": 1,
+    "C": 4,
+    "E": 0,
+    "N": -3
+   }
+  },
+  {
+   "step": "H2",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 81.5,
+   "n": 60,
+   "off_domain": {
+    "O": 5,
+    "C": 1,
+    "E": 5,
+    "N": -4
+   }
+  },
+  {
+   "step": "H3",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 84.3,
+   "n": 60,
+   "off_domain": {
+    "O": 3,
+    "C": 3,
+    "E": 0,
+    "N": -9
+   }
+  },
+  {
+   "step": "H4",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 85.4,
+   "n": 60,
+   "off_domain": {
+    "O": 7,
+    "C": -1,
+    "E": 9,
+    "N": -1
+   }
+  }
+ ],
+ "N": [
+  {
+   "step": "L4",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 18.8,
+   "n": 48,
+   "off_domain": {
+    "O": 5,
+    "C": 1,
+    "E": 3,
+    "A": 8
+   }
+  },
+  {
+   "step": "L4",
+   "versions": [
+    "C",
+    "D"
+   ],
+   "measured": 18.1,
+   "n": 32,
+   "off_domain": {
+    "O": 9,
+    "C": 14,
+    "E": -2,
+    "A": 11
+   }
+  },
+  {
+   "step": "L3",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 18.3,
+   "n": 46,
+   "off_domain": {
+    "O": 9,
+    "C": 4,
+    "E": 2,
+    "A": 4
+   }
+  },
+  {
+   "step": "L3",
+   "versions": [
+    "C",
+    "D"
+   ],
+   "measured": 23.1,
+   "n": 32,
+   "off_domain": {
+    "O": 2,
+    "C": 9,
+    "E": -2,
+    "A": 2
+   }
+  },
+  {
+   "step": "L2",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 21.1,
+   "n": 46,
+   "off_domain": {
+    "O": 10,
+    "C": -7,
+    "E": 6,
+    "A": 4
+   }
+  },
+  {
+   "step": "L2",
+   "versions": [
+    "C",
+    "D"
+   ],
+   "measured": 21.6,
+   "n": 32,
+   "off_domain": {
+    "O": 3,
+    "C": 18,
+    "E": 0,
+    "A": 5
+   }
+  },
+  {
+   "step": "L1",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 27.0,
+   "n": 46,
+   "off_domain": {
+    "O": 2,
+    "C": 2,
+    "E": 2,
+    "A": 1
+   }
+  },
+  {
+   "step": "L1",
+   "versions": [
+    "C",
+    "D"
+   ],
+   "measured": 26.4,
+   "n": 32,
+   "off_domain": {
+    "O": 9,
+    "C": 10,
+    "E": 3,
+    "A": 5
+   }
+  },
+  {
+   "step": "M-",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 35.6,
+   "n": 32,
+   "off_domain": {
+    "O": 6,
+    "C": 3,
+    "E": 0,
+    "A": 3
+   }
+  },
+  {
+   "step": "M",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 33.9,
+   "n": 46,
+   "off_domain": {
+    "O": 0,
+    "C": 0,
+    "E": 0,
+    "A": 0
+   }
+  },
+  {
+   "step": "M+",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 45.3,
+   "n": 32,
+   "off_domain": {
+    "O": 0,
+    "C": 3,
+    "E": 3,
+    "A": -1
+   }
+  },
+  {
+   "step": "H1",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 45.0,
+   "n": 46,
+   "off_domain": {
+    "O": 13,
+    "C": -3,
+    "E": 0,
+    "A": 1
+   }
+  },
+  {
+   "step": "H2",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 77.2,
+   "n": 46,
+   "off_domain": {
+    "O": 9,
+    "C": 5,
+    "E": -4,
+    "A": 4
+   }
+  },
+  {
+   "step": "H3",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 75.5,
+   "n": 46,
+   "off_domain": {
+    "O": -3,
+    "C": 3,
+    "E": -5,
+    "A": -6
+   }
+  },
+  {
+   "step": "H4",
+   "versions": [
+    "A",
+    "B"
+   ],
+   "measured": 88.7,
+   "n": 46,
+   "off_domain": {
+    "O": -1,
+    "C": 4,
+    "E": -10,
+    "A": -5
+   }
+  }
+ ]
+}

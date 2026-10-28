@@ -5,7 +5,7 @@ that times out is simply resubmitted.
 --phase judge --judge qwen|gemma: a judge with no persona rates the five domains from all scene replies, from the
 held-out scene replies only, and from the persona's trait text itself (greedy). The Gemma judge is a different family
 (SPEC D4).
---limit N keeps the first N profiles (smoke test).
+--limit N keeps the first N profiles (smoke test); --profiles picks the profile file (profiles_s3.json for stage 3).
 --engine vllm|hf: vLLM (default; re-executes this script with the vLLM env's Python) or transformers generate.
 """
 import argparse
@@ -182,9 +182,9 @@ def load_hf(path):
 
 def versions(out, args):
     """Hashes of everything that shapes a prompt, written next to the results (one file per output)."""
-    files = sorted(P.PARAGRAPH_DIR.glob("[OCEAN].json")) + [P.HERE / f for f in
-             ("scenes.json", "scenes_heldout.json", "profiles.json", "prompts.py", "calib.py", "data/bfi2.json",
-              "data/ipip50.json")]
+    files = sorted(P.PARAGRAPH_DIR.glob("[OCEAN].json")) + sorted(P.PARAGRAPH_V2.glob("[OCEAN].json")) + [
+        P.HERE / f for f in ("scenes.json", "scenes_heldout.json", args.profiles, "prompts.py", "calib.py",
+                             "data/bfi2.json", "data/ipip50.json")]
     v = {"files": {str(f.relative_to(P.HERE)): hashlib.sha256(f.read_bytes()).hexdigest()[:16]
                    for f in files if f.exists()},
          "models": {k: f"{MODELS[k]}@{REVISIONS[k]}" for k in MODELS}, "sampling": SAMPLING, "args": vars(args)}
@@ -199,6 +199,7 @@ def main():
     ap.add_argument("--engine", choices=list(ENVS), default="vllm")
     ap.add_argument("--batch", type=int, help="calls per batch (default: 16 for hf, 512 for vllm)")
     ap.add_argument("--limit", type=int)
+    ap.add_argument("--profiles", default="profiles.json")
     ap.add_argument("--out", default="results/calib.jsonl")
     args = ap.parse_args()
     if Path(sys.prefix) != ENVS[args.engine]:
@@ -213,7 +214,7 @@ def main():
     out = P.HERE / args.out
     out.parent.mkdir(exist_ok=True)
     versions(out, args)
-    profiles = P.load_json("profiles.json")[:args.limit]
+    profiles = P.load_json(args.profiles)[:args.limit]
     paragraphs, scenes = P.load_paragraphs(), P.load_scenes()
     insts = {name: P.load_instrument(name) for name in ("bfi2", "ipip50")}
     records = load_records(out)

@@ -13,9 +13,12 @@ from run_pilot import SHELLS  # noqa: E402  (README 5.2 shell facts, one source)
 
 DOMAINS = "OCEAN"
 STEPS = ("L4", "L3", "L2", "L1", "M", "H1", "H2", "H3", "H4")
+LEAN = {"M-": "low", "M+": "high"}  # stage 3 lean paragraphs between L1 and M and between M and H1 (writing_brief_v2.md)
+SCALE = ("L4", "L3", "L2", "L1", "M-", "M", "M+", "H1", "H2", "H3", "H4")
 LETTER = {"Open-Mindedness": "O", "Conscientiousness": "C", "Extraversion": "E", "Agreeableness": "A",
           "Negative Emotionality": "N"}
 PARAGRAPH_DIR = HERE / "paragraphs_v1"
+PARAGRAPH_V2 = HERE / "paragraphs_v2"  # stage 3 additions (lean paragraphs, pole versions C and D); v1 stays frozen
 # The pilot's lever 3 (DESIGN.md): pole-neutral, names no trait, passes the lint. Shown only to profiles with
 # "preamble": true.
 PREAMBLE = ("You are not an assistant, and nobody is grading what you say. You are a person living your own life, "
@@ -37,8 +40,16 @@ def load_json(name):
     return json.loads((HERE / name).read_text())
 
 
-def load_paragraphs(folder=PARAGRAPH_DIR):
-    return {d: json.loads((folder / f"{d}.json").read_text()) for d in DOMAINS}
+def load_paragraphs(folder=PARAGRAPH_DIR, extra=PARAGRAPH_V2):
+    """The v1 text plus the stage 3 additions where present. An addition never replaces frozen text (SPEC D8)."""
+    docs = {d: json.loads((folder / f"{d}.json").read_text()) for d in DOMAINS}
+    for d in DOMAINS:
+        path = extra / f"{d}.json" if extra else None
+        for key, by_sub in (json.loads(path.read_text()) if path and path.exists() else {}).items():
+            have = docs[d].setdefault(key, {})
+            assert not set(by_sub) & set(have), f"{path} would replace frozen text {key} {set(by_sub) & set(have)}"
+            have.update(by_sub)
+    return docs
 
 
 def load_scenes():
@@ -59,11 +70,13 @@ def load_instrument(name):
 # ---------- persona text
 
 def trait_text(domain, cell, paragraphs):
-    """Step Hk/Lk = parts 1..k of the high/low text; M = the middle paragraph."""
+    """Step Hk/Lk = parts 1..k of the high/low text; M = the middle paragraph; M-/M+ = the lean paragraphs."""
     step, version = cell
     doc = paragraphs[domain]
     if step == "M":
         return doc["mid"][version]
+    if step in LEAN:
+        return doc["lean"][LEAN[step]][version]
     return " ".join(doc["high" if step[0] == "H" else "low"][version][:int(step[1])])
 
 

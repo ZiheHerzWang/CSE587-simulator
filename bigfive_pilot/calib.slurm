@@ -25,6 +25,7 @@ export PYTORCH_ALLOC_CONF=expandable_segments:True  # torch 2.9 name
 ARGS=(--out "${OUT:-results/calib.jsonl}")
 [ -n "${BATCH:-}" ] && ARGS+=(--batch "$BATCH")  # unset: calib.py picks the engine's default (vLLM 512)
 [ -n "${LIMIT:-}" ] && ARGS+=(--limit "$LIMIT")
+[ -n "${PROFILES:-}" ] && ARGS+=(--profiles "$PROFILES")  # stage 3: PROFILES=profiles_s3.json OUT=results/calib_s3.jsonl
 
 nvidia-smi --query-gpu=name,memory.total,clocks.sm,power.limit --format=csv
 for step in ${PHASES:-character judge:qwen judge:gemma}; do  # e.g. PHASES="judge:gemma" for one step

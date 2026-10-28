@@ -1,9 +1,11 @@
-"""Report for the calibration pilot (DESIGN.md, Analysis). Usage: python analyze.py [results/calib.jsonl].
+"""Report for the calibration pilot (DESIGN.md, Analysis).
+Usage: python analyze.py [results/calib.jsonl] [profiles.json]; stage 3: results/calib_s3.jsonl profiles_s3.json.
 
 Measures per profile, all as percentiles: BFI-2 and IPIP-50 (domain means against human norms), the scene judge on
 all scenes and on the held-out scenes, and the story judge (per judge model). Per domain and preamble condition:
 the curve (mean per cell), the default point (omit) and the middle (M), the asymmetry around M, and r between the
-written step (-4..4) and the measure. Then the cross-domain table, the leakage gap and the paired preamble effect.
+written step (-4..4, the lean steps at -0.5 and 0.5) and the measure. Then the cross-domain table, the leakage gap
+and the paired preamble effect. Cells of the stage 3 pole versions C and D are shown apart, starred (L4*).
 """
 import statistics as st
 import sys
@@ -12,7 +14,13 @@ from pathlib import Path
 
 import prompts as P
 
-VALUE = {s: v for v, s in zip(range(-4, 5), P.STEPS)}
+VALUE = dict(zip(P.SCALE, (-4, -3, -2, -1, -0.5, 0, 0.5, 1, 2, 3, 4)))
+STRONG = ("C", "D")  # stage 3 pole versions (writing_brief_v2.md)
+COLUMNS = ("omit", "L4*", "L3*", "L2*", "L1*") + P.SCALE + ("H1*", "H2*", "H3*", "H4*")
+
+
+def cell_key(c):
+    return "omit" if not c else c[0] + ("*" if c[1] in STRONG else "")
 
 
 def load(path):
@@ -50,7 +58,7 @@ def report(records, profiles):
     insts = {name: P.load_instrument(name) for name in ("bfi2", "ipip50")}
     meas = measures(records, insts)
     names = sorted({m for v in meas.values() for m in v})
-    main = [p for p in profiles if p["id"].startswith("P") and p["id"] in meas]
+    main = [p for p in profiles if not p["id"].startswith("B_") and p["id"] in meas]
     lines = [f"profiles with data: {len(meas)} of {len(profiles)}; measures: {', '.join(names)}"]
 
     base = [p for p in profiles if p["id"].startswith("B_") and p["id"] in meas]
@@ -80,12 +88,10 @@ def report(records, profiles):
                 ps = [p for p in main if p["preamble"] == pre and m in meas[p["id"]]]
                 cells = defaultdict(list)
                 for p in ps:
-                    c = p["cells"][d]
-                    cells[c[0] if c else "omit"].append(meas[p["id"]][m][d])
+                    cells[cell_key(p["cells"][d])].append(meas[p["id"]][m][d])
                 if not cells:
                     continue
-                row = "  ".join(f"{k} {ci(cells[k])[0]:4.0f}±{ci(cells[k])[1]:<3.0f}" for k in ("omit",) + P.STEPS
-                                if cells[k])
+                row = "  ".join(f"{k} {ci(cells[k])[0]:4.0f}±{ci(cells[k])[1]:<3.0f}" for k in COLUMNS if cells[k])
                 xs = [VALUE[p["cells"][d][0]] for p in ps if p["cells"][d]]
                 ys = [meas[p["id"]][m][d] for p in ps if p["cells"][d]]
                 asym = ""
@@ -141,7 +147,7 @@ def main():
     for rec in records:
         kinds[rec["kind"]] += 1
     print(f"{path}: valid records {dict(kinds)}")
-    print(report(records, P.load_json("profiles.json")))
+    print(report(records, P.load_json(sys.argv[2] if len(sys.argv) > 2 else "profiles.json")))
 
 
 if __name__ == "__main__":
