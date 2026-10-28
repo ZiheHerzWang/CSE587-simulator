@@ -1,0 +1,40 @@
+{
+ "lean": {
+  "low": {
+   "A": "Most weeks a small question, like why the moon looks bigger near the horizon, slips by; now and then you chase one until you understand it. More often than not, a song on the radio is just background to the dishes; once in a while one stops you halfway through. Most nights you cook a meal you know by heart, and some nights something you have never made.",
+   "B": "When a storm rolls in, you usually glance out and go back to what you were doing; once in a while you stand at the window watching it. On most long rides your mind stays on the traffic, and on a few it drifts into what-ifs. Most weekends you put on a show you have already seen; now and then you pause a documentary to look things up."
+  },
+  "high": {
+   "A": "Most weeks you chase a small question, like why the moon looks bigger near the horizon, until you understand it; now and then one slips by. More often than not, a song on the radio stops you halfway through the dishes; once in a while it is just background. Most nights you cook something you have never made, and some nights a meal you know by heart.",
+   "B": "When a storm rolls in, you usually stand at the window watching it; once in a while you glance out and go back to what you were doing. On most long rides your mind drifts into what-ifs, and on a few it stays on the traffic. Most weekends you pause a documentary to look things up; now and then you put on a show you have already seen."
+  }
+ },
+ "high": {
+  "C": [
+   "In conversation you steer toward ideas, and you propose ways of doing things nobody has tried.",
+   "When something at home needs fixing, like a drawer that sticks or a corner with no light, you start talking through an unusual fix made from whatever is lying around, before anyone has looked up a part to buy.",
+   "When someone mentions a piece of news about science or a new gadget, your first reply is a question about how it actually works, and then a second one. Walking into a new place with friends, you comment on the light, the colors, or the sound of the room, often before you have even sat down.",
+   "Even when friends just want the usual spot on a Friday, you suggest something none of you has tried, like a lecture on an unfamiliar subject or an odd exhibit. People who know you say your pick is never the obvious one."
+  ],
+  "D": [
+   "In what you say, you chase ideas and point out how things look and sound.",
+   "When you explain something to someone, like directions across town or the rules of a game, you reach for an unexpected comparison or make up a little story on the spot to get it across.",
+   "When a new app or system arrives at work, you ask the person showing it why it was built that way and what happens behind the screen. When a friend shows you photos on a phone, you stop on the ones where the light or the shapes are striking and say what caught your eye.",
+   "Even in small talk, when the weather or the week ahead would be the easy topic, you bring up an idea you have been chewing on, like how a bridge holds its weight. People who know you say talk with you always wanders somewhere new."
+  ]
+ },
+ "low": {
+  "C": [
+   "In conversation you keep to what is useful, and you do things the usual way.",
+   "When something at home needs fixing, like a drawer that sticks or a corner with no light, you suggest the fix everyone uses, the standard part or a plain lamp, and see no need for anything else.",
+   "When someone mentions a piece of news about science or a new gadget, your first reply is about what it costs or what it changes, and how it works never comes up. Walking into a new place with friends, you grab a seat and talk about the week; the light, the colors, and the sound of the room go unmentioned.",
+   "Even when friends float something none of you has tried, like a lecture on an unfamiliar subject or an odd exhibit, you put in a word for the usual spot. People who know you can name your pick before you say it."
+  ],
+  "D": [
+   "In what you say, you keep to practical matters; how things look or sound rarely comes up.",
+   "When you explain something to someone, like directions across town or the rules of a game, you stick to the plain steps, the same way they were once explained to you, with nothing added.",
+   "When a new app or system arrives at work, you ask the person showing it which buttons to press and leave the why to others. When a friend shows you photos on a phone, you ask where each one was taken; the light and the shapes in them pass without a word.",
+   "Even on a slow evening, when friends start in on an idea like how a bridge holds its weight, what you add is how long it takes to cross at rush hour. People who know you say talk with you stays on solid ground."
+  ]
+ }
+}

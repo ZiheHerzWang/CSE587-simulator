@@ -1,7 +1,9 @@
 """Lint for the Big Five persona paragraphs (writing_brief.md; SPEC D9). A sentence fails when it holds every content
 word of a questionnaire descriptor (each comma-separated phrase of a BFI-2 or IPIP item counts on its own, so a
 one-word descriptor such as "sociable" is banned outright), a word from the brief's banned list, a gendered word or a
-quotation mark. Also checks part lengths and the high/low mirroring. Usage: python lint.py [paragraph dir]."""
+quotation mark. Also checks part lengths and the high/low mirroring. A stage 3 file (writing_brief_v2.md) may hold only
+some poles and versions plus "lean" paragraphs; mirroring is checked where both poles have a version. Usage:
+python lint.py [paragraph dir]."""
 import json
 import re
 import sys
@@ -21,7 +23,7 @@ BANNED = ("talkative quiet outgoing sociable shy reserved assertive energetic en
 BANNED_RE = re.compile(r"\b(" + "|".join(BANNED) + r")(ly|ness|s)?\b|\bin between\b", re.I)
 GENDERED = re.compile(r"\b(he|she|his|her|hers|him|boyfriend|girlfriend|husband|wife)\b", re.I)
 PART_WORDS = [(14, 17), (30, 40), (50, 60), (40, 45)]
-MID_WORDS = (55, 70)
+MID_WORDS = (55, 70)  # also the lean paragraphs M- and M+
 
 
 def content(text):
@@ -50,8 +52,9 @@ def check(paragraphs, items):
     """paragraphs: {domain: {"high"/"low": {version: [4 parts]}, "mid": {version: text}}} -> list of problems."""
     problems = []
     for d, doc in paragraphs.items():
-        texts = [(f"{d} {pole} {v} p{k + 1}", part) for pole in ("high", "low") for v, parts in doc[pole].items()
-                 for k, part in enumerate(parts)] + [(f"{d} mid {v}", t) for v, t in doc["mid"].items()]
+        texts = [(f"{d} {pole} {v} p{k + 1}", part) for pole in ("high", "low") for v, parts in doc.get(pole, {}).items()
+                 for k, part in enumerate(parts)] + [(f"{d} mid {v}", t) for v, t in doc.get("mid", {}).items()]
+        texts += [(f"{d} lean {pole} {v}", t) for pole, by_v in doc.get("lean", {}).items() for v, t in by_v.items()]
         for where, text in texts:
             for sentence in re.split(r"(?<=[.!?])\s+", text):
                 if m := BANNED_RE.search(sentence):
@@ -64,17 +67,23 @@ def check(paragraphs, items):
                 for iid, c in items:
                     if c <= have:
                         problems.append(f"{where}: echoes {iid} {sorted(c)}: {sentence}")
-        for v in doc["high"]:
+        for pole in ("high", "low"):
+            for v, parts in doc.get(pole, {}).items():
+                if len(parts) != 4:
+                    problems.append(f"{d} {pole} {v}: {len(parts)} parts, not 4")
+                for k, part in enumerate(parts[:4]):
+                    if not PART_WORDS[k][0] <= words(part) <= PART_WORDS[k][1]:
+                        problems.append(f"{d} {pole} {v} p{k + 1}: {words(part)} words, range {PART_WORDS[k]}")
+        for v in set(doc.get("high", {})) & set(doc.get("low", {})):
             for k in range(4):
                 hi, lo = words(doc["high"][v][k]), words(doc["low"][v][k])
-                for pole, n in (("high", hi), ("low", lo)):
-                    if not PART_WORDS[k][0] <= n <= PART_WORDS[k][1]:
-                        problems.append(f"{d} {pole} {v} p{k + 1}: {n} words, range {PART_WORDS[k]}")
                 if abs(hi - lo) > 5:
                     problems.append(f"{d} {v} p{k + 1}: high {hi} vs low {lo} words")
-        for v, t in doc["mid"].items():
+        mids = [(f"mid {v}", t) for v, t in doc.get("mid", {}).items()]
+        mids += [(f"lean {pole} {v}", t) for pole, by_v in doc.get("lean", {}).items() for v, t in by_v.items()]
+        for where, t in mids:
             if not MID_WORDS[0] <= words(t) <= MID_WORDS[1]:
-                problems.append(f"{d} mid {v}: {words(t)} words, range {MID_WORDS}")
+                problems.append(f"{d} {where}: {words(t)} words, range {MID_WORDS}")
     return problems
 
 

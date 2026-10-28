@@ -1,0 +1,26 @@
+{
+ "lean": {
+  "low": {
+   "A": "More often than not, you put in earbuds and read in a slow line; now and then you chat with the person next to you. In a group at work, you usually let others run the discussion and only sometimes speak up first about a decision. Most days you move slowly and mention good news later; once in a while you walk fast and share it right away.",
+   "B": "Most weeks you eat lunch alone with your phone; now and then you carry it to a table of coworkers and get them talking. When a group photo needs taking, you usually stand where you are told and only sometimes round everyone up. More often than not, your days off are slow and spent at home; once in a while they start early and stay busy."
+  },
+  "high": {
+   "A": "More often than not, you chat with the person next to you in a slow line; now and then you put in earbuds and read. In a group at work, you usually speak up first about a decision and only sometimes let others run the discussion. Most days you walk fast and share good news right away; once in a while you move slowly and mention it later.",
+   "B": "Most weeks you carry your lunch to a table of coworkers and get them talking; now and then you eat alone with your phone. When a group photo needs taking, you usually round everyone up and only sometimes stand where you are told. More often than not, your days off start early and stay busy; once in a while you stay home and take it slow."
+  }
+ },
+ "high": {
+  "C": [
+   "You reach out first, speak up first, and bring a rush of talk to every exchange.",
+   "When a friend sends a short text asking how things are, you call instead of typing back, and what was meant as a two-line exchange turns into forty minutes of catching up and a plan to meet that week.",
+   "When a group chat goes in circles over a weekend plan, you post a time and a place and ask who is in. Asked if you want to grab a coffee, you say yes before the question is finished, talk the whole way there, and suggest a second stop before the cups are empty.",
+   "After a draining week, when a friend offers to call off your plans so you can both rest, you talk them into going anyway and have them laughing ten minutes in. People who know you say you can get anyone off the couch."
+  ],
+  "D": [
+   "With people around, you are the first voice heard and the one getting everyone moving.",
+   "Passing someone you know in a hallway, you say hello first, then stop to tell them about your morning in full detail, ask three questions back, and fifteen minutes later you are both still standing there.",
+   "At a group meal, if an order comes out wrong, you are the one who waves the server over and sorts it out for the table. On a long ride with friends, you keep the talk going the whole way and are still chatting with whoever is driving after the others have dozed off.",
+   "When friends from different circles end up in one room and it would be easier to let them be, you introduce everyone, find what they have in common, and get them trading stories. People who know you say nobody stays a stranger around you."
+  ]
+ }
+}

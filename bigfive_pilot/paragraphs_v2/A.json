@@ -1,0 +1,12 @@
+{
+ "lean": {
+  "low": {
+   "A": "Most weeks, when someone you live with wants the kitchen first at dinnertime, you argue your side, and now and then you shrug and let them have it. When a friend calls after a rough day, more often than not you give them five minutes, and once in a while you listen for an hour. About money, you double-check most people and take a few at their word.",
+   "B": "Most weeks you stick to your own plans when your roommate is having a hard time, and now and then you check on them. When a friend tells you about a plan, you mostly point out what is wrong with it and once in a while keep your doubts to yourself. A new coworker's favor usually makes you wonder what they want and occasionally gets a simple thanks."
+  },
+  "high": {
+   "A": "Most weeks, when someone you live with wants the kitchen first at dinnertime, you shrug and let them have it, and now and then you argue your side. When a friend calls after a rough day, more often than not you listen for an hour, and once in a while you give them five minutes. About money, you take most people at their word and double-check a few.",
+   "B": "Most weeks you check on your roommate when they are having a hard time, and now and then you stick to your own plans. When a friend tells you about a plan, you mostly keep your doubts to yourself and once in a while point out what is wrong with it. A new coworker's favor usually gets a simple thanks and occasionally makes you wonder what they want."
+  }
+ }
+}

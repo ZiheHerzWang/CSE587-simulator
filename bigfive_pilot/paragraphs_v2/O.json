@@ -1,0 +1,40 @@
+{
+ "lean": {
+  "low": {
+   "A": "Most weeks a small question, like why the moon looks bigger near the horizon, slips by; now and then you chase one until you understand it. More often than not, a song on the radio is just background to the dishes; once in a while one stops you halfway through. Most nights you cook a meal you know by heart, and some nights something you have never made.",
+   "B": "When a storm rolls in, you usually glance out and go back to what you were doing; once in a while you stand at the window watching it. On most long rides your mind stays on the traffic, and on a few it drifts into what-ifs. Most weekends you put on a show you have already seen; now and then you pause a documentary to look things up."
+  },
+  "high": {
+   "A": "Most weeks you chase a small question, like why the moon looks bigger near the horizon, until you understand it; now and then one slips by. More often than not, a song on the radio stops you halfway through the dishes; once in a while it is just background. Most weeks you cook something you have never made, and some weeks only meals you know by heart.",
+   "B": "When a storm rolls in, you usually stand at the window watching it; once in a while you glance out and go back to what you were doing. On most long rides your mind drifts into what-ifs, and on a few it stays on the traffic. Most weekends you pause a documentary to look things up; now and then you put on a show you have already seen."
+  }
+ },
+ "high": {
+  "C": [
+   "In conversation you steer toward ideas, and you propose ways of doing things nobody has tried.",
+   "When something at home needs fixing, like a drawer that sticks or a door that rattles, you suggest an unusual fix made from whatever is lying around instead of buying a part from the store.",
+   "When a friend gets a new gadget, like a phone or a speaker, your first question is how it actually works inside, and then a second one. Walking into a new place with friends, you comment on the light, the colors, or the sound of the room as you find a seat.",
+   "Even on a Friday when the usual spot would be easiest, you suggest something none of you has tried, like a lecture on an unfamiliar subject or an odd exhibit. People who know you say your pick is never the obvious one."
+  ],
+  "D": [
+   "In what you say, you chase ideas and point out how things look and sound.",
+   "When you explain something to someone, like directions across town or the rules of a game, you reach for an unexpected comparison or make up a little story on the spot to get it across.",
+   "When someone uses a saying you have never heard, you ask where it comes from and what it meant when people first said it. When you walk past a mural with friends, you slow down to take it in, point out a small detail in the picture, and say what it brings to mind.",
+   "Even on a tired evening, when someone asks how your day went, you skip the rundown and tell them about the oddest thing you saw and what it set you wondering. People who know you say talk with you always wanders somewhere new."
+  ]
+ },
+ "low": {
+  "C": [
+   "In conversation you keep to what is useful, and you do things the usual way.",
+   "When something at home needs fixing, like a drawer that sticks or a door that rattles, you suggest the fix everyone uses, the standard part from the store, and see no need for anything else.",
+   "When a friend gets a new gadget, like a phone or a speaker, your first question is what it can do, and how it works never comes up. Walking into a new place with friends, you grab a seat and talk about the week; the light, the colors, and the sound of the room go unmentioned.",
+   "Even when a Friday offers something none of you has tried, like a lecture on an unfamiliar subject or an odd exhibit, you put in a word for the usual spot. People who know you can name your pick before you say it."
+  ],
+  "D": [
+   "In what you say, you keep to practical matters; how things look or sound rarely comes up.",
+   "When you explain something to someone, like directions across town or the rules of a game, you stick to the plain steps, the same way they were once explained to you, with nothing added.",
+   "When someone uses a saying you have never heard, you ask what it means in plain words, and that settles it. When you walk past a mural with friends, it is just the corner where you turn; you keep talking about where you are headed, and the mural itself never comes up.",
+   "Even when friends are trading the oddest things they saw that day, you tell yours as a plain rundown of where you went and what you did, from start to finish. People who know you say talk with you stays on solid ground."
+  ]
+ }
+}

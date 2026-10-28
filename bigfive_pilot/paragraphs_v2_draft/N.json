@@ -1,0 +1,26 @@
+{
+  "lean": {
+    "low": {
+      "A": "Most weeks a short message from work asking to talk is out of your head by dinner, and now and then one keeps you turning it over all evening. On a rainy day off you are usually fine within the hour, and once in a while you stay flat all day. A sticking drawer gets a shrug most days, and a sharp word on the odd day.",
+      "B": "Most weeks the stove never crosses your mind once you leave, and now and then you turn back halfway down the block to check it. Good news from friends online mostly leaves your mood alone, and once in a while you feel behind all evening. In a stalled checkout line, most days you just wait it out, and on the odd day you fume for a while."
+    },
+    "high": {
+      "A": "Most weeks a short message from work asking to talk keeps you turning it over all evening, and now and then one is out of your head by dinner. On a rainy day off you are usually flat all day, and once in a while you are fine within the hour. A sticking drawer gets a sharp word most days, and a shrug on the odd day.",
+      "B": "Most weeks you turn back halfway down the block to check the stove, and now and then it never crosses your mind once you leave. Good news from friends online usually leaves you feeling behind all evening, and once in a while it barely touches your mood. In a stalled checkout line, most days you fume for a while, and on the odd day you just wait it out."
+    }
+  },
+  "low": {
+    "C": [
+      "When something goes wrong, your voice stays level and you are soon on to the next thing.",
+      "When a friend cancels an hour before you were meant to meet, you text back that it is a shame and offer another night, and by the time you put the phone down you are already planning the evening.",
+      "When a friend asks whether you have heard back about something that matters, you say not yet, that you will know soon enough, and ask about their week. When the bus pulls away just as the two of you reach the stop, you laugh, check when the next one comes, and pick up where you left off.",
+      "Even when someone catches a mistake of yours in front of a full room, you say thanks, fix it, and carry on in the same voice. People who know you say that when plans go sideways, you sound like yourself again within minutes."
+    ],
+    "D": [
+      "You meet bad luck and changes of plan with a shrug and turn to what comes next.",
+      "When you find out at work that the time off you asked for was turned down, you say plainly that it is a letdown, ask about other dates, and at lunch you are your usual self with coworkers.",
+      "When a friend you are meeting is running late and stops answering texts, you figure their phone died and order for both of you. When a grocery bag splits in the doorway in front of the person you live with and a jar breaks, you let out a short laugh and go get the broom.",
+      "Even when a day out goes wrong at every turn and your friends start snapping at each other, your tone stays easy and your mood holds. People who know you say trouble shows on your face for a minute, then it is gone."
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+ "lean": {
+  "low": {
+   "A": "Most weeks the dishes sit in the sink for a day or two, and once in a while you wash them right after dinner. A bill usually waits under other mail until it is due and now and then gets paid the evening it arrives. Most calls you promise friends happen the next day and a few that night, and you are a few minutes late to most plans.",
+   "B": "Most weeks a box that needs to go back sits by the door until the last possible day, and once in a while it leaves the next morning. Your room has clothes on the chair more often than not and is in order after a slow weekend. When someone covers takeout, you usually send your share a day or two later and now and then that same night."
+  },
+  "high": {
+   "A": "Most weeks you wash the dishes right after dinner, and once in a while they sit in the sink for a day or two. A bill usually gets paid the evening it arrives and now and then waits under other mail until it is due. Most calls you promise friends happen that night and a few the next day, and you are a few minutes early to most plans.",
+   "B": "Most weeks a box that needs to go back leaves the next morning, and once in a while it sits by the door until the last possible day. Your room is in order more often than not and has clothes on the chair after a busy week. When someone covers takeout, you usually send your share that same night and now and then a day or two later."
+  }
+ },
+ "low": {
+  "C": [
+   "You push requests to later, put off your own chores, and leave your stuff lying around.",
+   "When the person you live with mentions that it is your turn to vacuum, you say you will get to it in a bit, and two days later they do it themselves.",
+   "On a free afternoon with chores waiting, you spend it on your phone and a show while the person you live with does laundry, and you tell them yours can wait until tomorrow. When friends are on their way over, you are still pushing your things off the couch and the table into your room as they knock.",
+   "Even when someone has asked you twice and the whole thing would take five minutes, you say you will do it after this episode, then after dinner, then tomorrow. People who know you have learned that a yes from you means maybe."
+  ],
+  "D": [
+   "You say yes on the spot, drop it once the conversation ends, and lose track of details.",
+   "When friends are planning a dinner and ask who will book the table, you say you will, and when someone checks the day before, you have to admit you never got around to it.",
+   "When you have set an evening aside for errands and a friend texts about getting food, you are out the door in ten minutes and the errands roll to next week. When you are with friends and reach into your bag for something, you come up with a handful of old receipts, wrappers and loose change.",
+   "Even when a friend lends you something and mentions needing it back by the weekend, you still have it weeks later and remember only when they ask a second time. Friends have learned to lend you only what they will not miss."
+  ]
+ }
+}

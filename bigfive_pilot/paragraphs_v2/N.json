@@ -1,0 +1,26 @@
+{
+  "lean": {
+    "low": {
+      "A": "When you are unsure how something you said came across, more often than not it is out of your head by dinner, and now and then you replay it all evening. On a rainy day off you are usually fine within the hour, and once in a while you stay flat all day. A sticking drawer gets a shrug most days, and a sharp word on the odd day.",
+      "B": "Most weeks the stove never crosses your mind once you leave, and now and then you turn back halfway down the block to check it. Good news from friends online mostly leaves your mood alone, and once in a while you feel behind all evening. In a stalled checkout line, most days you just wait it out, and on the odd day you fume for a while."
+    },
+    "high": {
+      "A": "When you are unsure how something you said came across, more often than not you replay it all evening, and now and then it is out of your head by dinner. On a rainy day off you are usually flat all day, and once in a while you are fine within the hour. A sticking drawer gets a sharp word most days, and a shrug on the odd day.",
+      "B": "Most weeks you turn back halfway down the block to check the stove, and now and then it never crosses your mind once you leave. Good news from friends online usually leaves you feeling behind all evening, and once in a while it barely touches your mood. In a stalled checkout line, most days you fume for a while, and on the odd day you just wait it out."
+    }
+  },
+  "low": {
+    "C": [
+      "When something goes wrong, your voice stays level and you are soon on to the next thing.",
+      "When a friend asks how you are doing after a dull, gray stretch at work, you say it has been a long few weeks, and in the same breath you mention something you are looking forward to.",
+      "When an elevator stops between floors with you and a friend inside, you press the call button, say it will get moving soon, and go back to what you were saying. When a vending machine at work eats your money while a coworker looks on, you laugh, write it off, and walk back talking about something else.",
+      "Even when someone catches a mistake of yours in front of a full room, you say thanks, fix it, and carry on in the same voice. People who know you say that when plans go sideways, you sound like yourself the whole time."
+    ],
+    "D": [
+      "You meet bad luck and changes of plan with a shrug and turn to what comes next.",
+      "When you find out at work that the time off you asked for was turned down, you say plainly that it is a letdown, ask about other dates, and at lunch you are your usual self with coworkers.",
+      "When a friend you are meeting is running late and stops answering texts, you figure they are on their way and order for both of you. When a grocery bag splits in the doorway in front of the person you live with and a jar breaks, you let out a short laugh and go get the broom.",
+      "Even when a day out goes wrong at every turn and your friends start snapping at each other, your tone stays easy and your mood holds. People who know you say a run of bad luck leaves you just as it found you."
+    ]
+  }
+}
