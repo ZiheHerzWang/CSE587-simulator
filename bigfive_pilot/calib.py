@@ -3,7 +3,8 @@ that times out is simply resubmitted.
 
 --phase character: every profile takes BFI-2 twice and IPIP-50 once and answers every scene (Qwen3.6, SPEC D6 (c)).
 --phase judge --judge qwen|gemma: a judge with no persona rates the five domains from all scene replies, from the
-held-out scene replies only, and from the persona's trait text itself (greedy). The Gemma judge is a different family
+held-out scene replies only, and from the persona's trait text itself (greedy). It also fills the BFI-2 in observer
+wording from all scene replies, with X for items the replies give no evidence on. The Gemma judge is a different family
 (SPEC D4).
 --limit N keeps the first N profiles (smoke test); --profiles picks the profile file (profiles_s3.json for stage 3).
 --engine vllm|hf: vLLM (default; re-executes this script with the vLLM env's Python) or transformers generate.
@@ -56,9 +57,9 @@ def character_jobs(profiles, paragraphs, scenes, insts):
     return jobs
 
 
-def judge_jobs(profiles, paragraphs, scenes, records, judge):
-    """Scene judge on all replies and on the held-out replies (when there are any), and the story judge; only for
-    profiles whose replies are all in."""
+def judge_jobs(profiles, paragraphs, scenes, records, judge, insts):
+    """Scene judge on all replies and on the held-out replies (when there are any), the observer form on all replies,
+    and the story judge; only for profiles whose replies are all in."""
     replies = {r["id"]: r["output"] for r in records if r["kind"] == "scene" and r["valid"]}
     held = [s for s in scenes if s["source"] == "held-out"]
     jobs = []
@@ -68,6 +69,13 @@ def judge_jobs(profiles, paragraphs, scenes, records, judge):
             if subset and all(rs):
                 jobs.append({"id": f"{p['id']}/{kind}_{judge}", "kind": kind, "profile": p["id"], "judge": judge,
                              "prompt": P.judge_prompt([s["text"] for s in subset], rs), "max_new_tokens": 40})
+        rs = [replies.get(f"{p['id']}/{s['id']}") for s in scenes]
+        if all(rs):
+            jid, inst = f"{p['id']}/observer_{judge}", insts["bfi2"]
+            order = P.item_order(jid, inst)
+            jobs.append({"id": jid, "kind": "observer", "profile": p["id"], "judge": judge, "order": order,
+                         "prompt": P.observer_prompt([s["text"] for s in scenes], rs, inst, order),
+                         "max_new_tokens": 10 * len(order)})
         text = P.traits(p, paragraphs)
         if text:
             jobs.append({"id": f"{p['id']}/story_{judge}", "kind": "story", "profile": p["id"], "judge": judge,
@@ -80,6 +88,8 @@ def is_valid(kind, output, insts):
         return P.parse_answers(output, insts[kind]) is not None
     if kind in ("judge_all", "judge_heldout", "story"):
         return P.parse_judge(output) is not None
+    if kind == "observer":
+        return P.parse_observer(output, insts["bfi2"]) is not None
     return bool(output.strip())
 
 
@@ -221,7 +231,7 @@ def main():
     if args.phase == "character":
         name, jobs, sampling = "qwen", character_jobs(profiles, paragraphs, scenes, insts), SAMPLING
     else:
-        name, jobs, sampling = args.judge, judge_jobs(profiles, paragraphs, scenes, records, args.judge), GREEDY
+        name, jobs, sampling = args.judge, judge_jobs(profiles, paragraphs, scenes, records, args.judge, insts), GREEDY
     tries = Counter(r["id"] for r in records)
     done = {r["id"] for r in records if r["valid"]}
     if any(j["id"] not in done and tries[j["id"]] < MAX_ATTEMPTS for j in jobs):  # a resubmitted job skips loading

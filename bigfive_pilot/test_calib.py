@@ -100,10 +100,10 @@ def test_job_ids_unique_and_judges_wait_for_all_replies():
     jobs = calib.character_jobs(PROFILES[:3], PARAGRAPHS, SCENES, INSTS)
     assert len({j["id"] for j in jobs}) == len(jobs) == 3 * (calib.N_BFI2 + 1 + len(SCENES))
     records = [{"id": j["id"], "kind": j["kind"], "valid": True, "output": "reply"} for j in jobs if j["kind"] == "scene"]
-    full = calib.judge_jobs(PROFILES[:3], PARAGRAPHS, SCENES, records, "qwen")
-    assert Counter(j["kind"] for j in full)["judge_all"] == 3
-    partial = calib.judge_jobs(PROFILES[:3], PARAGRAPHS, SCENES, records[1:], "qwen")
-    assert Counter(j["kind"] for j in partial)["judge_all"] == 2
+    full = calib.judge_jobs(PROFILES[:3], PARAGRAPHS, SCENES, records, "qwen", INSTS)
+    assert Counter(j["kind"] for j in full)["judge_all"] == Counter(j["kind"] for j in full)["observer"] == 3
+    partial = calib.judge_jobs(PROFILES[:3], PARAGRAPHS, SCENES, records[1:], "qwen", INSTS)
+    assert Counter(j["kind"] for j in partial)["judge_all"] == Counter(j["kind"] for j in partial)["observer"] == 2
 
 
 def test_paragraphs_and_preamble_pass_the_lint():
@@ -140,3 +140,23 @@ def test_gate_sampler_follows_spec_6_1_ranges_and_level_rules():
             assert same >= 4 if rule == "share" else same <= 1
     cells = [{"step": "L1", "measured": 30.0}, {"step": "M", "measured": 50.0}]
     assert G.nearest(cells, 38)["step"] == "L1" and G.nearest(cells, 42)["step"] == "M"
+
+
+def test_observer_form_parses_x_and_scores_only_rated_balanced_domains():
+    inst = INSTS["bfi2"]
+    order = P.item_order("x/observer_qwen", inst)
+    prompt = P.observer_prompt(["s1", "s2"], ["r1", "r2"], inst, order)
+    assert all(f"Q{n}. This person is someone who " in prompt for n in order) and "X = no evidence" in prompt
+    c_items = [i for i in inst["items"] if i["domain"] == "C"]
+    fwd = [i["n"] for i in c_items if not i["reverse"]]
+    rev = [i["n"] for i in c_items if i["reverse"]]
+    rated = {fwd[0]: 5, fwd[1]: 5, rev[0]: 1, rev[1]: 2}  # four C items, both keyings: (5 + 5 + 5 + 4) / 4
+    reply = "\n".join(f"Q{n}: {rated.get(n, 'X')}" for n in order)
+    answers = P.parse_observer(reply, inst)
+    assert answers[fwd[2]] is None and P.parse_observer(reply.rsplit("\n", 1)[0], inst) is None
+    scores = P.score_observer(answers, inst)
+    assert scores["C"] == 4.75 and all(scores[d] is None for d in "OEAN")
+    one_way = {n: 5 for n in fwd[:5]}
+    reply = "\n".join(f"Q{n}: {one_way.get(n, 'X')}" for n in order)
+    assert P.score_observer(P.parse_observer(reply, inst), inst)["C"] is None  # five items, one keying only
+    assert calib.is_valid("observer", "\n".join(f"Q{n}: X" for n in order), INSTS)

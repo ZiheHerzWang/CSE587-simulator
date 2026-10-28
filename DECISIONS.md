@@ -177,6 +177,22 @@ Job 23293136 (A40 interactive, 22 min). The report is in results/gate_report.txt
 - This follows from choosing the text on behavior. For example, an average-E target gets H1 text because the acting pulls E down, and the self-report follows the written H1 instead. The story judge shows the same split (C −13 / −32).
 - So with persona text alone, behavior or self-report can be calibrated, not both. A persona validated by questionnaire would be miscalibrated in behavior, and the reverse. This is the result to report. The DESIGN gate's BFI-2 criteria cannot be met by a behavior-chosen mapping.
 
+**Observer-form cross-check** (2026-10-28; jobs 23295695 Qwen and 23295696 Gemma; judge phase only, over the gate, stage 3 and stage 2 replies):
+- Each judge fills the BFI-2 in observer wording ("This person is someone who...") from all 21 replies of one character. It answers X for an item the replies give no evidence on (user's proposal).
+- A domain is scored only when at least 4 items are rated with both keying directions, so skipped items cannot undo the keying balance. Scores are converted to percentiles with the self-report norms, an approximation.
+- 1,100 of 1,104 forms parsed; 4 failed all three attempts.
+- X was used where scenes say little:
+  - O: Creative Imagination 31%, Aesthetic Sensitivity 18%;
+  - N: Depression 20%;
+  - A: Trust 11%;
+  - everything else 1-8%.
+
+  A domain was scored on 91-99% of forms.
+- Gate (40 profiles, both judges pooled): r with the target is 0.70-0.84, against 0.70-0.85 for the percentile scene judge, so the rank-order result does not depend on the scoring method.
+- Absolute levels spread further: biases of −21 / +19 for A and −19 / +4 for C. So "calibrated" is relative to the scene-judge scale, and the bias size depends on the instrument while the ranking does not. Results are in results/gate_report.txt.
+
+**No human coding** (team decision, 2026-10-28). Validity rests on the two judge families, the held-out scenes and a judge-filled observer-report questionnaire, which is planned.
+
 **Status:** the behavior mapping is accepted for the simulation, with O's low end flagged. Options for O:
 - weight the Gemma judge;
 - write a stronger low-O text that does not leak into C or A;

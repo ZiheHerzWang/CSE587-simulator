@@ -49,7 +49,7 @@ Not in this pilot:
   - The **scene judge** reads all 21 replies, and separately the 5 held-out replies only.
   - The **story judge** reads the persona text itself; this is the ceiling the scene judge is compared with.
   - Two judge models: Qwen3.6 (same family as the characters) and a different family (SPEC D4: Gemma 4 31B-it). Their difference is reported as a self-preference check.
-  - Human coding of a stratified subset follows after the pilot (D4).
+  - No human coding (team decision, 2026-10-28); a judge-filled observer-report questionnaire is the planned cross-check of the percentile judges.
 
 ## Design
 

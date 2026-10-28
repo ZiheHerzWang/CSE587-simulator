@@ -2,7 +2,8 @@
 Usage: python analyze.py [results/calib.jsonl] [profiles.json]; stage 3: results/calib_s3.jsonl profiles_s3.json.
 
 Measures per profile, all as percentiles: BFI-2 and IPIP-50 (domain means against human norms), the scene judge on
-all scenes and on the held-out scenes, and the story judge (per judge model). Per domain and preamble condition:
+all scenes and on the held-out scenes, the judge-filled observer form (BFI-2 items, rated items only, against the
+self-report norms; a domain with too few rated items is None), and the story judge (per judge model). Per domain and preamble condition:
 the curve (mean per cell), the default point (omit) and the middle (M), the asymmetry around M, and r between the
 written step (-4..4, the lean steps at -0.5 and 0.5) and the measure. Then the cross-domain table, the leakage gap
 and the paired preamble effect. Cells of the stage 3 pole versions C and D are shown apart, starred (L4*).
@@ -38,11 +39,26 @@ def measures(records, insts):
             answers[(r["profile"], r["kind"])].append(P.parse_answers(r["output"], insts[r["kind"]]))
         elif r["kind"] in ("judge_all", "judge_heldout", "story"):
             out[r["profile"]][f"{r['kind']}_{r['judge']}"] = P.parse_judge(r["output"])
+        elif r["kind"] == "observer":
+            inst = insts["bfi2"]
+            means = P.score_observer(P.parse_observer(r["output"], inst), inst)
+            out[r["profile"]][f"observer_{r['judge']}"] = {
+                d: None if v is None else P.percentile(v, inst["norms"][d]) for d, v in means.items()}
     for (pid, name), admins in answers.items():
         inst = insts[name]
         means = [P.score(a, inst) for a in admins]
         out[pid][name] = {d: P.percentile(st.mean(m[d] for m in means), inst["norms"][d]) for d in P.DOMAINS}
     return out
+
+
+def has(meas, p, m, d):
+    """The profile has measure m, and a value on domain d (the observer form leaves a sparse domain None)."""
+    return m in meas[p["id"]] and meas[p["id"]][m][d] is not None
+
+
+def mean_of(xs):
+    xs = [x for x in xs if x is not None]
+    return st.mean(xs) if xs else float("nan")
 
 
 def ci(xs):
@@ -67,8 +83,8 @@ def report(records, profiles):
         for m in names:
             rows = [meas[p["id"]][m] for p in base if p["preamble"] == pre and m in meas[p["id"]]]
             if rows:
-                lines.append(f"  preamble={pre!s:5} {m:20} " + "  ".join(f"{d} {st.mean(x[d] for x in rows):5.1f}"
-                                                                         for d in P.DOMAINS) + f"  (n={len(rows)})")
+                lines.append(f"  preamble={pre!s:5} {m:20} " + "  ".join(
+                    f"{d} {mean_of(x[d] for x in rows):5.1f}" for d in P.DOMAINS) + f"  (n={len(rows)})")
 
     lines.append("\n== persona copying: share of scene replies sharing a word n-gram with their own trait text "
                  "(SPEC 16.3 band: 4-gram share <= 5%)")
@@ -85,7 +101,7 @@ def report(records, profiles):
         lines.append(f"\n== {d}: mean percentile by written step (95% CI half-width); r = step vs measure")
         for m in names:
             for pre in (False, True):
-                ps = [p for p in main if p["preamble"] == pre and m in meas[p["id"]]]
+                ps = [p for p in main if p["preamble"] == pre and has(meas, p, m, d)]
                 cells = defaultdict(list)
                 for p in ps:
                     cells[cell_key(p["cells"][d])].append(meas[p["id"]][m][d])
@@ -105,10 +121,10 @@ def report(records, profiles):
         lines.append(f"  {m}")
         ps = [p for p in main if not p["preamble"] and m in meas[p["id"]]]
         for d in P.DOMAINS:
-            have = [p for p in ps if p["cells"][d]]
-            xs = [VALUE[p["cells"][d][0]] for p in have]
-            lines.append(f"    {d}: " + "  ".join(f"{e} {r(xs, [meas[p['id']][m][e] for p in have]):5.2f}"
-                                                for e in P.DOMAINS))
+            have = {e: [p for p in ps if p["cells"][d] and has(meas, p, m, e)] for e in P.DOMAINS}
+            lines.append(f"    {d}: " + "  ".join(
+                f"{e} {r([VALUE[p['cells'][d][0]] for p in have[e]], [meas[p['id']][m][e] for p in have[e]]):5.2f}"
+                for e in P.DOMAINS))
 
     lines.append("\n== leakage gap (SPEC D9): r(BFI-2) - r(IPIP), no preamble")
     ps = [p for p in main if not p["preamble"] and "bfi2" in meas[p["id"]] and "ipip50" in meas[p["id"]]]
@@ -126,7 +142,7 @@ def report(records, profiles):
             diffs = defaultdict(list)
             for p in main:
                 twin = by_id.get(p["id"][:-1] + "n")
-                if p["preamble"] and twin and m in meas[p["id"]] and m in meas[twin["id"]]:
+                if p["preamble"] and twin and has(meas, p, m, d) and has(meas, twin, m, d):
                     diff = meas[p["id"]][m][d] - meas[twin["id"]][m][d]
                     c = p["cells"][d]
                     diffs["all"].append(diff)
