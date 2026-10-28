@@ -45,6 +45,109 @@
   - The rerun (job 23163661, A40) finished the Qwen judge calls.
 - Scene prompt: added "Describe only what you do and say, as it happens; do not explain your reasons or describe what kind of person you are". In the smoke test, replies restated or explained the persona; the verbatim 4-gram copy rate was 4.8%, and the paraphrased self-description was the larger part. The first smoke results are kept in results/smoke.jsonl and are not mixed with later runs.
 
+### Stage 2 calibration run (2026-10-24)
+
+Jobs 23167122 (characters) and 23168119 (judges), A40 interactive. The 16 h batch job was still queued for the next day, and the whole run needed about 1 h of GPU time. The report is in results/calib_report.txt.
+
+**Run quality**
+- 8,448 character calls in 20 min. Every scene and IPIP reply parsed, and 702 of 704 BFI-2 administrations did; two failed all three attempts with a skipped or repeated item.
+- Every judge reply parsed.
+
+**Default pull** (shell-only baselines, no trait text):
+- BFI-2: C 94, A 96, N 21, E 81, O 66.
+- Scene judge: C 91, A 64-74, O 63-73, E 48-55, N 35-38.
+- An omitted domain shows the same pull, e.g. omitted C is judged 76-79.
+
+**Self-report**
+- It follows the text closely (r 0.84-0.93) but jumps in steps. For C, E and A, L1 already sits near the floor and H1 near the ceiling (C: L1 1, M 39, H1 95).
+- Leakage gap r(BFI-2) − r(IPIP) is 0.00-0.06, so self-report does not ride on item wording.
+
+**Scene judge** (judge_all, both judges agree closely; values are the pooled means):
+- **A** is close to the targets: 5, 6, 10, 25, 41, 70, 80, 81, 86.
+- **C** is pulled up. M lands at 71, while the story judge reads the same M text at 33-42. L1-L4 floor at 20-35, and H1 is already at 87.
+- **E** is pulled toward introversion: M at 29 (story judge 45-47), H1 at 49 and H4 at 79.
+- **N:** M at 39. L1-L4 sit at 19-25 (Gemma judges them lower than Qwen), and the steps jump from H1 (48) to H2 (79).
+- **O** is compressed to 22-68. The judges read A as O: A's written step correlates 0.55-0.63 with judged O, about as much as O's own step does (0.50-0.60).
+- **The pull lives in the acting step.** The story judge, reading the text directly, puts every domain on a graded 5-95 curve (r 0.92-0.97).
+
+**Other findings**
+- Preamble: paired effects are within ±5 points on M except N (+3 to +8), and the sign varies across domains. It does not meet DESIGN.md's bar of moving the default point toward 50, so **it is dropped**; stage 3 runs without it.
+- Persona copying: the 4-gram share is 8.7%, above SPEC 16.3's 5% band; the 5-gram share is 3.8%. Not yet examined.
+
+### Stage 3 (2026-10-24)
+
+Target ranges that no cell reaches within 8 points (pooled scene judge):
+- O: below 15 and above 75;
+- C: 45-60 and below 10;
+- E: about 40 and above 90;
+- A: 55-60;
+- N: 60-70 and below 10.
+
+New text is in paragraphs_v2/; v1 is not edited (SPEC D8). Writers and checkers follow writing_brief_v2.md and checker_brief_v2.md.
+- **Lean paragraphs M- and M+** for every domain, versions A and B, built on the v1 middle paragraph with frequency tilts. They are new steps between L1 and M and between M and H1, so M stays neutral.
+- **Stronger pole versions C and D** for low C, low N, high E and both O poles. They are four nested parts as before, but every part shows the tendency in what the person does or says in the moment, since private habits did not survive the acting step. The O text is kept apart from Agreeableness.
+- Each text is written as an honest description of the person; the mapping, not exaggerated text, absorbs the pull.
+
+Writing and checking:
+- Writers (Opus 5.5) never saw the items, the scenes or the results files. The lead linted their drafts (no problems) and built the blind files with scratchpad/make_blind_v2.py.
+- Blind lean ladders (checker ratings, versions A / B):
+  - every domain rose L1 < M- < M < M+ < H1, except O version A, where the draft M+ (70) passed H1 (68);
+  - M- fell at 30-36 and M+ at 64-70.
+- The strong versions reached the v1 step 4 anchors within 1-4 points:
+  - C low: 4-5;
+  - N low: 9 (v1 6-7);
+  - E high: 95;
+  - O high: 88-89 (v1 91-92);
+  - O low: 12-13 (v1 9).
+  The checkers did not push them further, since the brief asks for visibility, not extremity.
+- The checkers changed text after unblinding. None of these changes were re-rated blind; the run measures them:
+  - O: M+ A sentence 3 ("most nights" became "most weeks").
+  - Scene mirrors replaced:
+    - C low C part 2 (trash, s10);
+    - N low C part 2 (cancelled plans, s05);
+    - E high C part 4 (s05);
+    - O D part 3 (s16).
+  - Every held-out mirror removed:
+    - E lean A sentence 1 (h03);
+    - N lean A sentence 1 (h05);
+    - N low C part 3 (h05, h03);
+    - O C and D parts (h01, h03).
+
+    For the lean paragraphs this overrides the rule that they keep the v1 middle paragraph's situations.
+  - The lead replaced C low C part 3's first sentence. An announced catch-up day would be acted as a plan, which reads as high C.
+- **Held-out contamination in frozen v1 text** (found by the stage 3 checkers):
+  - E version A part 2 and mid A restate h03 (a stranger in a slow line);
+  - N version A carries h05's work message;
+  - O version B's documentary loosely mirrors h01;
+  - A's text mirrors s08 and s09 loosely.
+
+  Held-out results for those domains are to be reported by version.
+
+Measurement:
+- profiles_s3.json (make_profiles_s3.py) gives 16 profiles to every new cell, with v1 cells filling the other domains.
+- calib.py --profiles profiles_s3.json writes results/calib_s3.jsonl.
+- The mapping is then read from stage 2 and stage 3 together.
+
+**Stage 3 results** (jobs 23170815 and 23170816, 2026-10-25; reports in results/calib_s3_report.txt and results/mapping_report.txt):
+- All 3,840 character calls and all judge calls parsed. Self-report followed the new text, with BFI-2 r 0.86-0.90.
+- **Cross-domain leakage decides the analysis.**
+  - O's low version D made characters act by-the-book. Judged C rose by about 20 points: profiles with v1 C L1 were judged C 85-95 next to low-O D and about 20 next to high-O C.
+  - Raw cell means in stage 3 therefore drifted from stage 2. For example, v1 C L1 went from 37 to 69, because 4 of its 7 profiles drew low-O D.
+  - The story judge shows no such leak, so it comes from the acting step.
+- **mapping.py now fits an additive model** instead of using raw means. Each judged domain is regressed by least squares on every domain's (step, version) cells plus the judge model. A cell's level is its own-domain prediction with the other domains at their average v1 cell. Off-domain effects are reported per cell.
+- **O version D is excluded.** Its off-domain effects on C run 15-30 points, opposite to O. O version C is kept: its leak into A (−10 to −15 on the low side) is about the size of v1's.
+- Leaks that remain:
+  - A's low text lowers judged O (L4: −41), the stage 2 confound;
+  - low C and low N text raises judged C or N by 10-18;
+  - high E version C/D raises judged O by about 15.
+- Levels in average v1 context:
+  - The lean paragraphs move behavior less than they read (the acting compresses them), but they fill the middle: C M- 60 between L1 44 and M 74; A M- 42 and M+ 57 around M 52; E M- 24 and M+ 32 around M 33; N M+ 45.
+  - The strong pole versions extend the top ends: E H4* 84 (v1 80) and O H4* (C) 81 (v1 72).
+  - They do not move the low floors: C L4* 26, N L4* 18 and O L4* 19 all match v1. Judges rarely go below 15 for a clearly low C, N or O character.
+- **Nearest-cell error over targets 5-95:** largest O 14, C 15, E 11, A 10, N 15; mean |error| 2.8-5.0, against 4.5-7.3 after stage 2. What remains:
+  - the extreme targets (5-10 and 90-95);
+  - N 55-65, which falls between M+ 45 and H2/H3 76.
+
 ## MBTI persona pilot (mbti_pilot/, 2026-10-09)
 
 - Run before M1 at the team's request; kept in `mbti_pilot/`, outside the M1 layout, because it tests MBTI, not the Big Five design.
