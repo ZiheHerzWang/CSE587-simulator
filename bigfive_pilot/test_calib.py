@@ -123,3 +123,20 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             fn()
             print("ok", name)
+
+
+def test_gate_sampler_follows_spec_6_1_ranges_and_level_rules():
+    import random
+
+    import make_profiles_gate as G
+    rng = random.Random(1)
+    for _ in range(50):
+        for kind, (lo, hi, rule) in G.PAIRS.items():
+            pair = G.sample_pair(rng, lo, hi, rule)
+            a, b = (list(p.values()) for p in pair["people"])
+            assert all(5 <= x <= 95 for x in a + b) and all(25 <= x <= 75 for x in pair["m"])
+            assert abs(sum((x - y) ** 2 for x, y in zip(a, b)) ** 0.5 - pair["dist"]) < 1e-6 and lo <= pair["dist"] <= hi
+            same = sum(G.level(x) == G.level(y) for x, y in zip(a, b))
+            assert same >= 4 if rule == "share" else same <= 1
+    cells = [{"step": "L1", "measured": 30.0}, {"step": "M", "measured": 50.0}]
+    assert G.nearest(cells, 38)["step"] == "L1" and G.nearest(cells, 42)["step"] == "M"

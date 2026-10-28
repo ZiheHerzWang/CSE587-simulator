@@ -148,6 +148,40 @@ Measurement:
   - the extreme targets (5-10 and 90-95);
   - N 55-65, which falls between M+ 45 and H2/H3 76.
 
+### Stage 4 validation gate (2026-10-28)
+
+Job 23293136 (A40 interactive, 22 min). The report is in results/gate_report.txt.
+- Profiles: 40 fresh ones from SPEC 6.1, 10 draws of a similar and a dissimilar pair (make_profiles_gate.py, seed 5875). Each target takes the nearest mapping.json cell and a random version of it.
+- Scoring: gate.py. The scene judge is the mean of the two judge models.
+- All replies parsed.
+
+**Scene judge (behavior, the primary measure):**
+- r is 0.70-0.85 (bar 0.50) and ordered pairs 74-83%.
+- Mean signed error (measured − target):
+
+  | Domain | Targets below 35 | Targets above 65 |
+  |---|---|---|
+  | O | **+10.8** | +6.2 |
+  | C | +2.6 | +3.8 |
+  | E | +7.8 | +1.3 |
+  | A | −9.2 | +3.7 |
+  | N | +2.3 | +5.6 |
+
+- C, E, A and N pass. O fails by 0.8 points on the low side: Qwen judge +15.8, Gemma +5.8, held-out +25. The low end of O is still acted too open.
+- The mapping expected errors within ±2.3. Fresh combinations moved them by up to 9 points (A low −7, O low +9), which is the cross-domain leakage.
+- Individual-level error stays large (mean |error| 13-19), so the mapping is accurate on average, not per person.
+
+**BFI-2 (self-report) fails in every domain:**
+- r is 0.74-0.88, but ordered pairs are 79-86% (bar 90%).
+- The biases are large: C −21 / −25, E +21 / +21, A −14 / +21, O −15 / +13. N (−9 / +7) is the only domain within ±10.
+- This follows from choosing the text on behavior. For example, an average-E target gets H1 text because the acting pulls E down, and the self-report follows the written H1 instead. The story judge shows the same split (C −13 / −32).
+- So with persona text alone, behavior or self-report can be calibrated, not both. A persona validated by questionnaire would be miscalibrated in behavior, and the reverse. This is the result to report. The DESIGN gate's BFI-2 criteria cannot be met by a behavior-chosen mapping.
+
+**Status:** the behavior mapping is accepted for the simulation, with O's low end flagged. Options for O:
+- weight the Gemma judge;
+- write a stronger low-O text that does not leak into C or A;
+- accept a +10 bias at the low end.
+
 ## MBTI persona pilot (mbti_pilot/, 2026-10-09)
 
 - Run before M1 at the team's request; kept in `mbti_pilot/`, outside the M1 layout, because it tests MBTI, not the Big Five design.
