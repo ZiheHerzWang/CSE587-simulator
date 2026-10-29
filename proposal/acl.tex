@@ -92,7 +92,7 @@ Simulation runs (86 days, 4 agents) & 16--32 & planned \\ \bottomrule
 \section{Model}
 
 \subsection{Task Definition}
-In Part~2, each run starts from a draw of four target profiles $t\in[5,95]^5$, one per character. In each draw, one man--woman pair is similar (Euclidean distance 10--20 on the five percentiles) and the other is dissimilar (90--120); the draw also fixes a rent-notice condition. The output is the run's relationship record over 86 days: which pairs become couples, weekly ratings of closeness and romantic interest, renewal intentions, time spent together and conflicts. Part~1 supplies the personas: for each target, persona text $x$ whose judged behavior $b_d(x)$ satisfies $b_d(x)\approx t_d$ on every domain $d$.
+In Part~2, each run starts from a draw of four target profiles $t\in[5,95]^5$, one per character. In each draw, one man--woman pair is similar (Euclidean distance 10--20 on the five percentiles) and another is dissimilar (90--120); the draw also fixes a rent-notice condition. The output is the run's relationship record over 86 days: which pairs become couples, weekly ratings of closeness and romantic interest, renewal intentions, time spent together and conflicts. Part~1 supplies the personas: for each target, persona text $x$ whose judged behavior $b_d(x)$ satisfies $b_d(x)\approx t_d$ on every domain $d$.
 
 \subsection{Simulator}
 The simulator follows generative agents \citep{park2023generative}. The program owns all state: the clock (30-minute ticks inside each day's active hours), schedules, the apartment, bills and relationship status. The LLM only chooses actions from a menu of what is possible now, and speaks, texts, plans, reflects and answers surveys. Relationship status changes only by rule: an accepted invitation that actually takes place starts dating, a couple forms only when one partner proposes and the other accepts, and either partner can end it. On day 38 every roommate receives the rent notice: a 20\% increase or no increase.
@@ -112,7 +112,7 @@ We correct only the input, since rescaling outputs or fine-tuning would hide the
 \label{fig:curves}
 \end{figure*}
 
-\subsection{Default Pull in the Acting Step}
+\subsection{Drift in the Acting Step}
 With no trait text, judges place behavior at C 91 and A 64--74; with trait text, the middle C and E texts are acted far from where they read (Figure~\ref{fig:curves}). A second round of text filled most gaps and exposed leakage between domains: one low-O version made characters act by the book and raised judged C by about 20 points, so we dropped it.
 
 \subsection{Held-Out Validation}
@@ -123,7 +123,7 @@ On 40 new profiles drawn with the study's own sampling procedure, calibrated tex
 \item Retest: with a new seed, the retest correlation is $r=.90$--$.98$, and 77--93\% of each character's error recurs, so measuring each persona before use should reduce it.
 \item Self-report: BFI-2 answers miss by up to 25 points; in our data, one text cannot put both behavior and self-report on target.
 \end{itemize}
-For Part~2, pairs whose targets differ by 40 or more points on a domain behave in the intended order 94--99\% of the time, which suggests that partners in dissimilar pairs will behave differently, as designed.
+For Part~2, two characters whose targets differ by 40 or more points on a domain are ordered as intended 94--99\% of the time, which suggests that partners in dissimilar pairs will behave differently, as designed.
 
 \begin{table}[t]
 \centering
@@ -167,7 +167,7 @@ vLLM, PyTorch, bge-m3 embeddings and NumPy/statsmodels on NCSA Delta GPUs.
 \section{Project Plan}
 
 \begin{itemize}[itemsep=3pt,topsep=4pt]
-\item \textbf{Oct 29--Nov 6 (Kyuhyeok): finish Part~1.} Run the baselines and ablations on the 40 held-out profiles, write a low-O version that does not leak into C or A, and measure the study personas before use. \emph{Checkpoint:} frozen study personas.
+\item \textbf{Oct 29--Nov 6 (Kyuhyeok): finish Part~1.} Run the baselines and ablations on the 40 held-out profiles, write a low-O version that does not leak into other domains, and measure the study personas before use. \emph{Checkpoint:} frozen study personas.
 \item \textbf{Oct 29--Nov 13 (Zihe): four-person engine,} extended from our two-person pilots, with the 86-day calendar, shared rooms and bills, relationship actions and the rent notice. \emph{Checkpoint:} scripted runs replay and resume identically.
 \item \textbf{Nov 9--22 (both): LLM agents and pilots.} Add memory, plans, conversation, texting and surveys; run four 10-day pilots and check fidelity. \emph{Checkpoint:} run count and length fixed by cost (86 days, or 30--50).
 \item \textbf{Nov 23--Dec 7 (both): main study.} Zihe runs 8--16 draws $\times$ 2 notices (16--32 runs) plus a few uncalibrated-persona runs; Kyuhyeok tests H1, then H4, and H2--H3 if power permits. \emph{Checkpoint:} effects set against human benchmarks.
