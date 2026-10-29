@@ -68,9 +68,9 @@ Persona text units & 150 & done \\
 Scenes (held out) & 21 (5) & done \\
 Calibration characters & 512 & done \\
 Character calls (scenes, surveys) & 12{,}288 & done \\
-Validation characters (calls) & 40 (960) & done \\
-Judge ratings, 2 judge models & 3{,}248 & done \\
-Observer forms, 2 judge models & 1{,}100 & done \\
+Validation characters, test + retest & 40 (1{,}920 calls) & done \\
+Judge ratings, 2 judge models & 3{,}488 & done \\
+Observer forms, 2 judge models & 1{,}179 & done \\
 Simulation runs (86 days, 4 agents) & 16--32 & planned \\ \bottomrule
 \end{tabular}
 \caption{Data created by the project.}
@@ -109,6 +109,12 @@ A second round of text filled the gaps and extended the high ends. The pilot als
 \item \textbf{Judges.} The two judge families agree almost perfectly per character ($r=.94$--$.98$).
 \item \textbf{Observer form.} A judge-filled observer version of the BFI-2, with ``no evidence'' allowed per item, reproduces the correlations ($r=.70$--$.84$). It spreads absolute levels further, so the size of the bias depends on the instrument while the ranking does not.
 \item \textbf{Self-report.} BFI-2 self-reports of the same calibrated characters miss by up to 25 points. Calibrating behavior and self-report with one text is impossible.
+\item \textbf{Retest.} We played the same 40 personas again with a new sampling seed; no reply repeated.
+\begin{itemize}
+\item Their behavior was rated almost the same both times (retest $r=.90$--$.98$).
+\item 77--93\% of each character's error against its target recurred in both runs, with only 4--8 points of run-to-run noise. Where a persona misses is fixed by its particular combination of texts, not by chance.
+\item Neither the character's background nor the additive leakage model explains much of this error.
+\end{itemize}
 \end{itemize}
 
 \begin{table}[t]
@@ -145,6 +151,8 @@ Each metric is computed on four measures: the scene judges (all and held-out sce
 \end{itemize}
 A shared ``you are not an assistant'' preamble was also tested and dropped, since it did not move the default.
 
+Because a persona's behavior is this repeatable, the remaining per-person error can be removed by \textbf{measuring before use}. For each study persona, a few candidate text combinations near its target are played on the 16 main scenes, and the closest one is kept. It is then checked on the held-out scenes and a new seed, so that the choice is not fitted to the judge. The analysis also uses each persona's measured profile, not only its target.
+
 \paragraph{Part 2: Does similarity drive pairing?} Each personality draw yields one similar man--woman pair (Euclidean distance 10--20 on the five percentiles) and one dissimilar pair (90--120), and each draw is run under both rent notices.
 \begin{itemize}
 \item \textbf{Primary outcome (H1):} whether a pair becomes a mutually confirmed couple, compared between similar and dissimilar pairs with logistic regression that holds both partners' trait levels constant.
@@ -159,7 +167,7 @@ The baselines are runs with uncalibrated personas, which test whether calibratio
 
 The final report is due December 13.
 \begin{itemize}
-\item \textbf{Persona calibration, done to Nov~6} (Kyuhyeok). Finish the observer-form cross-check, strengthen the low end of O, and freeze the persona bank and mapping.
+\item \textbf{Persona calibration, done to Nov~6} (Kyuhyeok). The observer-form check and the retest are done. Add measure-and-select for study personas, strengthen the low end of O, and freeze the persona bank and mapping.
 \item \textbf{Simulator and pilot runs, Oct~29--Nov~22} (Zihe for the engine, Kyuhyeok for persona integration and fidelity metrics). Extend our two-person pilots to the four-person apartment with program-owned state and replay tests. Add LLM agents and memory, run 10-day pilots, check in-simulation fidelity, and measure the cost per run.
 \item \textbf{Main study and analysis, Nov~23--Dec~7} (Zihe runs, Kyuhyeok analysis). Run as many full runs as the budget allows (16--32), then test H1 and H4, and H2--H3 if power permits.
 \item \textbf{Report, Dec~8--13} (both).
