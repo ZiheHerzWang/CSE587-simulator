@@ -27,18 +27,18 @@
 \maketitle
 
 \begin{abstract}
-Do people with similar personalities pair up? Human evidence is mixed, and the decisive experiment, assigning personalities to strangers who then live together for months, cannot be run with people. LLM agent simulations can run it, but only if an agent given a personality behaves that way. With an open-weight LLM it does not by default: characters drift toward the model's own conscientious, introverted default, although judges reading their persona text place it as intended. We therefore first calibrate Big Five persona text on behavior. On 40 held-out profiles, judged behavior tracks the targets ($r=.70$--$.85$) with mean signed error within $\pm10$ percentile points in four of five domains, while the same characters' questionnaire answers miss by up to 25 points. With these personas, we will simulate four strangers sharing an apartment for 86 days. We will test whether personality similarity predicts which man--woman pair becomes a couple, and compare the effect with human benchmarks.
+Do people with similar personalities pair up? Human evidence is mixed, and a controlled experiment, assigning personalities to strangers who then live together for months, cannot be run with people. LLM agent simulations can run an analogue with agents, but only if an agent given a personality behaves that way. With an open-weight LLM it does not by default: characters act more conscientious and less extraverted than their persona text says, although judges reading the text place it as intended. We therefore first calibrate Big Five persona text on behavior. On 40 held-out profiles, judged behavior tracks the targets ($r=.70$--$.85$) with mean signed error within $\pm10$ percentile points in four of five domains, while the same characters' questionnaire answers miss by up to 25 points. With these personas, we will simulate four strangers sharing an apartment for 86 days. We will test whether personality similarity predicts which man--woman pair becomes a couple, and compare the effect with human benchmarks.
 \end{abstract}
 
 \section{Introduction}
 
-Do people with similar personalities pair up? Similarity--attraction is one of social psychology's oldest hypotheses, yet the evidence splits by setting. In a meta-analysis, actual similarity predicted attraction ($r=.47$), mainly when people had interacted little or not at all, and not within existing relationships \citep{montoya2008actual}. Real partners are only weakly alike in personality, e.g.\ $r=.08$ for extraversion \citep{horwitz2023evidence}. The decisive experiment cannot be run with people: assign personalities at random to strangers, have them live together for months, and see who pairs up.
+Do people with similar personalities pair up? Similarity--attraction is a long-standing hypothesis in social psychology, yet the evidence splits by setting. In a meta-analysis, actual similarity predicted attraction ($r=.47$), mainly when people had interacted little or not at all, and not within existing relationships \citep{montoya2008actual}. Real partners are only weakly alike in personality, e.g.\ $r=.08$ for extraversion \citep{horwitz2023evidence}. A controlled experiment cannot be run with people: assign personalities at random to strangers, have them live together for months, and see who pairs up.
 
-LLM agent simulations can run it. Generative agents plan, remember and socialize over many simulated days \citep{park2023generative}, and such simulations promise controlled experiments on questions that are hard to study with people \citep{anthis2025position}. Our final goal is one such experiment. Four strangers, two men and two women, share a Pittsburgh apartment for 86 simulated days. We ask whether personality similarity predicts which man--woman pair becomes a couple, and how a rent increase announced on day 38 changes the group.
+LLM agent simulations can run an analogue of it with agents. Generative agents plan, remember and socialize in a simulated town \citep{park2023generative}, and such simulations promise controlled experiments on questions that are hard to study with people \citep{anthis2025position}. Our final goal is one such experiment. Four strangers, two men and two women, share a Pittsburgh apartment for 86 simulated days. We ask whether personality similarity predicts which man--woman pair becomes a couple, and how a rent increase announced on day 38 changes the group.
 
 The experiment is meaningful only if an agent given a personality behaves that way. Today a persona is usually checked with a personality questionnaire \citep{serapiogarcia2025psychometric,jiang2024personallm}. Those answers drift toward socially desirable ones \citep{salecha2024large} and do not predict what the model does \citep{han2026personality,ai2024self}.
 
-We describe personality by the Big Five domains, named as in the BFI-2 \citep{soto2017next}: Open-Mindedness (O), Conscientiousness (C), Extraversion (E), Agreeableness (A) and Negative Emotionality (N). Each domain is a percentile among US adults aged 18--25. Our pilot shows that persona text alone does not set these percentiles. Characters drift toward the model's own default, more conscientious and less extraverted than written, although judges who read the text place it as intended (Figure~\ref{fig:curves}). The pull arises when the model \emph{acts}, not when it reads.
+We describe personality by the Big Five domains, named as in the BFI-2 \citep{soto2017next}: Open-Mindedness (O), Conscientiousness (C), Extraversion (E), Agreeableness (A) and Negative Emotionality (N). Each domain is a percentile among US adults aged 18--25. Our pilot shows that persona text alone does not set these percentiles. Characters act more conscientious and less extraverted than written, although judges who read the text place it as intended (Figure~\ref{fig:curves}). The pull arises when the model \emph{acts}, not when it reads.
 
 The project therefore has two parts. \textbf{Part~1}, now largely done, calibrates persona text on behavior. \textbf{Part~2}, the goal, runs the roommate study with calibrated personas.
 
@@ -46,26 +46,26 @@ If the project succeeds, it will contribute:
 \begin{itemize}
 \item a controlled test of similarity--attraction in a long-horizon LLM society, with effect sizes set against human benchmarks. Whether the agents reproduce, exaggerate or miss the human pattern shows how far such simulations can stand in for human studies;
 \item behavior-calibrated Big Five personas, validated on held-out profiles, which make personality a usable experimental variable in agent simulations;
-\item evidence that questionnaire validation misleads: the self-reports of behavior-calibrated characters miss their targets by up to 25 points.
+\item evidence that questionnaire validation can mislead: the self-reports of behavior-calibrated characters miss their targets by up to 25 points.
 \end{itemize}
 
 \section{Related Work}
 
 \subsection{Similarity and Attraction in People}
-Across 313 studies, actual similarity predicts attraction after no or brief interaction but not in existing relationships, where perceived similarity matters more \citep{montoya2008actual}. Partners are less alike in personality than in values or education \citep{horwitz2023evidence}. We test which pattern an LLM society shows when personalities are set by design and the agents live together.
+Across 313 studies, actual similarity predicts attraction after no or brief interaction but not in existing relationships \citep{montoya2008actual}. Partners are less alike in personality than in values or education \citep{horwitz2023evidence}. We test which pattern an LLM society shows when personalities are set by design and the agents live together.
 
 \subsection{Generative Agents and Social Simulation}
-\citet{park2023generative} combine memory, reflection and planning so that 25 agents sustain believable daily lives, and our simulator adopts their design. Their agents' personalities come from free-text seeds that are never measured, and instruction tuning made the agents overly cooperative. \citet{anthis2025position} argue that such simulations are promising once challenges such as bias, sycophancy and generalization are met; controllable personality is one prerequisite. \citet{li2024measuring} show that persona instructions decay over long dialogs, a risk over 86 days.
+\citet{park2023generative} combine memory, reflection and planning so that 25 agents sustain believable daily lives, and our simulator adopts their design. Their agents' personalities come from free-text seeds that are never measured, and the authors note that instruction tuning seemed to make the agents overly cooperative. \citet{anthis2025position} argue that such simulations are promising once challenges such as bias, sycophancy and generalization are met; controllable personality is one prerequisite. \citet{li2024measuring} show that persona instructions decay over long dialogs, a risk over 86 days.
 
 \subsection{Personality in LLMs: Self-Report vs.\ Behavior}
-\citet{serapiogarcia2025psychometric} shape trait levels with adjective-marker prompts, and PersonaLLM \citep{jiang2024personallm} shows that Big Five personas report matching BFI scores. Both validate mostly through self-report. LLMs answer Big Five items in socially desirable ways \citep{salecha2024large}. \citet{ai2024self} and \citet{han2026personality} find that questionnaire answers and scenario choices disagree, and that persona injection moves self-reports far more than behavior. InCharacter \citep{wang2024incharacter} instead has an LLM score interviews of role-playing agents, the closest analogue to our observer form. We turn the diagnosis into a remedy by calibrating the text on behavior.
+\citet{serapiogarcia2025psychometric} shape trait levels with adjective-marker prompts, and PersonaLLM \citep{jiang2024personallm} shows that Big Five personas report matching BFI scores. Both validate mainly with questionnaires and generated text rather than behavior in interaction. LLMs answer Big Five items in socially desirable ways \citep{salecha2024large}. \citet{ai2024self} find that questionnaire answers and scenario choices disagree, and \citet{han2026personality} find that persona injection moves self-reports far more than behavior. InCharacter \citep{wang2024incharacter} instead has an LLM score interviews of role-playing agents, the closest analogue to our observer form. We turn the diagnosis into a remedy by calibrating the text on behavior.
 
 \section{Data}
 \label{sec:data}
 
 No existing dataset fits the task, so we build one (Table~\ref{tab:data}).
 \begin{itemize}
-\item Simulation world (Part~2): four fixed character backgrounds (job, room, schedule, interests), a one-bathroom apartment, an 86-day calendar with fixed events, and two versions of the day-38 rent notice. Logs record every action, message and survey answer and replay exactly.
+\item Simulation world (Part~2): four fixed character backgrounds (job, room, schedule, interests), a one-bathroom apartment, an 86-day calendar with fixed events, and two versions of the day-38 rent notice. Logs will record every action, message and survey answer so that any run can be replayed.
 \item Persona text bank (Part~1): per domain, nine nested steps from strongest low (L4) to strongest high (H4) plus lean and ``in-the-moment'' versions, written by an LLM agent, revised by an adversarial checker and linted against trait words and questionnaire echoes.
 \item Scenes and instruments (Part~1): 21 everyday roommate situations, five of them held out. Characters also answer the BFI-2, scored against US norms for ages 18--25 \citep[n=3{,}055;][]{soto2019replicable}.
 \end{itemize}
@@ -100,7 +100,7 @@ The simulator follows generative agents \citep{park2023generative}. The program 
 \subsection{Characters, Judges and Calibration}
 Qwen3.6-35B-A3B plays every character (vLLM, temperature 0.7). Two judges decode greedily with no persona: Qwen3.6, and Gemma~4 31B from a different family. A judge reads a character's 21 scene replies and rates each domain as a percentile; a second prompt fills the BFI-2 in observer wording.
 
-We correct only the input, since rescaling outputs or fine-tuning would hide the bias while the characters still act agreeable and tidy. We measure every text cell in at least 16 profiles and fit an additive least-squares model that separates each cell's own effect from its leakage into other domains. Each target then takes the nearest cell. Finally, we measure each study persona before use: we keep the closest of a few candidate combinations and check it on held-out scenes with a new seed.
+We correct only the input, since rescaling outputs or fine-tuning would hide the bias while the characters still act agreeable and tidy. We measure every text cell in at least 16 profiles and fit an additive least-squares model that separates each cell's own effect from its leakage into other domains. Each target then takes the nearest cell. Finally, each study persona will be measured before use: we keep the closest of a few candidate combinations and check it on held-out scenes with a new seed.
 
 \section{Preliminary Results}
 \label{sec:prelim}
@@ -108,22 +108,22 @@ We correct only the input, since rescaling outputs or fine-tuning would hide the
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.92\textwidth]{figure/curves.pdf}
-\caption{Characters drift toward the model's default when they act, not when their text is read. Mean percentile by written step for 160 characters with uncalibrated text. Orange: a judge reads the text. Blue: judges read the replies to 21 scenes. Green: BFI-2 self-report. At the middle step, C text that reads at the 38th percentile is acted at the 71st, and E text that reads at the 46th is acted at the 28th.}
+\caption{Behavior departs from the persona text, while the text itself is read as written. Mean percentile by written step for 160 characters with uncalibrated text. Orange: a judge reads the text. Blue: judges read the replies to 21 scenes. Green: BFI-2 self-report. At the middle step, C text that reads at the 38th percentile is acted at the 71st, and E text that reads at the 46th is acted at the 28th.}
 \label{fig:curves}
 \end{figure*}
 
 \subsection{Default Pull in the Acting Step}
-With no trait text, judges place behavior at C 91 and A 64--74; with trait text, the middle C and E texts are acted far from where they read (Figure~\ref{fig:curves}). A second round of text filled the gaps and exposed leakage between domains: one low-O version made characters act by the book and raised judged C by about 20 points, so we dropped it.
+With no trait text, judges place behavior at C 91 and A 64--74; with trait text, the middle C and E texts are acted far from where they read (Figure~\ref{fig:curves}). A second round of text filled most gaps and exposed leakage between domains: one low-O version made characters act by the book and raised judged C by about 20 points, so we dropped it.
 
 \subsection{Held-Out Validation}
 On 40 new profiles drawn with the study's own sampling procedure, calibrated text controls behavior but not self-report (Table~\ref{tab:gate}).
 \begin{itemize}
 \item Behavior: targets and behavior correlate at $r=.70$--$.85$, and the mean signed error stays within $\pm10$ on both sides for C, E, A and N. O misses by 0.8 points on its low side.
 \item Measurement: the two judges agree per character ($r=.94$--$.98$), and the observer form gives the same correlations.
-\item Retest: with a new seed, the retest correlation is $r=.90$--$.98$, and 77--93\% of each character's error recurs, so measuring before use can remove it.
+\item Retest: with a new seed, the retest correlation is $r=.90$--$.98$, and 77--93\% of each character's error recurs, so measuring each persona before use should reduce it.
 \item Self-report: BFI-2 answers miss by up to 25 points; in our data, one text cannot put both behavior and self-report on target.
 \end{itemize}
-For Part~2, pairs whose targets differ by 40 or more points on a domain behave in the intended order 94--99\% of the time, so the similar and dissimilar pairs will differ in behavior as designed.
+For Part~2, pairs whose targets differ by 40 or more points on a domain behave in the intended order 94--99\% of the time, which suggests that partners in dissimilar pairs will behave differently, as designed.
 
 \begin{table}[t]
 \centering
@@ -153,7 +153,7 @@ Each personality draw runs twice, once under each rent notice, with the same see
 \item H3: the similarity effect in H1 differs between the two notices.
 \item H4: smaller personality distance predicts higher mutual closeness (weeks 9--12) across all six pairs.
 \end{itemize}
-A secondary logistic regression holds both partners' trait levels constant. We read the effects against the human benchmarks above: a strong similarity effect after months of shared living, where real partners show little, would mean that the agents exaggerate a stereotype. Two further comparisons check the setup. Runs with uncalibrated personas test whether calibration changes the conclusion, and in-simulation markers (time in shared space, conversations started, plans kept) test whether Part~1's control survives 86 days.
+A secondary logistic regression holds both partners' trait levels constant. We read the effects against the human benchmarks above: a strong similarity effect after months of shared living, where real partners show little, would suggest that the agents exaggerate a stereotype. Two further comparisons check the setup. Runs with uncalibrated personas test whether calibration changes the conclusion, and in-simulation markers (time in shared space, conversations started, plans kept) test whether Part~1's control survives 86 days.
 
 \subsection{Part 1: Remaining Evaluation}
 For each domain we report Pearson $r$ with the target, the share of pairs ordered as their targets, the mean signed error below the 35th and above the 65th percentile, and cross-domain leakage. Each is computed for the scene judges (all and held-out scenes), the observer form and self-report, with the judge reading the text itself as the ceiling. The baselines are uncalibrated text, the study's original three-level adjective lines in the style of \citet{serapiogarcia2025psychometric}, and a mapping chosen by BFI-2 score. Ablations drop the lean steps, the in-the-moment versions, the leakage model and measuring before use, one at a time.
@@ -169,11 +169,10 @@ vLLM, PyTorch, bge-m3 embeddings and NumPy/statsmodels on NCSA Delta GPUs.
 \begin{itemize}[itemsep=3pt,topsep=4pt]
 \item \textbf{Oct 29--Nov 6 (Kyuhyeok): finish Part~1.} Run the baselines and ablations on the 40 held-out profiles, write a low-O version that does not leak into C or A, and measure the study personas before use. \emph{Checkpoint:} frozen study personas.
 \item \textbf{Oct 29--Nov 13 (Zihe): four-person engine,} extended from our two-person pilots, with the 86-day calendar, shared rooms and bills, relationship actions and the rent notice. \emph{Checkpoint:} scripted runs replay and resume identically.
-\item \textbf{Nov 9--22 (both): LLM agents and pilots.} Add memory, plans, conversation, texting and surveys; run four 10-day pilots and check fidelity. \emph{Checkpoint:} cost per simulated day; run length and count fixed.
+\item \textbf{Nov 9--22 (both): LLM agents and pilots.} Add memory, plans, conversation, texting and surveys; run four 10-day pilots and check fidelity. \emph{Checkpoint:} run count and length fixed by cost (86 days, or 30--50).
 \item \textbf{Nov 23--Dec 7 (both): main study.} Zihe runs 8--16 draws $\times$ 2 notices (16--32 runs) plus a few uncalibrated-persona runs; Kyuhyeok tests H1, then H4, and H2--H3 if power permits. \emph{Checkpoint:} effects set against human benchmarks.
 \item \textbf{Dec 8--13 (both): final report,} due Dec 13.
 \end{itemize}
-If full runs cost too much, we shorten them to 30--50 days and keep H1 as the primary test.
 
 \bibliography{custom}
 \bibliographystyle{acl_natbib}
