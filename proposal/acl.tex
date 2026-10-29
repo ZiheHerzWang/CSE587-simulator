@@ -41,11 +41,11 @@ LLM social simulations often assign personality traits through persona descripti
 
 If we tell an LLM agent that it is a disorganized introvert, does it behave like one, day after day, in front of other agents? The answer matters because LLM agents now stand in for people in social simulations, such as generative agents that plan, remember and socialize in a small town \citep{park2023generative}. Such simulations promise cheap experiments on questions that are hard to study with people \citep{anthis2025position}, but only if an agent's traits can be set like an experimental variable.
 
-Today a persona is usually written in a few lines and checked with a personality questionnaire \citep{serapiogarcia2025psychometric,jiang2024personallm}. That check is weak. LLM self-reports drift toward socially desirable answers \citep{salecha2024large} and do not predict what the model does \citep{han2026personality,ai2024self}, and instruction-tuned agents pull toward an ``overly cooperative'' default \citep{park2023generative}. A simulation built on such personas may study the model's default instead of the personalities it was given.
+Personality is commonly described by the Big Five domains, named here as in the BFI-2 \citep{soto2017next}: Open-Mindedness (O), Conscientiousness (C), Extraversion (E), Agreeableness (A) and Negative Emotionality (N). In LLM simulations, a persona is usually written in a few lines and checked with a personality questionnaire \citep{serapiogarcia2025psychometric,jiang2024personallm}. That check is weak. LLM self-reports drift toward socially desirable answers \citep{salecha2024large} and do not predict what the model does \citep{han2026personality,ai2024self}, and instruction-tuned agents pull toward an ``overly cooperative'' default \citep{park2023generative}. A simulation built on such personas may study the model's default instead of the personalities it was given.
 
 Our key observation, from pilot data (Section~\ref{sec:prelim}), is that the default pull arises when the model \emph{acts}, not when it reads. Judges place our persona text where it was written. The characters' behavior, however, drifts toward high Conscientiousness and low Extraversion (Figure~\ref{fig:curves}).
 
-Part~1 therefore calibrates persona text on behavior. The input is a target profile of five human-norm percentiles, e.g.\ \{O 55, C 10, E 83, A 13, N 63\}. Part~1 selects text so that the character behaves at those percentiles. This example character answered a Sunday-evening scene with ``I ignore the trash and the looming deadline \ldots{} I accept the movie invitation before he even finishes asking.'' Two judges rated it at C 10--15 and E 85--90.
+Part~1 therefore calibrates persona text on behavior. The input is a target profile: for each domain, a percentile among US adults aged 18--25 (50 is typical), e.g.\ \{O 55, C 10, E 83, A 13, N 63\}. Part~1 selects text so that the character behaves at those percentiles. This example character answered a Sunday-evening scene with ``I ignore the trash and the looming deadline \ldots{} I accept the movie invitation before he even finishes asking.'' Two judges rated it at C 10--15 and E 85--90.
 
 Part~2, our final goal, uses these personas in an 86-day generative-agents simulation. Four strangers, two men and two women, share a Pittsburgh apartment. We ask whether personality \emph{similarity} predicts which man--woman pair becomes a couple, and how a rent increase on day 38 changes group cohesion. Human data give benchmarks. Actual similarity predicts attraction ($r=.47$), mainly when people have interacted little \citep{montoya2008actual}. Real partners are only weakly similar in personality ($r=.08$ for extraversion; \citealp{horwitz2023evidence}).
 
@@ -132,7 +132,7 @@ Simulation runs (86 days, 4 agents) & 16--32 & planned \\ \bottomrule
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{figure/curves.pdf}
+\includegraphics[width=0.92\textwidth]{figure/curves.pdf}
 \caption{Characters drift toward the model's default when they act, not when their text is read. Mean percentile by written step for 160 characters with uncalibrated text. Orange: a judge reads the text. Blue: judges read the replies to 21 scenes. Green: BFI-2 self-report. At the middle step, C text that reads at the 38th percentile is acted at the 71st, and E text that reads at the 46th is acted at the 28th.}
 \label{fig:curves}
 \end{figure*}
@@ -182,7 +182,7 @@ Bias, BFI-2, $>65$ & +13 & $-25$ & +21 & +21 & +7 \\ \bottomrule
 \item the mean signed error below the 35th and above the 65th percentile (bar $\pm10$);
 \item cross-domain leakage, and the share of replies that copy a 4-gram of persona text.
 \end{itemize}
-Each metric is computed for the scene judges (all and held-out scenes), the observer form and self-report. The story judge, which reads the text itself, gives the ceiling.
+Each is computed for the scene judges (all and held-out scenes), the observer form and self-report, with the story judge, which reads the text itself, as the ceiling.
 
 We compare against three baselines:
 \begin{itemize}
@@ -213,12 +213,12 @@ Runs with uncalibrated personas test whether calibration changes the conclusion;
 
 \section{Project Plan}
 
-\begin{itemize}
+\begin{itemize}[itemsep=3pt,topsep=4pt]
 
 \item \textbf{Oct 29--Nov 6 (Kyuhyeok): finish Part~1.} Run the three baselines and four ablations on the 40 held-out profiles. Write a low-O version that does not leak into C or A. Measure before use to pick the study personas. \emph{Checkpoint:} Part~1 result tables; frozen study personas with measured profiles.
-\item \textbf{Oct 29--Nov 13 (Zihe): four-person engine,} extended from our two-person pilots. It covers the 86-day calendar, shared rooms and bills, dating actions (ask out, confirm a couple, break up) and the day-38 rent notice. \emph{Checkpoint:} with scripted agents, the same seed gives identical logs and a stopped run resumes identically.
+\item \textbf{Oct 29--Nov 13 (Zihe): four-person engine,} extended from our two-person pilots. It covers the 86-day calendar, shared rooms and bills, dating actions (ask out, confirm a couple, break up) and the day-38 rent notice. \emph{Checkpoint:} scripted runs replay and resume identically.
 \item \textbf{Nov 9--22 (both): LLM agents and pilots.} Add memory, daily plans, conversation, texting and surveys. Run four 10-day pilots and check in-simulation fidelity. \emph{Checkpoint:} GPU cost per simulated day measured; run length and count fixed.
-\item \textbf{Nov 23--Dec 7 (Zihe: runs; Kyuhyeok: analysis): main study.} Run 8--16 draws $\times$ 2 rent notices (16--32 runs), plus a few runs with uncalibrated personas, and extract outcomes from the logs. Test H1 by logistic regression, then H4, and H2--H3 if power permits. \emph{Checkpoint:} results set against human effect sizes.
+\item \textbf{Nov 23--Dec 7 (Zihe: runs; Kyuhyeok: analysis): main study.} Run 8--16 draws $\times$ 2 rent notices (16--32 runs) plus a few uncalibrated-persona runs. Test H1 by logistic regression, then H4, and H2--H3 if power permits. \emph{Checkpoint:} results set against human effect sizes.
 \item \textbf{Dec 8--13 (both): final report,} due Dec 13.
 \end{itemize}
 
