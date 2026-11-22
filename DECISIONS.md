@@ -1,5 +1,75 @@
 # Decisions
 
+## Direction: persona fidelity and fine-tuning (2026-11-21; instructor feedback, user decision)
+
+- The instructor's feedback on the proposal: its central question was human social behavior (who pairs with whom), not LLMs. Part 1 was also mostly done, which left too little work for two people. Studying how to make LLM agents carry their assigned personalities, and comparing methods for it, is in scope. The roommate simulation stays as the testbed. The similarity-attraction hypotheses (H1-H4), the rent notice and couple formation are dropped as research questions.
+- The question changes to three parts:
+  1. Does an assigned Big Five level (a percentile, not just high vs low) show in behavior?
+  2. Does it hold during sustained interaction with other agents? If it drifts, toward the model's default or toward the partner?
+  3. Which method keeps it there?
+- The proposed method: fine-tune the character model so that plain persona text is acted at its written level, which removes the default pull at its source. The behavior-calibrated text (stages 2-4) becomes the strong prompt-level baseline. The training signal is the judged behavior, never questionnaire items: self-report missed by up to 25 points in the gate, and the Personality Illusion paper shows that persona prompts move self-report, not behavior.
+- First steps, in order:
+  1. Check that a dense training model shows the default pull.
+  2. Build a per-reply judge as the training signal.
+  3. Run a duo_town drift pilot.
+  4. Then best-of-n SFT and DPO.
+- Training model: OLMo 3 7B Instruct (allenai/Olmo-3-7B-Instruct, revision 6e5971d). It is dense and ungated, and its family differs from both judges. Its SFT (e1452fc) and DPO (b33130b) checkpoints are public too, so the pull can be traced through post-training. All three are pinned in calib.py and stored under /work/nvme/bbmr/kseo1/models.
+- OLMo 3's chat template writes its own system turn when none is given ("You are a helpful function-calling AI assistant. ..."). OLMo characters get an empty system turn instead (calib.SYSTEM). That is as close as the template allows to Qwen's prompts, which have no system turn.
+- Default-pull check (make_profiles_pull.py, pull_compare.py): the 176 no-preamble stage 2 profiles, played by each OLMo stage, then judged by Qwen and Gemma. Qwen's stage 2 run is the reference: at M, C text read at 38 is acted 33 points higher, and E text read at 46 is acted 18 lower.
+- Per-reply judge (prompts.reply_judge_prompt, kind judge_reply, reply_judge.py): one scene reply rated alone, with the scene judge's ask. It is checked on copies of the gate, the gate retest and stage 3 replies (results/reply_*.jsonl), so the original results and their versions files stay untouched. The checks:
+  - aggregated over a person's scenes, does it agree with the scene judge?
+  - do the two judges agree on single replies?
+  - how much do two samples of the same persona and scene differ? That spread is what a best-of-n pick has to choose from.
+
+### Build-out with agents (2026-11-22; the user leads; Claude coordinates subagents)
+
+- duo_town is not used for the new question. It was built for the relationship question, it holds about 13 conversation calls in 4 days, and its persona carries romance, giving-style and MBTI text. The interaction experiment is drift_pilot/, a structured dyadic protocol:
+  - each day: 4 seeded conversations of at most 12 lines;
+  - a daily memory note carried forward;
+  - night probes that never enter memory;
+  - crossed partners (E/A high, E/A low) and a solo condition.
+- Night probes are 9 scenes that do not name the roommate: s03 s05 s07 s13 h01-h05. After days with one partner, roommate scenes measure the relationship rather than the trait. A held-out-only night judge is kept as a check. Caveat: O, C and A have only one aimed probe each.
+- Partner personas are measured before use, with Qwen as the character model:
+  - candidates: 7, from select_partners.py with O/C/N text equal within a matched pair;
+  - measurement: judge_all, both judges, 4 shells each.
+- With identical O text, the high-E/A partner was judged 31-44 points more open than the low one. So equal text does not give equal measured behavior.
+- The rule's pick (PH3-PL2) had a weak E contrast (low partner E 52). The coordinator forced PH3-PL4 instead (partners.json, "forced"):
+  - E: 93 vs 9;
+  - A: 73 vs 19;
+  - measured O/C/N gap: O 10, C 5, N 14.
+  An OLMo drift run needs its own partner measurement.
+- Seeds are drawn stratified, 4 per primary aim per run, and both partner conditions of a focal and seed share them. The baseline for "change from day 0" is the mean of the focal's three conditions' day 0.
+- Situation pools:
+  - written: 40 seeds (drift_pilot/situations.json), 150 training situations (bigfive_pilot/scenes_train.json), 20 solo moments (drift_pilot/solo.json);
+  - checked: check_situations.py, IDF-weighted overlap at 0.18, calibrated between distinct scenes and paraphrases;
+  - reviewed by an adversarial checker (situations_review.md). It replaced 8 seeds and 26 training items: c12 ~ h02, t050 ~ s13 and t059 ~ s02 were paraphrases, and three training items shared a seed's core.
+- The first training run had frozen its scene copy before that review. select.py drops items on scenes whose text changed (stale_scenes; 766 items on 26 scenes in that run).
+- Baseline methods (methods.py, methods.md, profiles_methods.json, 240 profiles):
+  - numeric, Big5-Scaler;
+  - adjective markers, Serapio-Garcia et al., matching the released prompts character for character;
+  - PersonaLLM;
+  - BFI-2 statements, filled in at run time only;
+  - calibrated;
+  - none.
+
+  The prompts.traits() hook reads "trait_text".
+- Fine-tuning pipeline (bigfive_pilot/train/, env /work/nvme/bbmr/kseo1/envs/train):
+  - data: best-of-8 per (profile, training scene), rated by the reply judge (both judges);
+  - SFT on the best reply, kept when on target or better than the item's average;
+  - DPO on best vs worst, with margin >= 15 and both judges agreeing;
+  - the target is the story-judge reading of the profile's cell.
+- Versions B and D are held out of training, so evaluation can tell text the model saw from text it never saw (train/eval_split.py).
+- First run: 200 profiles x 24 scenes x 8. Before selection, the reply judges showed the OLMo pull at single-reply level:
+  - low targets acted higher: C +54, A +50, O +46;
+  - high N acted lower: -48;
+  - the pick lowered the mean error from 29.9 to 20.4.
+
+  Kept: 4,020 SFT examples and 2,054 DPO pairs.
+- calib.py changes:
+  - character_model() plays fine-tuned checkpoints olmo3-7b-pf-<stage>-<tag>;
+  - load_records drops a cut-off last line;
+  - calib.slurm groups runs by character model, so each model loads once per job.
+
 ## Big Five (bigfive_pilot/, 2026-10-22; team decision)
 
 - D7 decided: Big Five (SPEC D7 (a)). The MBTI pilot stays as the methods pilot; its harness is reused.
