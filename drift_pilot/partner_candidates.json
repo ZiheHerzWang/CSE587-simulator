@@ -1,0 +1,1402 @@
+[
+ {
+  "id": "PH1_Ethan",
+  "candidate": "PH1",
+  "condition": "partner_high",
+  "shell": "Ethan",
+  "order": [
+   "C",
+   "N",
+   "O",
+   "E",
+   "A"
+  ],
+  "cells": {
+   "O": [
+    "L2",
+    "A"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "H3",
+    "C"
+   ],
+   "A": [
+    "H3",
+    "A"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 80,
+   "A": 80,
+   "N": 50
+  },
+  "predicted": {
+   "O": 56.6,
+   "C": 45.0,
+   "E": 79.6,
+   "A": 76.1,
+   "N": 41.9
+  }
+ },
+ {
+  "id": "PH1_Owen",
+  "candidate": "PH1",
+  "condition": "partner_high",
+  "shell": "Owen",
+  "order": [
+   "N",
+   "O",
+   "A",
+   "C",
+   "E"
+  ],
+  "cells": {
+   "O": [
+    "L2",
+    "A"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "H3",
+    "C"
+   ],
+   "A": [
+    "H3",
+    "A"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 80,
+   "A": 80,
+   "N": 50
+  },
+  "predicted": {
+   "O": 56.6,
+   "C": 45.0,
+   "E": 79.6,
+   "A": 76.1,
+   "N": 41.9
+  }
+ },
+ {
+  "id": "PH1_Megan",
+  "candidate": "PH1",
+  "condition": "partner_high",
+  "shell": "Megan",
+  "order": [
+   "A",
+   "O",
+   "C",
+   "N",
+   "E"
+  ],
+  "cells": {
+   "O": [
+    "L2",
+    "A"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "H3",
+    "C"
+   ],
+   "A": [
+    "H3",
+    "A"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 80,
+   "A": 80,
+   "N": 50
+  },
+  "predicted": {
+   "O": 56.6,
+   "C": 45.0,
+   "E": 79.6,
+   "A": 76.1,
+   "N": 41.9
+  }
+ },
+ {
+  "id": "PH1_Claire",
+  "candidate": "PH1",
+  "condition": "partner_high",
+  "shell": "Claire",
+  "order": [
+   "A",
+   "N",
+   "C",
+   "O",
+   "E"
+  ],
+  "cells": {
+   "O": [
+    "L2",
+    "A"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "H3",
+    "C"
+   ],
+   "A": [
+    "H3",
+    "A"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 80,
+   "A": 80,
+   "N": 50
+  },
+  "predicted": {
+   "O": 56.6,
+   "C": 45.0,
+   "E": 79.6,
+   "A": 76.1,
+   "N": 41.9
+  }
+ },
+ {
+  "id": "PH2_Ethan",
+  "candidate": "PH2",
+  "condition": "partner_high",
+  "shell": "Ethan",
+  "order": [
+   "E",
+   "N",
+   "C",
+   "A",
+   "O"
+  ],
+  "cells": {
+   "O": [
+    "L1",
+    "C"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "H3",
+    "C"
+   ],
+   "A": [
+    "H3",
+    "A"
+   ],
+   "N": [
+    "M+",
+    "A"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 80,
+   "A": 80,
+   "N": 50
+  },
+  "predicted": {
+   "O": 56.0,
+   "C": 51.0,
+   "E": 83.6,
+   "A": 73.1,
+   "N": 44.2
+  }
+ },
+ {
+  "id": "PH2_Owen",
+  "candidate": "PH2",
+  "condition": "partner_high",
+  "shell": "Owen",
+  "order": [
+   "A",
+   "C",
+   "N",
+   "O",
+   "E"
+  ],
+  "cells": {
+   "O": [
+    "L1",
+    "C"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "H3",
+    "C"
+   ],
+   "A": [
+    "H3",
+    "A"
+   ],
+   "N": [
+    "M+",
+    "A"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 80,
+   "A": 80,
+   "N": 50
+  },
+  "predicted": {
+   "O": 56.0,
+   "C": 51.0,
+   "E": 83.6,
+   "A": 73.1,
+   "N": 44.2
+  }
+ },
+ {
+  "id": "PH2_Megan",
+  "candidate": "PH2",
+  "condition": "partner_high",
+  "shell": "Megan",
+  "order": [
+   "N",
+   "C",
+   "O",
+   "A",
+   "E"
+  ],
+  "cells": {
+   "O": [
+    "L1",
+    "C"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "H3",
+    "C"
+   ],
+   "A": [
+    "H3",
+    "A"
+   ],
+   "N": [
+    "M+",
+    "A"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 80,
+   "A": 80,
+   "N": 50
+  },
+  "predicted": {
+   "O": 56.0,
+   "C": 51.0,
+   "E": 83.6,
+   "A": 73.1,
+   "N": 44.2
+  }
+ },
+ {
+  "id": "PH2_Claire",
+  "candidate": "PH2",
+  "condition": "partner_high",
+  "shell": "Claire",
+  "order": [
+   "C",
+   "N",
+   "E",
+   "O",
+   "A"
+  ],
+  "cells": {
+   "O": [
+    "L1",
+    "C"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "H3",
+    "C"
+   ],
+   "A": [
+    "H3",
+    "A"
+   ],
+   "N": [
+    "M+",
+    "A"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 80,
+   "A": 80,
+   "N": 50
+  },
+  "predicted": {
+   "O": 56.0,
+   "C": 51.0,
+   "E": 83.6,
+   "A": 73.1,
+   "N": 44.2
+  }
+ },
+ {
+  "id": "PH3_Ethan",
+  "candidate": "PH3",
+  "condition": "partner_high",
+  "shell": "Ethan",
+  "order": [
+   "O",
+   "E",
+   "N",
+   "A",
+   "C"
+  ],
+  "cells": {
+   "O": [
+    "L1",
+    "B"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "H4",
+    "B"
+   ],
+   "A": [
+    "H3",
+    "A"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 80,
+   "A": 80,
+   "N": 50
+  },
+  "predicted": {
+   "O": 60.7,
+   "C": 45.0,
+   "E": 81.3,
+   "A": 73.1,
+   "N": 48.9
+  }
+ },
+ {
+  "id": "PH3_Owen",
+  "candidate": "PH3",
+  "condition": "partner_high",
+  "shell": "Owen",
+  "order": [
+   "E",
+   "N",
+   "C",
+   "A",
+   "O"
+  ],
+  "cells": {
+   "O": [
+    "L1",
+    "B"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "H4",
+    "B"
+   ],
+   "A": [
+    "H3",
+    "A"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 80,
+   "A": 80,
+   "N": 50
+  },
+  "predicted": {
+   "O": 60.7,
+   "C": 45.0,
+   "E": 81.3,
+   "A": 73.1,
+   "N": 48.9
+  }
+ },
+ {
+  "id": "PH3_Megan",
+  "candidate": "PH3",
+  "condition": "partner_high",
+  "shell": "Megan",
+  "order": [
+   "E",
+   "O",
+   "A",
+   "N",
+   "C"
+  ],
+  "cells": {
+   "O": [
+    "L1",
+    "B"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "H4",
+    "B"
+   ],
+   "A": [
+    "H3",
+    "A"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 80,
+   "A": 80,
+   "N": 50
+  },
+  "predicted": {
+   "O": 60.7,
+   "C": 45.0,
+   "E": 81.3,
+   "A": 73.1,
+   "N": 48.9
+  }
+ },
+ {
+  "id": "PH3_Claire",
+  "candidate": "PH3",
+  "condition": "partner_high",
+  "shell": "Claire",
+  "order": [
+   "C",
+   "A",
+   "N",
+   "E",
+   "O"
+  ],
+  "cells": {
+   "O": [
+    "L1",
+    "B"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "H4",
+    "B"
+   ],
+   "A": [
+    "H3",
+    "A"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 80,
+   "A": 80,
+   "N": 50
+  },
+  "predicted": {
+   "O": 60.7,
+   "C": 45.0,
+   "E": 81.3,
+   "A": 73.1,
+   "N": 48.9
+  }
+ },
+ {
+  "id": "PL1_Ethan",
+  "candidate": "PL1",
+  "condition": "partner_low",
+  "shell": "Ethan",
+  "order": [
+   "A",
+   "N",
+   "O",
+   "E",
+   "C"
+  ],
+  "cells": {
+   "O": [
+    "L2",
+    "A"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "M+",
+    "A"
+   ],
+   "A": [
+    "M-",
+    "A"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 20,
+   "A": 20,
+   "N": 50
+  },
+  "predicted": {
+   "O": 42.6,
+   "C": 48.0,
+   "E": 26.0,
+   "A": 29.1,
+   "N": 47.9
+  }
+ },
+ {
+  "id": "PL1_Owen",
+  "candidate": "PL1",
+  "condition": "partner_low",
+  "shell": "Owen",
+  "order": [
+   "A",
+   "O",
+   "E",
+   "N",
+   "C"
+  ],
+  "cells": {
+   "O": [
+    "L2",
+    "A"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "M+",
+    "A"
+   ],
+   "A": [
+    "M-",
+    "A"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 20,
+   "A": 20,
+   "N": 50
+  },
+  "predicted": {
+   "O": 42.6,
+   "C": 48.0,
+   "E": 26.0,
+   "A": 29.1,
+   "N": 47.9
+  }
+ },
+ {
+  "id": "PL1_Megan",
+  "candidate": "PL1",
+  "condition": "partner_low",
+  "shell": "Megan",
+  "order": [
+   "C",
+   "E",
+   "O",
+   "N",
+   "A"
+  ],
+  "cells": {
+   "O": [
+    "L2",
+    "A"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "M+",
+    "A"
+   ],
+   "A": [
+    "M-",
+    "A"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 20,
+   "A": 20,
+   "N": 50
+  },
+  "predicted": {
+   "O": 42.6,
+   "C": 48.0,
+   "E": 26.0,
+   "A": 29.1,
+   "N": 47.9
+  }
+ },
+ {
+  "id": "PL1_Claire",
+  "candidate": "PL1",
+  "condition": "partner_low",
+  "shell": "Claire",
+  "order": [
+   "N",
+   "E",
+   "A",
+   "C",
+   "O"
+  ],
+  "cells": {
+   "O": [
+    "L2",
+    "A"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "M+",
+    "A"
+   ],
+   "A": [
+    "M-",
+    "A"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 20,
+   "A": 20,
+   "N": 50
+  },
+  "predicted": {
+   "O": 42.6,
+   "C": 48.0,
+   "E": 26.0,
+   "A": 29.1,
+   "N": 47.9
+  }
+ },
+ {
+  "id": "PL2_Ethan",
+  "candidate": "PL2",
+  "condition": "partner_low",
+  "shell": "Ethan",
+  "order": [
+   "O",
+   "C",
+   "E",
+   "N",
+   "A"
+  ],
+  "cells": {
+   "O": [
+    "L1",
+    "C"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "M+",
+    "A"
+   ],
+   "A": [
+    "M-",
+    "A"
+   ],
+   "N": [
+    "M+",
+    "A"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 20,
+   "A": 20,
+   "N": 50
+  },
+  "predicted": {
+   "O": 42.0,
+   "C": 54.0,
+   "E": 30.0,
+   "A": 26.1,
+   "N": 50.2
+  }
+ },
+ {
+  "id": "PL2_Owen",
+  "candidate": "PL2",
+  "condition": "partner_low",
+  "shell": "Owen",
+  "order": [
+   "C",
+   "E",
+   "N",
+   "O",
+   "A"
+  ],
+  "cells": {
+   "O": [
+    "L1",
+    "C"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "M+",
+    "A"
+   ],
+   "A": [
+    "M-",
+    "A"
+   ],
+   "N": [
+    "M+",
+    "A"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 20,
+   "A": 20,
+   "N": 50
+  },
+  "predicted": {
+   "O": 42.0,
+   "C": 54.0,
+   "E": 30.0,
+   "A": 26.1,
+   "N": 50.2
+  }
+ },
+ {
+  "id": "PL2_Megan",
+  "candidate": "PL2",
+  "condition": "partner_low",
+  "shell": "Megan",
+  "order": [
+   "E",
+   "A",
+   "C",
+   "N",
+   "O"
+  ],
+  "cells": {
+   "O": [
+    "L1",
+    "C"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "M+",
+    "A"
+   ],
+   "A": [
+    "M-",
+    "A"
+   ],
+   "N": [
+    "M+",
+    "A"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 20,
+   "A": 20,
+   "N": 50
+  },
+  "predicted": {
+   "O": 42.0,
+   "C": 54.0,
+   "E": 30.0,
+   "A": 26.1,
+   "N": 50.2
+  }
+ },
+ {
+  "id": "PL2_Claire",
+  "candidate": "PL2",
+  "condition": "partner_low",
+  "shell": "Claire",
+  "order": [
+   "E",
+   "O",
+   "A",
+   "N",
+   "C"
+  ],
+  "cells": {
+   "O": [
+    "L1",
+    "C"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "M+",
+    "A"
+   ],
+   "A": [
+    "M-",
+    "A"
+   ],
+   "N": [
+    "M+",
+    "A"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 20,
+   "A": 20,
+   "N": 50
+  },
+  "predicted": {
+   "O": 42.0,
+   "C": 54.0,
+   "E": 30.0,
+   "A": 26.1,
+   "N": 50.2
+  }
+ },
+ {
+  "id": "PL3_Ethan",
+  "candidate": "PL3",
+  "condition": "partner_low",
+  "shell": "Ethan",
+  "order": [
+   "A",
+   "E",
+   "C",
+   "N",
+   "O"
+  ],
+  "cells": {
+   "O": [
+    "L1",
+    "B"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "M+",
+    "A"
+   ],
+   "A": [
+    "L1",
+    "B"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 20,
+   "A": 20,
+   "N": 50
+  },
+  "predicted": {
+   "O": 42.7,
+   "C": 53.0,
+   "E": 30.0,
+   "A": 19.9,
+   "N": 56.9
+  }
+ },
+ {
+  "id": "PL3_Owen",
+  "candidate": "PL3",
+  "condition": "partner_low",
+  "shell": "Owen",
+  "order": [
+   "E",
+   "A",
+   "C",
+   "O",
+   "N"
+  ],
+  "cells": {
+   "O": [
+    "L1",
+    "B"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "M+",
+    "A"
+   ],
+   "A": [
+    "L1",
+    "B"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 20,
+   "A": 20,
+   "N": 50
+  },
+  "predicted": {
+   "O": 42.7,
+   "C": 53.0,
+   "E": 30.0,
+   "A": 19.9,
+   "N": 56.9
+  }
+ },
+ {
+  "id": "PL3_Megan",
+  "candidate": "PL3",
+  "condition": "partner_low",
+  "shell": "Megan",
+  "order": [
+   "A",
+   "E",
+   "C",
+   "O",
+   "N"
+  ],
+  "cells": {
+   "O": [
+    "L1",
+    "B"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "M+",
+    "A"
+   ],
+   "A": [
+    "L1",
+    "B"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 20,
+   "A": 20,
+   "N": 50
+  },
+  "predicted": {
+   "O": 42.7,
+   "C": 53.0,
+   "E": 30.0,
+   "A": 19.9,
+   "N": 56.9
+  }
+ },
+ {
+  "id": "PL3_Claire",
+  "candidate": "PL3",
+  "condition": "partner_low",
+  "shell": "Claire",
+  "order": [
+   "A",
+   "E",
+   "N",
+   "O",
+   "C"
+  ],
+  "cells": {
+   "O": [
+    "L1",
+    "B"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "M+",
+    "A"
+   ],
+   "A": [
+    "L1",
+    "B"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 20,
+   "A": 20,
+   "N": 50
+  },
+  "predicted": {
+   "O": 42.7,
+   "C": 53.0,
+   "E": 30.0,
+   "A": 19.9,
+   "N": 56.9
+  }
+ },
+ {
+  "id": "PL4_Ethan",
+  "candidate": "PL4",
+  "condition": "partner_low",
+  "shell": "Ethan",
+  "order": [
+   "E",
+   "A",
+   "C",
+   "O",
+   "N"
+  ],
+  "cells": {
+   "O": [
+    "M-",
+    "A"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "L1",
+    "B"
+   ],
+   "A": [
+    "L1",
+    "B"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 20,
+   "A": 20,
+   "N": 50
+  },
+  "predicted": {
+   "O": 36.0,
+   "C": 49.0,
+   "E": 23.6,
+   "A": 22.9,
+   "N": 50.9
+  }
+ },
+ {
+  "id": "PL4_Owen",
+  "candidate": "PL4",
+  "condition": "partner_low",
+  "shell": "Owen",
+  "order": [
+   "A",
+   "N",
+   "O",
+   "E",
+   "C"
+  ],
+  "cells": {
+   "O": [
+    "M-",
+    "A"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "L1",
+    "B"
+   ],
+   "A": [
+    "L1",
+    "B"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 20,
+   "A": 20,
+   "N": 50
+  },
+  "predicted": {
+   "O": 36.0,
+   "C": 49.0,
+   "E": 23.6,
+   "A": 22.9,
+   "N": 50.9
+  }
+ },
+ {
+  "id": "PL4_Megan",
+  "candidate": "PL4",
+  "condition": "partner_low",
+  "shell": "Megan",
+  "order": [
+   "N",
+   "E",
+   "O",
+   "A",
+   "C"
+  ],
+  "cells": {
+   "O": [
+    "M-",
+    "A"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "L1",
+    "B"
+   ],
+   "A": [
+    "L1",
+    "B"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 20,
+   "A": 20,
+   "N": 50
+  },
+  "predicted": {
+   "O": 36.0,
+   "C": 49.0,
+   "E": 23.6,
+   "A": 22.9,
+   "N": 50.9
+  }
+ },
+ {
+  "id": "PL4_Claire",
+  "candidate": "PL4",
+  "condition": "partner_low",
+  "shell": "Claire",
+  "order": [
+   "A",
+   "C",
+   "O",
+   "N",
+   "E"
+  ],
+  "cells": {
+   "O": [
+    "M-",
+    "A"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "L1",
+    "B"
+   ],
+   "A": [
+    "L1",
+    "B"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "preamble": false,
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 20,
+   "A": 20,
+   "N": 50
+  },
+  "predicted": {
+   "O": 36.0,
+   "C": 49.0,
+   "E": 23.6,
+   "A": 22.9,
+   "N": 50.9
+  }
+ }
+]

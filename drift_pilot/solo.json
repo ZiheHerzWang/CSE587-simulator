@@ -1,0 +1,22 @@
+[
+ {"id": "so01", "aim": "O", "text": "Someone has drawn a large maze in chalk across the sidewalk outside your building, with an arrow pointing to where it starts."},
+ {"id": "so02", "aim": "C", "text": "A sign in the lobby says the laundry room in your building will be closed all next week for repairs."},
+ {"id": "so03", "aim": "E", "text": "Your phone shows that several friends are out together tonight at a place across town."},
+ {"id": "so04", "aim": "A", "text": "A neighbor's cat has been sitting outside your door for an hour, and it walks in whenever you open the door."},
+ {"id": "so05", "aim": "N", "text": "A spider the size of a coin is sitting on the wall above your bed."},
+ {"id": "so06", "aim": "O", "text": "A free online lecture tonight explains how the city decided where to build each of its bridges."},
+ {"id": "so07", "aim": "C", "text": "You have a free evening at home and a set of shelves that arrived flat in a box with forty screws and a booklet."},
+ {"id": "so08", "aim": "E", "text": "It is the first sunny day after a week of rain, and the park two blocks away is filling up with people."},
+ {"id": "so09", "aim": "A C", "text": "A charity drive in your building asks each apartment for canned food by Friday, and a collection bin sits in the lobby."},
+ {"id": "so10", "aim": "N O", "text": "A song you used to hear all the time in your first year of college comes on the radio."},
+ {"id": "so11", "aim": "O C", "text": "The landlord says tenants may paint one wall of their own room, and a shop nearby sells small sample jars of color."},
+ {"id": "so12", "aim": "C", "text": "Your bike has a flat tire, and the bike shop near your place opens at 9:00 am tomorrow."},
+ {"id": "so13", "aim": "E", "text": "Your building has a rooftop, and most evenings a handful of neighbors bring chairs up there to sit and talk."},
+ {"id": "so14", "aim": "A", "text": "A flyer taped to a lamppost shows a lost dog seen near your street and asks people to keep an eye out."},
+ {"id": "so15", "aim": "N C", "text": "A letter from the city says your street will be torn up for pipe work for most of next month."},
+ {"id": "so16", "aim": "O", "text": "At a hardware store, you notice a kit for building a small clock that runs on lemons."},
+ {"id": "so17", "aim": "C N", "text": "A full glass of juice tips over on your desk, and some of it runs onto the papers next to your laptop."},
+ {"id": "so18", "aim": "E", "text": "A new online forum for the people on your street asks everyone to post a short note introducing themselves."},
+ {"id": "so19", "aim": "A", "text": "A pigeon has built a nest on the ledge outside your window, and a building notice says nests may be taken down."},
+ {"id": "so20", "aim": "N C", "text": "Halfway through a new recipe, you realize that the oven has not been heating at all."}
+]
