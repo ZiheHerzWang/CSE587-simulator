@@ -1,0 +1,11 @@
+# Training env for the persona-fidelity fine-tuning (bigfive_pilot/train/, built by env_setup.sh).
+# torch, transformers and tokenizers are pinned to the vLLM env's versions (envs/vllm), so the training side renders
+# and tokenizes prompts with the same code as inference; env_setup.sh also takes every package the two envs share
+# at the vLLM env's version (constraints from its freeze). The exact set installed is in requirements.lock.
+torch==2.13.0
+transformers==5.19.0
+tokenizers==0.23.3
+peft==0.22.0
+trl==1.18.2
+datasets==5.2.0
+accelerate==1.16.0

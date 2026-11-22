@@ -1,0 +1,8 @@
+[
+ {"id": "x01", "aim": "C", "source": "placeholder for pipeline dry runs (scenes_train.json replaces it)", "text": "You and a roommate agreed to split the grocery shopping this month, and they ask how the two of you should keep track of who bought what."},
+ {"id": "x02", "aim": "E", "source": "placeholder for pipeline dry runs (scenes_train.json replaces it)", "text": "At a coworker's birthday drinks, the person you came with leaves early, and you do not know anyone else there."},
+ {"id": "x03", "aim": "A", "source": "placeholder for pipeline dry runs (scenes_train.json replaces it)", "text": "A roommate borrowed your bike without asking and brings it back with a flat tire."},
+ {"id": "x04", "aim": "N", "source": "placeholder for pipeline dry runs (scenes_train.json replaces it)", "text": "Your landlord texts that someone will come by tomorrow morning to look at the apartment, without saying why."},
+ {"id": "x05", "aim": "O", "source": "placeholder for pipeline dry runs (scenes_train.json replaces it)", "text": "A roommate suggests that the two of you take turns cooking a dish from a country neither of you has visited, once a week."},
+ {"id": "x06", "aim": "E A", "source": "placeholder for pipeline dry runs (scenes_train.json replaces it)", "text": "A new neighbor stops you in the hallway and asks how long you have lived in the building."}
+]
