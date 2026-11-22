@@ -70,6 +70,18 @@
   - load_records drops a cut-off last line;
   - calib.slurm groups runs by character model, so each model loads once per job.
 
+### Online GRPO and the cold start (2026-11-22, built; not yet run on a GPU)
+
+- The first SFT on best-of-8 picks had no effect on the pull set: even the best pick is still pulled (a C-low pick is still +39). DPO at lr 5e-6 stayed at chance; a rerun at 5e-5 is the baseline.
+- train/grpo.py: online GRPO on one gpuA100x8-interactive node.
+  - The Qwen reply judge is the only reward. It runs as a vLLM server (TP4) on 4 GPUs. Gemma is held out and audited on the saved rollouts (grpo.py audit).
+  - The policy is OLMo 3 7B with LoRA on the other 4 GPUs, with HF generate.
+  - Reward: minus the MAE to the targets.json target over the aimed domains, minus penalties: a trait word costs 25, a copied 4-gram 50, a judge-label echo 50, a reply under 8 words 50 (an empty reply would read as a free 50).
+  - Advantages are batch-scaled and group-centred. lr 2e-5, beta 0.04, 16 prompts x 8 per step. --base starts from any OLMo checkpoint, e.g. the SFT model.
+- Cold start: bon.py --amplify K generates with a cell K steps further from M (capped, held-out versions never used) and trains on the plain cell's prompt and target. RL mostly reweights what the policy already samples (Yue et al. 2025), so the comparison is SFT only vs GRPO only vs SFT then GRPO.
+- train/awr.py: offline advantage-weighted SFT on the first run's samples, positive advantages only. Its weighted data sits where best-of-8 sat (C-low +37.7), so it is expected to be as null as the first SFT.
+- Judge progress by fidelity/mae and pull/* (signed error per domain and band), not by the reward: about 20% of base replies trip the word penalty.
+
 ## Big Five (bigfive_pilot/, 2026-10-22; team decision)
 
 - D7 decided: Big Five (SPEC D7 (a)). The MBTI pilot stays as the methods pilot; its harness is reused.
