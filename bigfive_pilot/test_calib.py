@@ -104,6 +104,17 @@ def test_job_ids_unique_and_judges_wait_for_all_replies():
     assert Counter(j["kind"] for j in full)["judge_all"] == Counter(j["kind"] for j in full)["observer"] == 3
     partial = calib.judge_jobs(PROFILES[:3], PARAGRAPHS, SCENES, records[1:], "qwen", INSTS)
     assert Counter(j["kind"] for j in partial)["judge_all"] == Counter(j["kind"] for j in partial)["observer"] == 2
+    # the reply judge does not wait: every reply that is in gets its own call
+    assert Counter(j["kind"] for j in full)["judge_reply"] == 3 * len(SCENES)
+    assert Counter(j["kind"] for j in partial)["judge_reply"] == 3 * len(SCENES) - 1
+    assert len({j["id"] for j in full}) == len(full)
+
+
+def test_reply_judge_shows_one_scene_and_reply_and_parses_like_the_scene_judge():
+    prompt = P.reply_judge_prompt("A roommate asks for a favor.", "I say sure and do it that evening.")
+    assert prompt.count("Situation:") == 1 and "Response: I say sure" in prompt and prompt.endswith("N: <0-100>")
+    assert calib.is_valid("judge_reply", "O: 50\nC: 70\nE: 50\nA: 80\nN: 50", INSTS)
+    assert not calib.is_valid("judge_reply", "C: 70", INSTS)
 
 
 def test_paragraphs_and_preamble_pass_the_lint():
@@ -116,13 +127,6 @@ def test_paragraphs_and_preamble_pass_the_lint():
 def test_scenes_presuppose_nothing_obvious_and_ids_are_unique():
     assert len({s["id"] for s in SCENES}) == len(SCENES)
     assert all(not lint.BANNED_RE.search(s["text"]) for s in SCENES)
-
-
-if __name__ == "__main__":
-    for name, fn in list(globals().items()):
-        if name.startswith("test_"):
-            fn()
-            print("ok", name)
 
 
 def test_gate_sampler_follows_spec_6_1_ranges_and_level_rules():
@@ -160,3 +164,10 @@ def test_observer_form_parses_x_and_scores_only_rated_balanced_domains():
     reply = "\n".join(f"Q{n}: {one_way.get(n, 'X')}" for n in order)
     assert P.score_observer(P.parse_observer(reply, inst), inst)["C"] is None  # five items, one keying only
     assert calib.is_valid("observer", "\n".join(f"Q{n}: X" for n in order), INSTS)
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("ok", name)

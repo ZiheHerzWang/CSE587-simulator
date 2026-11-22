@@ -2,10 +2,12 @@
 that times out is simply resubmitted.
 
 --phase character: every profile takes BFI-2 twice and IPIP-50 once and answers every scene (Qwen3.6, SPEC D6 (c)).
+--character picks the model that plays the characters (default qwen; olmo3, olmo3-dpo, olmo3-sft are the OLMo 3 7B
+post-training stages, for the default-pull check before fine-tuning). One output file holds one character model.
 --phase judge --judge qwen|gemma: a judge with no persona rates the five domains from all scene replies, from the
-held-out scene replies only, and from the persona's trait text itself (greedy). It also fills the BFI-2 in observer
-wording from all scene replies, with X for items the replies give no evidence on. The Gemma judge is a different family
-(SPEC D4).
+held-out scene replies only, from each scene reply alone (judge_reply, the per-reply signal for picking training
+replies), and from the persona's trait text itself (greedy). It also fills the BFI-2 in observer wording from all
+scene replies, with X for items the replies give no evidence on. The Gemma judge is a different family (SPEC D4).
 --limit N keeps the first N profiles (smoke test); --profiles picks the profile file (profiles_s3.json for stage 3).
 --seed sets the sampling seed (default 0); a retest of the same profiles uses another seed and another --out.
 --engine vllm|hf: vLLM (default; re-executes this script with the vLLM env's Python) or transformers generate.
@@ -25,8 +27,24 @@ import prompts as P
 # Qwen copied byte-for-byte from mbti_pilot's download (/scratch/bbmr/zwang60/w2v_video/IST574/qwen36/model, sizes
 # checked against its installation.json) to the flash tier: loading it from the HDD tier took 4 to 32 minutes.
 MODELS = {"qwen": Path("/work/nvme/bbmr/kseo1/models/qwen36-35b-a3b"),
-          "gemma": Path("/work/nvme/bbmr/kseo1/models/gemma-4-31B-it")}
-REVISIONS = {"qwen": "995ad96", "gemma": "842da3794eaa0b77d5f08bae87a17459d91ff475"}
+          "gemma": Path("/work/nvme/bbmr/kseo1/models/gemma-4-31B-it"),
+          # OLMo 3 7B, dense, another family than both judges; its SFT, DPO and final (RL) checkpoints are all public,
+          # so the default pull can be traced through post-training (2026-11-21, fine-tuning direction).
+          "olmo3": Path("/work/nvme/bbmr/kseo1/models/olmo3-7b-instruct"),
+          "olmo3-dpo": Path("/work/nvme/bbmr/kseo1/models/olmo3-7b-instruct-dpo"),
+          "olmo3-sft": Path("/work/nvme/bbmr/kseo1/models/olmo3-7b-instruct-sft")}
+REVISIONS = {"qwen": "995ad96", "gemma": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+             "olmo3": "6e5971d9eba42665f5bd5a0fcf047f299ce1dccc",
+             "olmo3-dpo": "b33130b7de49f0c2553b5c2b3bc8409ff3e627d1",
+             "olmo3-sft": "e1452fc572d51966ff4aaeb25118b891eb93e549"}
+JUDGES = ("qwen", "gemma")
+# With no system turn, OLMo 3's chat template writes its own ("You are a helpful function-calling AI assistant. ..."),
+# an assistant identity the default-pull check would measure along with the model. An empty system turn keeps it out,
+# as close as the template allows to Qwen's prompt, which has no system turn at all (checked 2026-11-21).
+SYSTEM = {"olmo3": "", "olmo3-dpo": "", "olmo3-sft": ""}
+# Fine-tuned OLMo 3 checkpoints (train/sft.py, train/dpo.py) play characters by their directory name; they keep the
+# base's chat template and get its empty system turn.
+FINETUNED = Path("/work/nvme/bbmr/kseo1/models")
 # transformers generate ran about 20x slower here than in mbti_pilot (DECISIONS.md, smoke tests); vLLM loads its kernels
 # once and replays CUDA graphs. A job script that starts the other env's Python is re-executed with the right one.
 ENVS = {"hf": Path("/scratch/bbmr/kseo1/envs/qwen36"), "vllm": Path("/work/nvme/bbmr/kseo1/envs/vllm")}
@@ -60,7 +78,7 @@ def character_jobs(profiles, paragraphs, scenes, insts):
 
 def judge_jobs(profiles, paragraphs, scenes, records, judge, insts):
     """Scene judge on all replies and on the held-out replies (when there are any), the observer form on all replies,
-    and the story judge; only for profiles whose replies are all in."""
+    and the story judge; only for profiles whose replies are all in. The reply judge rates every reply that is in."""
     replies = {r["id"]: r["output"] for r in records if r["kind"] == "scene" and r["valid"]}
     held = [s for s in scenes if s["source"] == "held-out"]
     jobs = []
@@ -70,6 +88,12 @@ def judge_jobs(profiles, paragraphs, scenes, records, judge, insts):
             if subset and all(rs):
                 jobs.append({"id": f"{p['id']}/{kind}_{judge}", "kind": kind, "profile": p["id"], "judge": judge,
                              "prompt": P.judge_prompt([s["text"] for s in subset], rs), "max_new_tokens": 40})
+        for s in scenes:
+            r = replies.get(f"{p['id']}/{s['id']}")
+            if r:
+                jobs.append({"id": f"{p['id']}/{s['id']}/reply_{judge}", "kind": "judge_reply", "profile": p["id"],
+                             "scene": s["id"], "judge": judge, "prompt": P.reply_judge_prompt(s["text"], r),
+                             "max_new_tokens": 40})
         rs = [replies.get(f"{p['id']}/{s['id']}") for s in scenes]
         if all(rs):
             jid, inst = f"{p['id']}/observer_{judge}", insts["bfi2"]
@@ -87,15 +111,42 @@ def judge_jobs(profiles, paragraphs, scenes, records, judge, insts):
 def is_valid(kind, output, insts):
     if kind in insts:
         return P.parse_answers(output, insts[kind]) is not None
-    if kind in ("judge_all", "judge_heldout", "story"):
+    if kind in ("judge_all", "judge_heldout", "judge_reply", "story"):
         return P.parse_judge(output) is not None
     if kind == "observer":
         return P.parse_observer(output, insts["bfi2"]) is not None
     return bool(output.strip())
 
 
+def character_model(name):
+    """(path, system turn): a MODELS key, or a fine-tuned checkpoint olmo3-7b-pf-<stage>-<tag> under FINETUNED."""
+    if name in MODELS:
+        return MODELS[name], SYSTEM.get(name)
+    path = FINETUNED / name
+    if name.startswith("olmo3-7b-pf-") and (path / "config.json").exists():
+        return path, SYSTEM["olmo3"]
+    sys.exit(f"unknown model {name}: not in MODELS, and no {path}/config.json")
+
+
 def load_records(path):
-    return [json.loads(line) for line in path.open()] if path.exists() else []
+    """A job killed while writing leaves a cut-off last line (or one without its newline, so the next record would be
+    glued onto it). That line is dropped and the file rewritten whole-lined, so the resumed run appends cleanly."""
+    if not path.exists():
+        return []
+    text = path.read_text()
+    lines = text.splitlines()
+    records = []
+    for k, line in enumerate(lines):
+        try:
+            records.append(json.loads(line))
+        except json.JSONDecodeError:
+            if k != len(lines) - 1:
+                raise
+            print(f"[resume] {path.name}: dropped a cut-off last line", flush=True)
+            lines = lines[:-1]
+    if len(lines) != len(text.splitlines()) or (text and not text.endswith("\n")):
+        path.write_text("".join(line + "\n" for line in lines))
+    return records
 
 
 def run(jobs, records, generate, batch, sampling, out, insts, model_name):
@@ -131,12 +182,13 @@ def run(jobs, records, generate, batch, sampling, out, insts, model_name):
         faulthandler.cancel_dump_traceback_later()
 
 
-def chats(tok, part):
-    return [tok.apply_chat_template([{"role": "user", "content": j["prompt"]}], tokenize=False,
+def chats(tok, part, system=None):
+    head = [] if system is None else [{"role": "system", "content": system}]
+    return [tok.apply_chat_template(head + [{"role": "user", "content": j["prompt"]}], tokenize=False,
                                     add_generation_prompt=True, enable_thinking=False) for j in part]
 
 
-def load_vllm(path, seed):
+def load_vllm(path, seed, system=None):
     """generate(part, sampling) -> (texts, generated tokens, note) with vLLM, tensor-parallel over all GPUs. The
     prompts are rendered with the same chat template call as the transformers path."""
     t0 = time.time()
@@ -156,12 +208,12 @@ def load_vllm(path, seed):
         params = [SamplingParams(temperature=sampling.get("temperature", 0.0) if sampling["do_sample"] else 0.0,
                                  top_p=sampling.get("top_p", 1.0), top_k=sampling.get("top_k", -1),
                                  max_tokens=j["max_new_tokens"]) for j in part]
-        outs = llm.generate(chats(tok, part), params, use_tqdm=False)
+        outs = llm.generate(chats(tok, part, system), params, use_tqdm=False)
         return [o.outputs[0].text for o in outs], sum(len(o.outputs[0].token_ids) for o in outs), "vllm"
     return generate
 
 
-def load_hf(path, seed):
+def load_hf(path, seed, system=None):
     # Our env lives on Lustre (mbti_pilot's torch came from the home NFS). With lazy module loading every new kernel
     # shape pages its code in from the multi-GB CUDA libraries there, which matches the stalls seen (process idle on
     # CPU, GPUs underused; mbti_pilot's own diagnostic caught python in cl_sync_io_wait). Load them all once at start.
@@ -181,7 +233,8 @@ def load_hf(path, seed):
           f"experts {getattr(model.config.get_text_config(), '_experts_implementation', None)}", flush=True)
 
     def generate(part, sampling):
-        enc = tok(chats(tok, part), return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
+        enc = tok(chats(tok, part, system), return_tensors="pt", padding=True,
+                  add_special_tokens=False).to(model.device)
         with torch.inference_mode():
             gen = model.generate(**enc, max_new_tokens=max(j["max_new_tokens"] for j in part),
                                  pad_token_id=tok.pad_token_id, **sampling)
@@ -191,14 +244,15 @@ def load_hf(path, seed):
     return generate
 
 
-def versions(out, args):
+def versions(out, profiles, args):
     """Hashes of everything that shapes a prompt, written next to the results (one file per output)."""
     files = sorted(P.PARAGRAPH_DIR.glob("[OCEAN].json")) + sorted(P.PARAGRAPH_V2.glob("[OCEAN].json")) + [
-        P.HERE / f for f in ("scenes.json", "scenes_heldout.json", args.profiles, "prompts.py", "calib.py",
+        P.HERE / f for f in ("scenes.json", "scenes_heldout.json", profiles, "prompts.py", "calib.py", "methods.py",
                              "data/bfi2.json", "data/ipip50.json")]
     v = {"files": {str(f.relative_to(P.HERE)): hashlib.sha256(f.read_bytes()).hexdigest()[:16]
                    for f in files if f.exists()},
-         "models": {k: f"{MODELS[k]}@{REVISIONS[k]}" for k in MODELS}, "sampling": SAMPLING, "args": vars(args)}
+         "models": {k: f"{MODELS[k]}@{REVISIONS[k]}" for k in MODELS}, "sampling": SAMPLING,
+         "args": vars(args) | {"out": str(out.relative_to(P.HERE)), "profiles": profiles}}
     path = out.with_suffix(f".versions_{args.phase}{'_' + args.judge if args.phase == 'judge' else ''}.json")
     path.write_text(json.dumps(v, indent=1) + "\n")
 
@@ -206,15 +260,22 @@ def versions(out, args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--phase", choices=["character", "judge"], required=True)
-    ap.add_argument("--judge", choices=list(MODELS), default="qwen")
+    ap.add_argument("--judge", choices=JUDGES, default="qwen")
+    ap.add_argument("--character", default="qwen",
+                    help=f"model that plays the characters: {', '.join(MODELS)}, or olmo3-7b-pf-<stage>-<tag>")
+    ap.add_argument("--kinds", help="judge phase: comma-separated job kinds to run, e.g. judge_reply (default: all)")
     ap.add_argument("--engine", choices=list(ENVS), default="vllm")
     ap.add_argument("--batch", type=int, help="calls per batch (default: 16 for hf, 512 for vllm)")
     ap.add_argument("--limit", type=int)
-    ap.add_argument("--profiles", default="profiles.json")
+    # Several outputs in one process load the model once (an interactive job has 58 minutes, and loading Qwen or Gemma
+    # takes 7-11 of them); --profiles pairs with --out in order, or one file serves them all.
+    ap.add_argument("--profiles", nargs="+", default=["profiles.json"])
     # A test-retest run replays the same prompts; with the same seed and batches the samples would repeat.
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--out", default="results/calib.jsonl")
+    ap.add_argument("--out", nargs="+", default=["results/calib.jsonl"])
     args = ap.parse_args()
+    if len(args.profiles) not in (1, len(args.out)):
+        ap.error("give one --profiles file, or one per --out")
     if Path(sys.prefix) != ENVS[args.engine]:
         os.execv(ENVS[args.engine] / "bin" / "python", [str(ENVS[args.engine] / "bin" / "python"), "-u", *sys.argv])
     # The env is never activated, so tools it ships (ninja for JIT builds) are not on PATH unless added here.
@@ -224,23 +285,38 @@ def main():
         os.environ.setdefault(var, str(CACHE / sub))
     batch = args.batch or {"hf": 16, "vllm": 512}[args.engine]
 
-    out = P.HERE / args.out
-    out.parent.mkdir(exist_ok=True)
-    versions(out, args)
-    profiles = P.load_json(args.profiles)[:args.limit]
     paragraphs, scenes = P.load_paragraphs(), P.load_scenes()
     insts = {name: P.load_instrument(name) for name in ("bfi2", "ipip50")}
-    records = load_records(out)
-    if args.phase == "character":
-        name, jobs, sampling = "qwen", character_jobs(profiles, paragraphs, scenes, insts), SAMPLING
-    else:
-        name, jobs, sampling = args.judge, judge_jobs(profiles, paragraphs, scenes, records, args.judge, insts), GREEDY
-    tries = Counter(r["id"] for r in records)
-    done = {r["id"] for r in records if r["valid"]}
-    if any(j["id"] not in done and tries[j["id"]] < MAX_ATTEMPTS for j in jobs):  # a resubmitted job skips loading
-        generate = (load_vllm if args.engine == "vllm" else load_hf)(MODELS[name], args.seed)
-        run(jobs, records, generate, batch, sampling, out, insts, f"{name}/{args.engine}")
-    print("[done]", args.phase, name, Counter((r["kind"], r["valid"]) for r in records), flush=True)
+    name, sampling = (args.character, SAMPLING) if args.phase == "character" else (args.judge, GREEDY)
+    path, system = character_model(name) if args.phase == "character" else (MODELS[name], SYSTEM.get(name))
+    runs = []
+    for out, prof in zip(args.out, args.profiles * len(args.out) if len(args.profiles) == 1 else args.profiles):
+        out = P.HERE / out
+        out.parent.mkdir(exist_ok=True)
+        versions(out, prof, args)
+        profiles = P.load_json(prof)[:args.limit]
+        records = load_records(out)
+        if args.phase == "character":
+            jobs = character_jobs(profiles, paragraphs, scenes, insts)
+            other = {r["model"].split("/")[0] for r in records if r["kind"] == "scene" or r["kind"] in insts} - {name}
+            if other:  # a resumed run must not mix two character models in one file
+                sys.exit(f"{out} already holds characters played by {sorted(other)}, not {name}; use another --out")
+        else:
+            jobs = judge_jobs(profiles, paragraphs, scenes, records, args.judge, insts)
+            if args.kinds:
+                jobs = [j for j in jobs if j["kind"] in args.kinds.split(",")]
+        runs.append((out, jobs, records))
+    def pending(jobs, records):
+        tries, done = Counter(r["id"] for r in records), {r["id"] for r in records if r["valid"]}
+        return any(j["id"] not in done and tries[j["id"]] < MAX_ATTEMPTS for j in jobs)
+
+    generate = None
+    for out, jobs, records in runs:
+        if pending(jobs, records):  # a resubmitted job with nothing left skips loading
+            generate = generate or (load_vllm if args.engine == "vllm" else load_hf)(path, args.seed, system)
+            print(f"[out] {out.relative_to(P.HERE)}", flush=True)
+            run(jobs, records, generate, batch, sampling, out, insts, f"{name}/{args.engine}")
+        print("[done]", args.phase, name, out.name, Counter((r["kind"], r["valid"]) for r in records), flush=True)
 
 
 if __name__ == "__main__":

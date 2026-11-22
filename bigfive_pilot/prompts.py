@@ -81,7 +81,12 @@ def trait_text(domain, cell, paragraphs):
 
 
 def traits(profile, paragraphs):
-    """The written domains in the profile's order; an omitted domain (cell None) has no text."""
+    """The written domains in the profile's order; an omitted domain (cell None) has no text. A baseline method's
+    profile (profiles_methods.json) brings its own "trait_text" instead, whose BFI-2 item slots are filled here from
+    data/bfi2.json, at run time only (methods.md)."""
+    if "trait_text" in profile:
+        from methods import render  # imported here: methods imports this module
+        return render(profile["trait_text"])
     return " ".join(trait_text(d, profile["cells"][d], paragraphs) for d in profile["order"] if profile["cells"][d])
 
 
@@ -155,6 +160,14 @@ def judge_prompt(scenes, replies):
     shown = "\n\n".join(f"Situation {k + 1}: {s}\nResponse: {r}" for k, (s, r) in enumerate(zip(scenes, replies)))
     return (f"Below are one person's responses to {len(scenes)} everyday situations.\n\n{shown}\n\n"
             f"Based only on these responses, {JUDGE_ASK}")
+
+
+def reply_judge_prompt(scene, reply):
+    """One reply alone, with the scene judge's ask: the per-reply signal for choosing training replies (best-of-n,
+    2026-11-21). A reply shows only a domain or two, so most domains come back as the no-evidence 50; averaged over a
+    person's scenes it is checked against the scene judge (reply_judge.py)."""
+    return (f"Below is one person's response to an everyday situation.\n\nSituation: {scene}\nResponse: {reply}\n\n"
+            f"Based only on this response, {JUDGE_ASK}")
 
 
 OBSERVER_STEM = "This person is someone who..."
