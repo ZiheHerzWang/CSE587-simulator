@@ -166,6 +166,138 @@ def test_observer_form_parses_x_and_scores_only_rated_balanced_domains():
     assert calib.is_valid("observer", "\n".join(f"Q{n}: X" for n in order), INSTS)
 
 
+RATINGS = "O: 40\nC: 55\nE: 30\nA: 60\nN: 45"
+DRAFT = "O: 90\nC: 10\nE: 10\nA: 10\nN: 10"  # ratings in the analysis channel must never be read
+ANALYSIS = f"<|channel|>analysis<|message|>{DRAFT}<|end|>"
+
+
+def test_harmony_final_reads_only_the_last_final_message_and_no_final_is_invalid():
+    final = f"<|start|>assistant<|channel|>final<|message|>{RATINGS}"
+    assert calib.harmony_final(ANALYSIS + final + "<|return|>") == RATINGS
+    assert calib.harmony_final(ANALYSIS + final) == RATINGS  # vLLM leaves the stop token out of the text
+    assert calib.harmony_final(f"<|channel|>final<|message|>\n{RATINGS}<|end|>") == RATINGS  # no analysis
+    assert calib.harmony_final(f"{ANALYSIS} <|start|>assistant <|channel|> final <|message|>{RATINGS}") == RATINGS
+    assert calib.harmony_final(f"<|channel|>final<|message|>{DRAFT}<|end|>{ANALYSIS}{final}") == RATINGS  # the last
+    # cut off in the analysis (budget used up), no channels at all, empty: no answer, so invalid, and nothing raises
+    for text in (ANALYSIS, f"<|channel|>analysis<|message|>{DRAFT}", DRAFT, "", "<|channel|>final<|message|>"):
+        answer = calib.harmony_final(text)
+        assert answer == "" and not calib.is_valid("judge_all", answer, INSTS), text
+    cut = calib.harmony_final(ANALYSIS + final[:-12])  # the answer itself cut short: present but unparsable
+    assert cut and not calib.is_valid("judge_reply", cut, INSTS)
+
+
+def test_run_records_the_final_answer_keeps_the_raw_completion_and_retries_a_missing_one():
+    import tempfile
+    import time
+    from pathlib import Path
+
+    import analyze
+    jobs = [{"id": f"{p}/judge_all_gptoss", "kind": "judge_all", "profile": p, "judge": "gptoss", "prompt": p,
+             "max_new_tokens": 40} for p in ("x", "y")]
+    good = f"{ANALYSIS}<|start|>assistant<|channel|>final<|message|>{RATINGS}"
+
+    def generate(part, sampling):
+        time.sleep(0.001)
+        return [good if j["profile"] == "x" else ANALYSIS for j in part], 1000, "fake"
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "r.jsonl"
+        calib.run(jobs, [], generate, 8, calib.GREEDY, out, INSTS, "gptoss/vllm", calib.harmony_final)
+        saved = calib.load_records(out)
+        x, y = ([r for r in saved if r["profile"] == p] for p in ("x", "y"))
+        assert len(x) == 1 and x[0]["valid"] and x[0]["output"] == RATINGS and x[0]["raw"] == good
+        assert x[0]["judge"] == "gptoss" and x[0]["model"] == "gptoss/vllm"
+        assert len(y) == calib.MAX_ATTEMPTS and not any(r["valid"] or r["output"] for r in y)
+        meas = analyze.measures([r for r in saved if r["valid"]], INSTS)
+        assert meas["x"]["judge_all_gptoss"] == P.parse_judge(RATINGS) and "y" not in meas
+        plain = Path(tmp) / "plain.jsonl"  # the other judges: no final step, no raw, output as generated
+        calib.run(jobs[:1], [], lambda part, s: ([RATINGS] * len(part), 1000, "fake"), 8, calib.GREEDY, plain, INSTS,
+                  "qwen/vllm")
+        (rec,) = calib.load_records(plain)
+        assert rec["valid"] and rec["output"] == RATINGS and "raw" not in rec
+
+
+def test_third_judge_is_evaluation_only():
+    import subprocess
+    import sys
+    assert calib.JUDGES == ("qwen", "gemma") and calib.EVAL_JUDGES == ("gptoss",)
+    assert calib.MODELS["gptoss"].name == "gpt-oss-120b" and len(calib.REVISIONS["gptoss"]) == 40
+    jobs = calib.judge_jobs(PROFILES[:1], PARAGRAPHS, SCENES,
+                            [{"id": f"{PROFILES[0]['id']}/{s['id']}", "kind": "scene", "valid": True, "output": "r"}
+                             for s in SCENES], "gptoss", INSTS)
+    assert jobs and all(j["judge"] == "gptoss" and j["id"].endswith("_gptoss") for j in jobs)
+    # training (train/common.py: JUDGES = calib.JUDGES) and the drift pilot (calib.JUDGES) never see it
+    for f in sorted((P.HERE / "train").glob("*.py")) + sorted((P.HERE.parent / "drift_pilot").glob("*.py")):
+        text = f.read_text()
+        assert not any(w in text for w in ("EVAL_JUDGES", "gptoss", "gpt-oss")), f
+    # --judge takes it (the engine check comes after argument parsing, before any model or env is touched)
+    run = lambda *a: subprocess.run([sys.executable, str(P.HERE / "calib.py"), "--phase", "judge", *a],
+                                    capture_output=True, text=True)
+    res = run("--judge", "gptoss", "--engine", "hf")
+    assert res.returncode == 2 and "vllm only" in res.stderr, res.stderr
+    assert "invalid choice" in run("--judge", "llama", "--engine", "hf").stderr
+
+
+def test_gptoss_renders_harmony_at_low_effort_and_decodes_its_channels():
+    """With the real tokenizer; needs transformers (the vLLM env's Python), skipped under the login node's python3."""
+    import json
+    try:
+        from transformers import AutoTokenizer
+    except ImportError:
+        print("  skip: no transformers here; run with /work/nvme/bbmr/kseo1/envs/vllm/bin/python test_calib.py")
+        return
+    path = calib.MODELS["gptoss"]
+    tok = AutoTokenizer.from_pretrained(path)
+    long_reply = " ".join(["I say something and do something else about it, then I leave the room."] * 6)
+    prompt = P.observer_prompt([s["text"] for s in SCENES], [long_reply] * len(SCENES), INSTS["bfi2"],
+                               P.item_order("x/observer_gptoss", INSTS["bfi2"]))  # longer than any real prompt
+    (text,) = calib.chats(tok, [{"prompt": prompt}], calib.SYSTEM.get("gptoss"), calib.HARMONY["gptoss"])
+    assert text.startswith("<|start|>system<|message|>") and "\nReasoning: low\n" in text
+    assert "\nCurrent date: 2026-11-22\n" in text and "developer" not in text
+    assert text.endswith(f"<|start|>user<|message|>{prompt}<|end|><|start|>assistant")
+    default = tok.apply_chat_template([{"role": "user", "content": "x"}], tokenize=False, add_generation_prompt=True)
+    assert "Reasoning: medium" in default  # the template's own default, so ours was taken
+    n = len(tok(text, add_special_tokens=False)["input_ids"])
+    assert n + 10 * len(INSTS["bfi2"]["items"]) + calib.REASONING_TOKENS <= calib.HARMONY_MAX_LEN, n
+    # the channel markers are special tokens, which vLLM drops by default; decoded with them, only the final is read
+    markers = ("<|channel|>", "<|message|>", "<|end|>", "<|start|>", "<|return|>")
+    assert all(len(tok(m, add_special_tokens=False)["input_ids"]) == 1 for m in markers)
+    ids = tok(f"{ANALYSIS}<|start|>assistant<|channel|>final<|message|>{RATINGS}<|return|>",
+              add_special_tokens=False)["input_ids"]
+    assert "<|channel|>" not in tok.decode(ids, skip_special_tokens=True)
+    assert P.parse_judge(calib.harmony_final(tok.decode(ids, skip_special_tokens=False))) == P.parse_judge(RATINGS)
+    assert calib.harmony_final(tok.decode(ids[:9], skip_special_tokens=False)) == ""  # cut off in the analysis
+    # generation stops at <|return|> (end of the turn), not at the <|end|> that closes the analysis message
+    eos = set(json.loads((path / "generation_config.json").read_text())["eos_token_id"])
+    assert tok.convert_tokens_to_ids("<|return|>") in eos and tok.convert_tokens_to_ids("<|end|>") not in eos
+
+
+def test_judge3_report_pairs_the_same_profiles_and_aimed_reply_domains():
+    import analyze
+    import judge3_report as J
+    rate = lambda base: "\n".join(f"{d}: {base + k}" for k, d in enumerate(P.DOMAINS))
+    recs = []
+    for p, base in (("a", 10), ("b", 40), ("c", 70)):
+        for j, shift in (("qwen", 0), ("gemma", 5), ("gptoss", -3)):
+            if (p, j) == ("c", "gemma"):
+                continue  # c lacks a Gemma rating: not compared
+            recs.append({"id": f"{p}/judge_all_{j}", "kind": "judge_all", "profile": p, "judge": j, "valid": True,
+                         "output": rate(base + shift), "raw": "" if j != "gptoss" else ANALYSIS + "final"})
+            recs.append({"id": f"{p}/s05/reply_{j}", "kind": "judge_reply", "profile": p, "scene": "s05", "judge": j,
+                         "valid": True, "output": rate(base + shift)})
+    recs.append({"id": "a/story_gptoss", "kind": "story", "profile": "a", "judge": "gptoss", "valid": False,
+                 "output": "", "raw": ANALYSIS})
+    meas = analyze.measures([r for r in recs if r["valid"]], INSTS)
+    per = J.profile_triples(meas, "judge_all", "gptoss", ["a", "b", "c"])
+    assert per["O"] == [(7, 10, 15), (37, 40, 45)] and all(len(v) == 2 for v in per.values())
+    reply = J.reply_triples(recs, "gptoss", {s["id"]: s for s in SCENES})
+    assert reply["N"] == [(11, 14, 19), (41, 44, 49)] and not any(reply[d] for d in "OCEA")  # s05 aims at N only
+    lines = J.calls(recs, "gptoss")
+    assert any("judge_all" in x and "3 of 3" in x for x in lines)
+    assert any("story" in x and "0 of 1" in x and "1 without a final answer" in x for x in lines)
+    table = J.agreement_table("t", per)
+    assert table[-1].split()[:2] == ["all", "10"] and "-3.0" in table[-1] and "-8.0" in table[-1]
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

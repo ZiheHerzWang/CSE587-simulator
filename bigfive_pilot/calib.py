@@ -8,15 +8,19 @@ post-training stages, for the default-pull check before fine-tuning). One output
 held-out scene replies only, from each scene reply alone (judge_reply, the per-reply signal for picking training
 replies), and from the persona's trait text itself (greedy). It also fills the BFI-2 in observer wording from all
 scene replies, with X for items the replies give no evidence on. The Gemma judge is a different family (SPEC D4).
+--judge gptoss (gpt-oss-120b, a third family) is for evaluation only: it rates results files like the other two, but
+never picks, weights or rewards training data (EVAL_JUDGES; train/ and drift_pilot read JUDGES).
 --limit N keeps the first N profiles (smoke test); --profiles picks the profile file (profiles_s3.json for stage 3).
 --seed sets the sampling seed (default 0); a retest of the same profiles uses another seed and another --out.
 --engine vllm|hf: vLLM (default; re-executes this script with the vLLM env's Python) or transformers generate.
 """
 import argparse
+import datetime
 import faulthandler
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 from collections import Counter
@@ -32,16 +36,36 @@ MODELS = {"qwen": Path("/work/nvme/bbmr/kseo1/models/qwen36-35b-a3b"),
           # so the default pull can be traced through post-training (2026-11-21, fine-tuning direction).
           "olmo3": Path("/work/nvme/bbmr/kseo1/models/olmo3-7b-instruct"),
           "olmo3-dpo": Path("/work/nvme/bbmr/kseo1/models/olmo3-7b-instruct-dpo"),
-          "olmo3-sft": Path("/work/nvme/bbmr/kseo1/models/olmo3-7b-instruct-sft")}
+          "olmo3-sft": Path("/work/nvme/bbmr/kseo1/models/olmo3-7b-instruct-sft"),
+          # gpt-oss-120b (Apache-2.0, ungated): a third family for an evaluation-only judge (2026-11-22). MoE, 117B
+          # parameters with 5.1B active, MXFP4 experts; on Ampere vLLM runs them with Marlin and attention with
+          # TRITON_ATTN, the backend there that supports its attention sinks.
+          "gptoss": Path("/work/nvme/bbmr/kseo1/models/gpt-oss-120b")}
 REVISIONS = {"qwen": "995ad96", "gemma": "842da3794eaa0b77d5f08bae87a17459d91ff475",
              "olmo3": "6e5971d9eba42665f5bd5a0fcf047f299ce1dccc",
              "olmo3-dpo": "b33130b7de49f0c2553b5c2b3bc8409ff3e627d1",
-             "olmo3-sft": "e1452fc572d51966ff4aaeb25118b891eb93e549"}
-JUDGES = ("qwen", "gemma")
+             "olmo3-sft": "e1452fc572d51966ff4aaeb25118b891eb93e549",
+             "gptoss": "b5c939de8f754692c1647ca79fbf85e8c1e70f8a"}
+JUDGES = ("qwen", "gemma")  # they also pick the training data: train/ (common.JUDGES) and drift_pilot read this tuple
+# The DPO pairs were picked with the Qwen and Gemma reply judges, so a gain those two measure could be the model
+# learning their taste. A judge of another family, kept out of JUDGES so that no training step can read it, checks that.
+EVAL_JUDGES = ("gptoss",)
+assert not set(JUDGES) & set(EVAL_JUDGES)
 # With no system turn, OLMo 3's chat template writes its own ("You are a helpful function-calling AI assistant. ..."),
 # an assistant identity the default-pull check would measure along with the model. An empty system turn keeps it out,
 # as close as the template allows to Qwen's prompt, which has no system turn at all (checked 2026-11-21).
 SYSTEM = {"olmo3": "", "olmo3-dpo": "", "olmo3-sft": ""}
+# gpt-oss writes the harmony format: its reasoning in an analysis channel, then the answer in a final channel. Its chat
+# template takes a reasoning effort (low, medium or high; medium when unset); low is the least it knows. The template
+# also writes today's date into its system message, so the date is fixed: a resumed or repeated run then renders the
+# same prompts. Without a system turn (SYSTEM) the template writes no developer message, as Qwen's prompts have none.
+HARMONY = {"gptoss": {"reasoning_effort": "low",
+                      "strftime_now": lambda fmt: datetime.date(2026, 11, 22).strftime(fmt)}}
+REASONING_TOKENS = 4096  # added to every call's answer budget for the analysis channel
+HARMONY_MAX_LEN = 16384  # with that budget; the longest judge prompt (observer form) is about 3,900 tokens
+# A final-channel message, <|channel|>final<|message|>...<|end|>, or <|return|> where the turn ends.
+HARMONY_FINAL = re.compile(r"<\|channel\|>\s*final\s*(?:<\|constrain\|>[^<]*)?<\|message\|>(.*?)"
+                           r"(?=<\|(?:end|return|call|start)\|>|$)", re.S)
 # Fine-tuned OLMo 3 checkpoints (train/sft.py, train/dpo.py) play characters by their directory name; they keep the
 # base's chat template and get its empty system turn.
 FINETUNED = Path("/work/nvme/bbmr/kseo1/models")
@@ -149,7 +173,17 @@ def load_records(path):
     return records
 
 
-def run(jobs, records, generate, batch, sampling, out, insts, model_name):
+def harmony_final(text):
+    """The answer in a harmony completion decoded with its special tokens: the text of the last final-channel message.
+    "" when there is none (e.g. the reasoning used up the token budget), so the call counts as invalid. The analysis
+    channel is never parsed: its drafts can look like an answer."""
+    found = HARMONY_FINAL.findall(text)
+    return found[-1].strip() if found else ""
+
+
+def run(jobs, records, generate, batch, sampling, out, insts, model_name, final=None):
+    """final maps a completion to its answer (harmony_final for a reasoning model); the record then keeps the whole
+    completion as "raw", and "output" and the validity check see only the answer."""
     while True:
         tries = Counter(r["id"] for r in records)
         ok = {r["id"] for r in records if r["valid"]}
@@ -172,9 +206,12 @@ def run(jobs, records, generate, batch, sampling, out, insts, model_name):
                          "stopping (see [time] lines and the stack dumps above)")
             with out.open("a") as f:
                 for j, t in zip(part, texts):
+                    answer = final(t) if final else t
                     r = {"id": j["id"], "kind": j["kind"], "profile": j["profile"], "attempt": tries[j["id"]] + 1,
-                         "valid": is_valid(j["kind"], t, insts), "model": model_name, "sampling": sampling,
-                         "prompt": j["prompt"], "output": t.strip()}
+                         "valid": is_valid(j["kind"], answer, insts), "model": model_name, "sampling": sampling,
+                         "prompt": j["prompt"], "output": answer.strip()}
+                    if final:
+                        r["raw"] = t.strip()
                     r |= {k: v for k, v in j.items() if k not in r and k != "max_new_tokens"}  # e.g. order, judge
                     records.append(r)
                     f.write(json.dumps(r) + "\n")
@@ -182,33 +219,40 @@ def run(jobs, records, generate, batch, sampling, out, insts, model_name):
         faulthandler.cancel_dump_traceback_later()
 
 
-def chats(tok, part, system=None):
+def chats(tok, part, system=None, template=None):
+    """template: extra chat-template variables (HARMONY's, for gpt-oss); the other models render without any."""
     head = [] if system is None else [{"role": "system", "content": system}]
     return [tok.apply_chat_template(head + [{"role": "user", "content": j["prompt"]}], tokenize=False,
-                                    add_generation_prompt=True, enable_thinking=False) for j in part]
+                                    add_generation_prompt=True, enable_thinking=False, **(template or {}))
+            for j in part]
 
 
-def load_vllm(path, seed, system=None):
+def load_vllm(path, seed, system=None, harmony=None):
     """generate(part, sampling) -> (texts, generated tokens, note) with vLLM, tensor-parallel over all GPUs. The
-    prompts are rendered with the same chat template call as the transformers path."""
+    prompts are rendered with the same chat template call as the transformers path. harmony (HARMONY's template
+    variables, for gpt-oss): a longer context, REASONING_TOKENS on top of each call's answer budget, and completions
+    decoded with their special tokens, which mark the channels; the caller takes the answer with harmony_final."""
     t0 = time.time()
     import torch
     # FlashInfer's top-k/top-p sampler is JIT-compiled at warm-up and failed there (jobs 23160416, 23161083: no ninja);
     # vLLM's PyTorch sampler needs no build step.
     os.environ.setdefault("VLLM_USE_FLASHINFER_SAMPLER", "0")
     from vllm import LLM, SamplingParams
-    llm = LLM(model=str(path), tensor_parallel_size=torch.cuda.device_count(), dtype="bfloat16", max_model_len=8192,
+    llm = LLM(model=str(path), tensor_parallel_size=torch.cuda.device_count(), dtype="bfloat16",
+              max_model_len=HARMONY_MAX_LEN if harmony else 8192,
               gpu_memory_utilization=0.90, seed=seed, language_model_only=True, enable_prefix_caching=True,
               generation_config="vllm",  # the checkpoint's own sampling defaults must not fill unset fields (SPEC D5)
               disable_custom_all_reduce=True)  # its CUDA IPC failed in graph capture on Delta (job 23159629); NCCL works
     tok = llm.get_tokenizer()
     print(f"[load] {path.name} with vLLM in {time.time() - t0:.0f} s", flush=True)
 
+    budget, decode = (REASONING_TOKENS, {"skip_special_tokens": False}) if harmony else (0, {})
+
     def generate(part, sampling):
         params = [SamplingParams(temperature=sampling.get("temperature", 0.0) if sampling["do_sample"] else 0.0,
                                  top_p=sampling.get("top_p", 1.0), top_k=sampling.get("top_k", -1),
-                                 max_tokens=j["max_new_tokens"]) for j in part]
-        outs = llm.generate(chats(tok, part, system), params, use_tqdm=False)
+                                 max_tokens=j["max_new_tokens"] + budget, **decode) for j in part]
+        outs = llm.generate(chats(tok, part, system, harmony), params, use_tqdm=False)
         return [o.outputs[0].text for o in outs], sum(len(o.outputs[0].token_ids) for o in outs), "vllm"
     return generate
 
@@ -260,7 +304,8 @@ def versions(out, profiles, args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--phase", choices=["character", "judge"], required=True)
-    ap.add_argument("--judge", choices=JUDGES, default="qwen")
+    ap.add_argument("--judge", choices=JUDGES + EVAL_JUDGES, default="qwen",
+                    help=f"{' and '.join(JUDGES)} also pick training data; {', '.join(EVAL_JUDGES)} only evaluates")
     ap.add_argument("--character", default="qwen",
                     help=f"model that plays the characters: {', '.join(MODELS)}, or olmo3-7b-pf-<stage>-<tag>")
     ap.add_argument("--kinds", help="judge phase: comma-separated job kinds to run, e.g. judge_reply (default: all)")
@@ -276,6 +321,8 @@ def main():
     args = ap.parse_args()
     if len(args.profiles) not in (1, len(args.out)):
         ap.error("give one --profiles file, or one per --out")
+    if (args.character if args.phase == "character" else args.judge) in HARMONY and args.engine != "vllm":
+        ap.error("gpt-oss (harmony format) runs with --engine vllm only")
     if Path(sys.prefix) != ENVS[args.engine]:
         os.execv(ENVS[args.engine] / "bin" / "python", [str(ENVS[args.engine] / "bin" / "python"), "-u", *sys.argv])
     # The env is never activated, so tools it ships (ninja for JIT builds) are not on PATH unless added here.
@@ -289,6 +336,7 @@ def main():
     insts = {name: P.load_instrument(name) for name in ("bfi2", "ipip50")}
     name, sampling = (args.character, SAMPLING) if args.phase == "character" else (args.judge, GREEDY)
     path, system = character_model(name) if args.phase == "character" else (MODELS[name], SYSTEM.get(name))
+    harmony = HARMONY.get(name)
     runs = []
     for out, prof in zip(args.out, args.profiles * len(args.out) if len(args.profiles) == 1 else args.profiles):
         out = P.HERE / out
@@ -313,9 +361,11 @@ def main():
     generate = None
     for out, jobs, records in runs:
         if pending(jobs, records):  # a resubmitted job with nothing left skips loading
-            generate = generate or (load_vllm if args.engine == "vllm" else load_hf)(path, args.seed, system)
+            generate = generate or (load_vllm(path, args.seed, system, harmony) if args.engine == "vllm"
+                                    else load_hf(path, args.seed, system))
             print(f"[out] {out.relative_to(P.HERE)}", flush=True)
-            run(jobs, records, generate, batch, sampling, out, insts, f"{name}/{args.engine}")
+            run(jobs, records, generate, batch, sampling, out, insts, f"{name}/{args.engine}",
+                harmony_final if harmony else None)
         print("[done]", args.phase, name, out.name, Counter((r["kind"], r["valid"]) for r in records), flush=True)
 
 
