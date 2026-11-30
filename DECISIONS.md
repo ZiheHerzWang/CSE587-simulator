@@ -70,7 +70,7 @@
   - load_records drops a cut-off last line;
   - calib.slurm groups runs by character model, so each model loads once per job.
 
-### Online GRPO and the cold start (2026-11-22, built; not yet run on a GPU)
+### Online GRPO and the cold start (2026-11-22; GRPO run 11-23 to 11-25)
 
 - The first SFT on best-of-8 picks had no effect on the pull set: even the best pick is still pulled (a C-low pick is still +39). DPO at lr 5e-6 stayed at chance; a rerun at 5e-5 is the baseline.
 - train/grpo.py: online GRPO on one gpuA100x8-interactive node.
@@ -81,6 +81,44 @@
 - Cold start: bon.py --amplify K generates with a cell K steps further from M (capped, held-out versions never used) and trains on the plain cell's prompt and target. RL mostly reweights what the policy already samples (Yue et al. 2025), so the comparison is SFT only vs GRPO only vs SFT then GRPO.
 - train/awr.py: offline advantage-weighted SFT on the first run's samples, positive advantages only. Its weighted data sits where best-of-8 sat (C-low +37.7), so it is expected to be as null as the first SFT.
 - Judge progress by fidelity/mae and pull/* (signed error per domain and band), not by the reward: about 20% of base replies trip the word penalty.
+
+- First GRPO run (g1, defaults lr 2e-5 and beta 0.04) stayed flat and was cancelled. g2 used lr 1e-4 and beta 0.01, ran 240 steps from the DPO model and was merged on 11-25 as olmo3-7b-pf-grpo-dpo1-g2. Training fidelity/mae moved only from 22.1 to 21.1.
+- Methods set, calibrated arm, mean of Qwen and Gemma: |err| 17.5 against DPO's 15.4, at the same r (.62 vs .60).
+  - The low-target bias is gone (+13.1 to -1.4), but the high-target bias doubled (-11.1 to -18.9).
+  - The no-trait-text arm moved the same way (bias above 65: -14.8 to -18.0).
+  - So GRPO shifted the model's default down rather than following the targets. This is a negative result for RL here, in line with RL reweighting within the base model's support.
+
+### Evaluation-only third judge (2026-11-22; run 11-23)
+
+- DPO at lr 5e-5 raised fidelity on the methods set with calibrated text (r .18 to .60). But its pairs were picked with the Qwen and Gemma reply judges, the same two that measure the gain. A judge of a third family, never used to pick, weight or reward training data, checks whether the model learned their taste.
+- Choice: openai/gpt-oss-120b, revision b5c939de8f754692c1647ca79fbf85e8c1e70f8a. It is Apache-2.0, not gated, and the strongest of the three candidates (gpt-oss-20b and microsoft/phi-4 were the fallbacks).
+  - Stored at /work/nvme/bbmr/kseo1/models/gpt-oss-120b, 61 GiB: the 15 safetensors shards, config and tokenizer; original/ and metal/ (130 GB) are left out.
+  - File sizes and sha256 match the Hub. /work/nvme/bbmr held 598 of 1,000 GB before the download.
+- vLLM 0.32 support on Ampere, read from the installed source (not yet run on a GPU):
+  - GptOssForCausalLM is registered, and MXFP4 needs SM80.
+  - MoE: the OAI Triton kernels need SM90+, FlashInfer and CUTLASS SM90/SM100, so Marlin is selected. It covers MXFP4 weights with bias and SwiGLU-OAI from SM75, and the MoE extension has sm_80 and sm_86 code.
+  - Attention sinks: FA2 and FlashInfer have none on SM80/86, so TRITON_ATTN, which supports them, is selected.
+- calib.py: `--judge gptoss`. EVAL_JUDGES is kept out of JUDGES, which train/ (common.JUDGES) and drift_pilot read, so none of them can pick it; a test checks that no file there names it.
+- Prompt: the harmony chat template at reasoning effort low, the lowest it knows. The template's date is fixed at 2026-11-22, so a resumed run renders the same prompts. Decoding is greedy, as for the other judges.
+- Parsing: completions are decoded with their special tokens, and only the final-channel message is parsed. A completion without one is invalid and asked again, like any reply that does not parse; this happens, for example, when the reasoning runs past its 4,096 extra tokens. The record keeps the whole completion as raw.
+- Checks: judge3_report.py compares the third judge with Qwen and with Gemma on files both rated (r and mean signed difference, per profile and domain), and each judge with the targets on the gate and the methods set. methods_report.py --judges gptoss shows the methods table by the third judge alone, apart from the two judges that picked the pairs.
+
+### Drift ablations, OLMo in the protocol and night-note styles (2026-11-23 to 11-30)
+
+All runs use the pilot protocol: 20 focal characters, partner_high, partner_low and solo, 2 seeds, 5 days. Each run set has its own folder under drift_pilot/results/, and each folder's drift_report.txt has the tables.
+
+- Partners for OLMo were measured with each OLMo model (results/partner_candidates_olmo3*.jsonl). The overnight automatic pick searched only near the smallest O/C/N gap and found E/A contrasts of 9-16. It was overridden.
+  - Both OLMo files take PH3/PL4, the same partner text as Qwen's runs. PH3/PL4 also has the largest E+A contrast with each model.
+  - Measured E/A contrast of that pair: Qwen 84/54, OLMo+DPO 69/44, base OLMo 44/20.
+  - Base OLMo cannot play a low-A partner: all four low candidates measure A 63-81 against a target of 20. After DPO they measure 39-43.
+  - Partner contrast is reported as a covariate of each character model.
+- --no-memory (results/nomem): no drift and no partner pull on the probes. Probe prompts are persona, notes and scene, so the notes are the only way a day reaches the probes.
+- --persona-last (results/plast): the in-conversation partner pull falls (day judge, E pull on day 1: -9.6 to -1.4), and the probe pull at day 5 falls (-11.0 to -3.6). The solo drift stays: E -14 and C +12 at day 5.
+- Base OLMo (results/olmo3): a large default pull that holds from day 0 to day 5 (A +35, C +23, N -22) and no partner pull. OLMo+DPO (results/olmo3_dpo): the day-0 error is less than half that (A +15, C +9, N -9, E ~0) and does not decay over 5 days. A small pull appears by day 5 (A +5).
+- Night-note styles (--notes; SETS flags notes-facts, notes-persona). free stays byte-identical to the pilot.
+  - facts (results/nfacts) records events and decisions with no self-description. Solo drift mostly disappears (E at day 5: -9.1 to -3.7; A: -6.1 to +0.1). The notes keep more of the day: situation coverage in partner runs goes from 0.36 to 0.75 (content-word overlap, model-free). The partner pull stays (probe E pull -14), because the events themselves encode the roles ("Claire insisted…, I swept the debris").
+  - persona (results/npersona) has the note told from the persona's view. It does not help (partner_high E -16).
+- Reading: there are two channels. (1) In conversation, the focal yields to a dominant partner, which shows on the day judge from day 1. persona-last reduces it. (2) Self-description accumulates in the notes. Facts-only notes reduce it. The combination is running as results/nfacts_plast (notes-facts,persona-last).
 
 ## Big Five (bigfive_pilot/, 2026-10-22; team decision)
 
