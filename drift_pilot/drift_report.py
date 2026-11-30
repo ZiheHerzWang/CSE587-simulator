@@ -169,6 +169,8 @@ def report(cfg):
           f"({cfg['focal']} focal x {', '.join(conds)} x seeds {cfg['seeds']} x {cfg['days']} days); "
           f"pools: {sorted({r['pool'] for r in runs})}; partners: {', '.join(sources) or 'none'}; "
           f"probes: {' '.join(cfg['probes'])}")
+    models = sorted({r["model"] for name in logs for r in logs[name][:1]})
+    print(f"protocol: {D.protocol(cfg)}; played by {', '.join(models) or 'nobody yet'}")
 
     def level(kind="judge_night", judge=None):
         def fn(run, c, day):

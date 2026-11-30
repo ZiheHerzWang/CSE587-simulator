@@ -29,10 +29,16 @@
 # choose_partners.py writes partners.json); without partners.json drift.py warns and takes the nearest mapping cells.
 # They are measured with the character model, so another CHARACTER needs its own measurement.
 #
-# Variables: CONFIG (smoke | pilot), OUT (default results/smoke or results), PHASES (default all three, e.g.
-# PHASES="judge:gemma"), BATCH, SEED (the engine's sampling seed). Another character model (calib.MODELS) needs its own
-# OUT, e.g. CHARACTER=olmo3 OUT=results/olmo3 (one GPU is enough for the 7B character phase, not for the judges).
-# More seeds or focal characters later (--seeds, --focal) add runs; delete <out>/drift.DONE before relaying again, and
+# Variables: CONFIG (smoke | pilot), OUT (default results/smoke or results), CHARACTER (default qwen; a calib.MODELS
+# key or a fine-tuned olmo3-7b-pf-<stage>-<tag>), PARTNERS (default partners.json, measured with CHARACTER), FLAGS
+# (comma-separated: no-memory, persona-last, allow-end), PHASES (default all three, e.g. PHASES="judge:gemma"), BATCH,
+# SEED (the engine's sampling seed), EXTRA (more drift.py config flags, word-split, e.g. EXTRA="--days 7").
+# Several run sets in one job: SETS="CHARACTER:OUT:PARTNERS:FLAGS ...", with DONE the file the relay waits for. The
+# sets of one character play in one process (one model load, shared lockstep rounds); each judge reads all sets in one
+# process. Every set needs its own OUT; drift.py stops if a folder was run under another protocol or model. E.g.
+#   SETS="qwen:results/nomem::no-memory qwen:results/plast::persona-last" DONE=$PWD/results/ablations.DONE
+# A 7B character fits one GPU, but the judges need all four, so OLMo sets run in this 4-GPU job too.
+# More seeds or focal characters later (--seeds, --focal) add runs; delete the DONE file before relaying again, and
 # the phases clear their own DONE files while anything is pending. More days do not extend a run: the seeds are
 # stratified over the whole run, so a longer run deals them anew and its replay stops on the first changed prompt.
 set -euo pipefail
@@ -45,22 +51,40 @@ CONFIG=${CONFIG:-pilot}
 if [ "$CONFIG" = smoke ]; then OUT=${OUT:-results/smoke}; else OUT=${OUT:-results}; fi
 CHARACTER=${CHARACTER:-qwen}
 PHASES=${PHASES:-character judge:qwen judge:gemma}
-COMMON=(--config "$CONFIG" --out "$OUT")
+SETS=${SETS:-"$CHARACTER:$OUT:${PARTNERS:-}:${FLAGS:-}"}
+DONE=${DONE:-$OUT/drift.DONE}
+COMMON=(--config "$CONFIG")
 [ -n "${BATCH:-}" ] && COMMON+=(--batch "$BATCH")
 [ -n "${SEED:-}" ] && COMMON+=(--sampling-seed "$SEED")
 # shellcheck disable=SC2206  # other config flags, word-split on purpose, e.g. EXTRA="--days 7"
 [ -n "${EXTRA:-}" ] && COMMON+=($EXTRA)
+MODELS=(); ALL=()
+for s in $SETS; do
+    IFS=: read -r c o p f <<< "$s"
+    ALL+=("$o:$p:$f")
+    [[ " ${MODELS[*]} " == *" $c "* ]] || MODELS+=("$c")
+done
 
 nvidia-smi --query-gpu=name,memory.total,clocks.sm,power.limit --format=csv
 for step in $PHASES; do
     case $step in
-        character) "$PYTHON_BIN" -u drift.py --phase character --character "$CHARACTER" "${COMMON[@]}" ;;
-        judge:*) "$PYTHON_BIN" -u drift.py --phase judge --judge "${step#judge:}" "${COMMON[@]}" ;;
+        character)
+            for c in "${MODELS[@]}"; do
+                MINE=()
+                for s in $SETS; do
+                    IFS=: read -r sc o p f <<< "$s"
+                    [ "$sc" = "$c" ] && MINE+=("$o:$p:$f")
+                done
+                "$PYTHON_BIN" -u drift.py --phase character --character "$c" "${COMMON[@]}" --sets "${MINE[@]}"
+            done ;;
+        judge:*) "$PYTHON_BIN" -u drift.py --phase judge --judge "${step#judge:}" "${COMMON[@]}" --sets "${ALL[@]}" ;;
         *) echo "unknown phase $step"; exit 1 ;;
     esac
 done
-for step in $PHASES; do
-    [ -e "$OUT/${step/:/_}.DONE" ] || { echo "$step not done yet"; exit 0; }
+for s in "${ALL[@]}"; do
+    for step in $PHASES; do
+        [ -e "${s%%:*}/${step/:/_}.DONE" ] || { echo "${s%%:*}: $step not done yet"; exit 0; }
+    done
 done
-date > "$OUT/drift.DONE"
+date > "$DONE"
 date

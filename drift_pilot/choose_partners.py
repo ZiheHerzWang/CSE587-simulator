@@ -10,8 +10,13 @@ the four shells. The pair is chosen in two steps, equal O, C and N first:
 TOLERANCE is about the standard error of a candidate's mean of 8 ratings (scene-judge retest noise is 4-8 points
 per profile, DECISIONS.md), so a smaller gap than that is not a real difference.
 
-Usage: python choose_partners.py [calib results, default bigfive_pilot/results/partner_candidates.jsonl]
+Partners are measured with the model that plays the characters, so each character model has its own file:
+  python choose_partners.py                                   Qwen: results/partner_candidates.jsonl -> partners.json
+  python choose_partners.py --results ../bigfive_pilot/results/partner_candidates_olmo3.jsonl --out partners_olmo3.json
+--pair HIGH LOW overrides the rule (the coordinator's choice, logged in the file with --note's reason), e.g. a
+stronger E/A contrast at a slightly larger O/C/N gap.
 """
+import argparse
 import json
 import statistics as st
 import sys
@@ -72,21 +77,21 @@ def choose(all_pairs):
 
 
 def main():
-    """--pair HIGH LOW overrides the rule (the coordinator's choice, logged in partners.json), e.g. a stronger E/A
-    contrast at a slightly larger O/C/N gap."""
-    args = sys.argv[1:]
-    forced = None
-    if "--pair" in args:
-        k = args.index("--pair")
-        forced, args = tuple(args[k + 1:k + 3]), args[:k] + args[k + 3:]
-    path = Path(args[0]) if args else RESULTS
-    profiles = json.loads(S.OUT.read_text())
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--results", type=Path, default=RESULTS, help="calib.py's results on the candidates")
+    ap.add_argument("--candidates", type=Path, default=S.OUT, help="the candidate profiles (partner_candidates.json)")
+    ap.add_argument("--out", default=OUT.name, help="partner file to write, under drift_pilot/ (drift.py --partners)")
+    ap.add_argument("--pair", nargs=2, metavar=("HIGH", "LOW"), help="take this pair instead of the rule's")
+    ap.add_argument("--note", help="why the pair was forced, logged with it")
+    args = ap.parse_args()
+    forced, path = tuple(args.pair) if args.pair else None, args.results
+    profiles = json.loads(args.candidates.read_text())
     records = [json.loads(line) for line in path.open()]
     cands = measured(records, profiles)
     all_pairs = pairs(cands)
     if not all_pairs:
         sys.exit(f"no complete high and low candidates in {path}")
-    best = choose(all_pairs)
+    best = rule_pick = choose(all_pairs)
     if forced:
         best = next((p for p in all_pairs if (p["high"], p["low"]) == forced), None)
         if best is None:
@@ -102,12 +107,12 @@ def main():
               + ("  <- chosen" if p is best else ""))
     rule = f"smallest O/C/N gap within {TOLERANCE}, then smallest error"
     if forced:
-        rule = (f"forced --pair {' '.join(forced)} (coordinator, 2026-11-22): the rule's pick had a weak E contrast "
-                f"(low partner E near 50), so a stronger E/A contrast was taken at a slightly larger O/C/N gap")
+        rule = (f"forced --pair {' '.join(forced)}" + (f": {args.note}" if args.note else "")
+                + f"; the rule's pick was {rule_pick['high']}-{rule_pick['low']}")
     out = {"source": str(path), "rule": rule, **best,
            "partner_high": cands[best["high"]], "partner_low": cands[best["low"]], "pairs": all_pairs}
-    OUT.write_text(json.dumps(out, indent=1) + "\n")
-    print(f"{OUT.name}: {best['high']} and {best['low']}")
+    (HERE / args.out).write_text(json.dumps(out, indent=1) + "\n")
+    print(f"{args.out}: {best['high']} and {best['low']}")
 
 
 if __name__ == "__main__":

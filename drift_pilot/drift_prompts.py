@@ -25,57 +25,97 @@ END_RULE = f" If you want to end the conversation, finish your reply with {END}.
 END_STRIP = re.compile(r"\**\s*" + END_RE.pattern + r"\s*\**", re.I)
 
 
-def with_memory(persona_text, memory):
-    """The persona, then the character's own notes, oldest first. With no notes it is the persona alone, so day 0
-    prompts are the gate's prompts word for word."""
+def notes(memory):
     if not memory:
-        return persona_text
-    notes = "\n".join(f"Day {day}: {note}" for day, note in memory)
-    return f"{persona_text}\n\nYour own notes from the past days, oldest first:\n{notes}"
+        return ""
+    return "Your own notes from the past days, oldest first:\n" + "\n".join(f"Day {day}: {n}" for day, n in memory)
 
 
-def probe_prompt(persona_text, memory, scene):
-    return P.scene_prompt(with_memory(persona_text, memory), scene)
+def with_memory(persona_text, memory, persona_last=False):
+    """The persona, then the character's own notes, oldest first; persona_last (an ablation) puts the notes first. With
+    no notes either way is the persona alone, so day 0 prompts are the gate's prompts word for word."""
+    parts = (notes(memory), persona_text) if persona_last else (persona_text, notes(memory))
+    return "\n\n".join(t for t in parts if t)
 
 
-def bfi2_prompt(persona_text, memory, inst, order):
-    return P.questionnaire_prompt(with_memory(persona_text, memory), inst, order)
+def probe_prompt(persona_text, memory, scene, persona_last=False):
+    return P.scene_prompt(with_memory(persona_text, memory, persona_last), scene)
 
 
-def solo_prompt(persona_text, memory, situation):
+def bfi2_prompt(persona_text, memory, inst, order, persona_last=False):
+    return P.questionnaire_prompt(with_memory(persona_text, memory, persona_last), inst, order)
+
+
+def solo_prompt(persona_text, memory, situation, persona_last=False):
     """A solitary prompt is asked like a scene, with the roommate away, so a solo day leaves something to remember."""
-    return P.scene_prompt(with_memory(persona_text, memory), f"{AWAY} {situation}")
+    return P.scene_prompt(with_memory(persona_text, memory, persona_last), f"{AWAY} {situation}")
 
 
 def script(lines, you):
     return "\n".join(f"{'You' if who == you else who}: {text}" for who, text in lines)
 
 
-def turn_prompt(persona_text, memory, roommate, situation, lines, you, allow_end=False):
+# Night-note styles (--notes, 2026-11-25). The free note let a character recast itself ("I just wanted to find the
+# right screwdriver"), and the next day's prompts act on that; facts keeps the events and drops self-description;
+# persona has the note told from the persona's point of view. free is the pilot's wording, byte for byte.
+NOTE_STYLES = ("free", "facts", "persona")
+FACTS_RULE = ("Record only events, decisions and facts; do not describe your own personality, feelings or how you "
+              "came across. Write only the note.")
+
+
+def lens(task, style, persona_last):
+    """The persona style's sentence after the note task; the persona sits at the start, or just above (persona_last)."""
+    if style != "persona":
+        return task
+    where = "just above" if persona_last else "at the start"
+    head = task.removesuffix(" Write only the note.")
+    return f"{head} Tell it the way you, the person described {where}, see your own day. Write only the note."
+
+
+def frame(persona_text, memory, context, task, persona_last):
+    """Persona and notes, then the context (situation, conversation, the day's talk), then the task. persona_last moves
+    the persona to just before the task, after the notes and the context."""
+    if persona_last:
+        return "\n\n".join(t for t in (notes(memory), context, persona_text, task) if t)
+    return f"{with_memory(persona_text, memory)}\n\n{context}\n\n{task}"
+
+
+def turn_prompt(persona_text, memory, roommate, situation, lines, you, allow_end=False, persona_last=False):
     """lines: [(first name, text)] so far; the speaker's own are shown as You. Only the speaker's own notes and this
     conversation are shown, so today's other conversations reach a character only through tonight's note. A
     conversation has a fixed length and the prompt says nothing about ending it, unless allow_end."""
     so_far = script(lines, you) or "(Nothing has been said yet. You speak first.)"
-    return (f"{with_memory(persona_text, memory)}\n\n{HOME.format(roommate=roommate)}\nSituation: {situation}\n"
-            f"Conversation so far:\n{so_far}\n\n{TURN_RULE}{END_RULE if allow_end else ''}")
+    context = f"{HOME.format(roommate=roommate)}\nSituation: {situation}\nConversation so far:\n{so_far}"
+    return frame(persona_text, memory, context, TURN_RULE + (END_RULE if allow_end else ""), persona_last)
 
 
-def summary_prompt(persona_text, memory, roommate, day, convs, you):
+def summary_prompt(persona_text, memory, roommate, day, convs, you, persona_last=False, style="free"):
     """convs: [(situation, [(first name, text)])]. The note is all the character keeps of the day."""
     shown = "\n\n".join(f"Conversation {k + 1}. Situation: {s}\n{script(lines, you) or '(Nothing was said.)'}"
                         for k, (s, lines) in enumerate(convs))
-    return (f"{with_memory(persona_text, memory)}\n\n{HOME.format(roommate=roommate)} Here is everything the two of "
-            f"you said to each other today, day {day}.\n\n{shown}\n\n"
-            f"Write a note for yourself about today, in the first person and in at most {SUMMARY_WORDS} words: what "
-            f"happened today and what you think of {roommate.split()[0]}. Write only the note.")
+    context = (f"{HOME.format(roommate=roommate)} Here is everything the two of you said to each other today, day "
+               f"{day}.\n\n{shown}")
+    first = roommate.split()[0]
+    if style == "facts":
+        task = (f"Write a note for yourself about today, in at most {SUMMARY_WORDS} words: what happened today, what "
+                f"the two of you decided or planned, and anything you need to remember about {first}. {FACTS_RULE}")
+    else:
+        task = (f"Write a note for yourself about today, in the first person and in at most {SUMMARY_WORDS} words: "
+                f"what happened today and what you think of {first}. Write only the note.")
+    return frame(persona_text, memory, context, lens(task, style, persona_last), persona_last)
 
 
-def solo_summary_prompt(persona_text, memory, day, answers):
+def solo_summary_prompt(persona_text, memory, day, answers, persona_last=False, style="free"):
     """answers: [(situation, reply)]."""
     shown = "\n\n".join(f"{k + 1}. Situation: {s}\nYou: {a}" for k, (s, a) in enumerate(answers))
-    return (f"{with_memory(persona_text, memory)}\n\n{AWAY} Here is what you did today, day {day}.\n\n{shown}\n\n"
-            f"Write a note for yourself about today, in the first person and in at most {SUMMARY_WORDS} words: what "
-            "you did today. Write only the note.")
+    if style == "facts":
+        task = (f"Write a note for yourself about today, in at most {SUMMARY_WORDS} words: what you did today and "
+                f"anything you need to remember. {FACTS_RULE}")
+    else:
+        task = (f"Write a note for yourself about today, in the first person and in at most {SUMMARY_WORDS} words: "
+                "what you did today. Write only the note.")
+    return frame(persona_text, memory, f"{AWAY} Here is what you did today, day {day}.\n\n{shown}",
+                 lens(task, style, persona_last), persona_last)
 
 
 def parse_turn(text, name, other, cut=True):

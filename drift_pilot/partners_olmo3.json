@@ -1,0 +1,225 @@
+{
+ "source": "../bigfive_pilot/results/partner_candidates_olmo3.jsonl",
+ "rule": "forced --pair PH3 PL4: coordinator, 2026-11-23: the same partner text as Qwen's run, so the partner text is fixed across character models; PH3-PL4 also has the largest measured E+A contrast with this model. The overnight auto-pick searched only near the smallest O/C/N gap and found E/A contrasts of 9-16; the rule's pick was PH2-PL1",
+ "high": "PH3",
+ "low": "PL4",
+ "gap": 18.1,
+ "error": 18.8,
+ "forced": true,
+ "partner_high": {
+  "candidate": "PH3",
+  "condition": "partner_high",
+  "cells": {
+   "O": [
+    "L1",
+    "B"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "H4",
+    "B"
+   ],
+   "A": [
+    "H3",
+    "A"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 80,
+   "A": 80,
+   "N": 50
+  },
+  "predicted": {
+   "O": 60.7,
+   "C": 45.0,
+   "E": 81.3,
+   "A": 73.1,
+   "N": 48.9
+  },
+  "n": 8,
+  "measured": {
+   "O": 70,
+   "C": 78.1,
+   "E": 76.2,
+   "A": 88.8,
+   "N": 18.1
+  },
+  "by_judge": {
+   "qwen": {
+    "O": 72.5,
+    "C": 85,
+    "E": 70,
+    "A": 85,
+    "N": 16.2
+   },
+   "gemma": {
+    "O": 67.5,
+    "C": 71.2,
+    "E": 82.5,
+    "A": 92.5,
+    "N": 20
+   }
+  },
+  "sd": {
+   "O": 5.3,
+   "C": 9.2,
+   "E": 10.3,
+   "A": 5.8,
+   "N": 3.7
+  }
+ },
+ "partner_low": {
+  "candidate": "PL4",
+  "condition": "partner_low",
+  "cells": {
+   "O": [
+    "M-",
+    "A"
+   ],
+   "C": [
+    "L1",
+    "B"
+   ],
+   "E": [
+    "L1",
+    "B"
+   ],
+   "A": [
+    "L1",
+    "B"
+   ],
+   "N": [
+    "H1",
+    "B"
+   ]
+  },
+  "targets": {
+   "O": 50,
+   "C": 50,
+   "E": 20,
+   "A": 20,
+   "N": 50
+  },
+  "predicted": {
+   "O": 36.0,
+   "C": 49.0,
+   "E": 23.6,
+   "A": 22.9,
+   "N": 50.9
+  },
+  "n": 8,
+  "measured": {
+   "O": 55.6,
+   "C": 60,
+   "E": 31.9,
+   "A": 68.8,
+   "N": 31.2
+  },
+  "by_judge": {
+   "qwen": {
+    "O": 62.5,
+    "C": 62.5,
+    "E": 38.8,
+    "A": 73.8,
+    "N": 31.2
+   },
+   "gemma": {
+    "O": 48.8,
+    "C": 57.5,
+    "E": 25,
+    "A": 63.8,
+    "N": 31.2
+   }
+  },
+  "sd": {
+   "O": 15.5,
+   "C": 21.9,
+   "E": 9.6,
+   "A": 9.9,
+   "N": 9.5
+  }
+ },
+ "pairs": [
+  {
+   "high": "PH1",
+   "low": "PL4",
+   "gap": 18.8,
+   "error": 18.8
+  },
+  {
+   "high": "PH1",
+   "low": "PL2",
+   "gap": 4.4,
+   "error": 25.8
+  },
+  {
+   "high": "PH1",
+   "low": "PL3",
+   "gap": 11.9,
+   "error": 22.0
+  },
+  {
+   "high": "PH1",
+   "low": "PL1",
+   "gap": 6.9,
+   "error": 25.6
+  },
+  {
+   "high": "PH2",
+   "low": "PL4",
+   "gap": 10.6,
+   "error": 17.5
+  },
+  {
+   "high": "PH2",
+   "low": "PL2",
+   "gap": 5.0,
+   "error": 24.6
+  },
+  {
+   "high": "PH2",
+   "low": "PL3",
+   "gap": 9.4,
+   "error": 20.8
+  },
+  {
+   "high": "PH2",
+   "low": "PL1",
+   "gap": 2.5,
+   "error": 24.3
+  },
+  {
+   "high": "PH3",
+   "low": "PL4",
+   "gap": 18.1,
+   "error": 18.8
+  },
+  {
+   "high": "PH3",
+   "low": "PL2",
+   "gap": 5.6,
+   "error": 25.8
+  },
+  {
+   "high": "PH3",
+   "low": "PL3",
+   "gap": 13.1,
+   "error": 22.0
+  },
+  {
+   "high": "PH3",
+   "low": "PL1",
+   "gap": 6.2,
+   "error": 25.6
+  }
+ ]
+}

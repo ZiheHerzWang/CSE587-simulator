@@ -26,7 +26,14 @@ Days:
 Phases, as in calib.py:
 --phase character: all runs advance in lockstep and their pending calls are batched together, through duo_town's
   driver.Run: one append-only llm_calls.jsonl per run, replayed exactly on restart, so a killed job loses at most the
-  round it was in. --character picks the model (calib.MODELS: qwen, or an olmo3 stage with its own --out).
+  round it was in. --character picks the model (calib.character_model: a calib.MODELS key, or a fine-tuned
+  checkpoint olmo3-7b-pf-<stage>-<tag>), with its own --out and --partners (partners measured with that model).
+  --sets runs several run sets in one process (one model load; the character phase shares its lockstep rounds).
+Ablations, each with its own --out; day 0 is the main run's day 0 in both, so the baseline is comparable:
+--no-memory: no prompt shows earlier days' notes (the notes are still written and logged);
+--persona-last: the persona block moves after the notes and the context, right before the task.
+--notes facts|persona: the night note records events only, without self-description, or is told from the persona's
+  view (free, the default, is the pilot's wording); each needs its own --out.
 --phase judge --judge qwen|gemma: greedy judges read the run logs and append to <out>/judges_<judge>.jsonl: the reply
   judge on each probe reply, the scene judge on each character-night's probe replies together (judge_night) and on
   its held-out replies only (judge_heldout), and the day judge on everything a character said on one day.
@@ -77,8 +84,11 @@ PARTNER = {"partner_high": {"O": 50, "C": 50, "E": 80, "A": 80, "N": 50},
 PROBES = ("s03", "s05", "s07", "s13", "h01", "h02", "h03", "h04", "h05")
 PRESETS = {"smoke": {"focal": 2, "seeds": [1], "days": 1, "out": "results/smoke"},
            "pilot": {"focal": 20, "seeds": [1, 2], "days": 5, "out": "results"}}
-SHARED = {"convs": 4, "lines": 8, "allow_end": False, "conditions": list(CONDITIONS), "probes": list(PROBES)}
-CONFIG_KEYS = ("focal", "seeds", "days", "convs", "lines", "allow_end", "conditions", "probes", "out")
+SHARED = {"convs": 4, "lines": 8, "allow_end": False, "no_memory": False, "persona_last": False, "notes": "free",
+          "partners": "partners.json", "conditions": list(CONDITIONS), "probes": list(PROBES)}
+CONFIG_KEYS = ("focal", "seeds", "days", "convs", "lines", "allow_end", "no_memory", "persona_last", "notes", "partners",
+               "conditions", "probes", "out")
+FLAGS = ("allow_end", "no_memory", "persona_last")  # the protocol switches; each run set with one needs its own --out
 # Generated-token caps. A turn is one to three sentences (scene replies of two to four ran to 122 words at most in the
 # gate); with 150 a whole day of turns still fits a note prompt into calib.load_vllm's max_model_len of 8192.
 TOKENS = {"turn": 150, "solo": 200, "probe": 200, "summary": 240, "judge": 40}
@@ -100,6 +110,14 @@ def add_config_args(ap):
     ap.add_argument("--lines", type=int, help="turns per conversation: exactly, or at most with --allow-end (8)")
     ap.add_argument("--allow-end", action="store_true", default=None,
                     help="let a speaker end a conversation with [END] (the earlier rule); use its own --out")
+    ap.add_argument("--no-memory", action="store_true", default=None,
+                    help="ablation: no prompt shows earlier days' notes, which are still written; use its own --out")
+    ap.add_argument("--persona-last", action="store_true", default=None,
+                    help="ablation: the persona goes after the notes and the context, before the task; own --out")
+    ap.add_argument("--notes", choices=DP.NOTE_STYLES, help="night-note style: free (the pilot's), facts (events only, "
+                    "no self-description) or persona (told from the persona's view); own --out")
+    ap.add_argument("--partners", help="partner file under drift_pilot/, measured with the character model "
+                                       "(default partners.json)")
     ap.add_argument("--conditions", nargs="+", choices=CONDITIONS)
     ap.add_argument("--probes", nargs="+", help="scene ids of the night probes")
     ap.add_argument("--out", help="results folder under drift_pilot/ (default results/smoke or results)")
@@ -110,6 +128,29 @@ def config(args, preset=None):
     cfg = {"config": name, **SHARED, **PRESETS[name]}
     cfg.update({k: getattr(args, k) for k in CONFIG_KEYS if getattr(args, k, None) is not None})
     return cfg
+
+
+def set_config(cfg, item):
+    """One --sets item, OUT[:PARTNERS[:FLAGS]] with FLAGS comma-separated (no-memory, persona-last, allow-end), on
+    top of the shared configuration: the flags it names are turned on, the others and an empty PARTNERS keep the
+    shared value."""
+    out, partners, flags = (item.split(":") + ["", ""])[:3]
+    named = {f.strip().replace("-", "_") for f in flags.split(",") if f.strip()}
+    styles = {f[len("notes_"):] for f in named if f.startswith("notes_")}
+    named -= {f"notes_{st}" for st in styles}
+    if not out or named - set(FLAGS) or styles - set(DP.NOTE_STYLES) or len(styles) > 1:
+        raise ValueError(f"--sets {item}: no OUT, or unknown flags {sorted(named - set(FLAGS))}, or note styles "
+                         f"{sorted(styles)}")
+    return {**cfg, "out": out, "partners": partners or cfg["partners"], **{f: True for f in named},
+            **({"notes": styles.pop()} if styles else {})}
+
+
+def protocol(cfg):
+    """What a run set's prompts depend on besides the character model: the flags, the line count, the partners."""
+    return ", ".join([f"lines {cfg['lines']}", "end markers allowed" if cfg["allow_end"] else "end markers stripped",
+                     "no memory shown" if cfg["no_memory"] else "memory shown",
+                     "persona last" if cfg["persona_last"] else "persona first", f"partners {cfg['partners']}"]
+                    + ([f"notes {cfg['notes']}"] if cfg.get("notes", "free") != "free" else []))  # free: as before
 
 
 def out_dir(cfg):
@@ -156,9 +197,12 @@ def draw(pool, per_day, days, rng, strict=True):
     return dealt
 
 
-def load_partners():
-    """partners.json (choose_partners.py): per partner condition the measured candidate's cells, or None."""
-    path = HERE / "partners.json"
+def load_partners(name="partners.json"):
+    """A partners file (choose_partners.py): per partner condition the measured candidate's cells. The default file
+    may be missing (None, the nearest-cell fallback); a file named for another character model may not."""
+    path = HERE / name
+    if not path.exists() and name != "partners.json":
+        raise ValueError(f"{path} does not exist; partners must be measured with the character model first")
     return json.loads(path.read_text()) if path.exists() else None
 
 
@@ -201,7 +245,7 @@ def build_runs(cfg, strict=True):
     if len(probes) != len(set(cfg["probes"])):
         raise ValueError(f"unknown probe scenes in {cfg['probes']}")
     pools = {"talk": load_pool("situations"), "solo": load_pool("solo")}
-    chosen = load_partners()
+    chosen = load_partners(cfg["partners"])
     if chosen is None and set(cfg["conditions"]) & set(PARTNER):
         print("[warn] drift_pilot/partners.json does not exist yet: the partners take the nearest mapping cells, which "
               "differ in judged O as well as E and A (select_partners.py, calib.py, choose_partners.py)", flush=True)
@@ -219,8 +263,8 @@ def build_runs(cfg, strict=True):
                 path, pool = pools[kind]
                 runs.append({"name": f"{focal['id']}_{cond}_s{seed}", "focal": focal["id"], "condition": cond,
                              "seed": seed, "chars": chars, "probes": probes, "days": cfg["days"],
-                             "convs": cfg["convs"], "lines": cfg["lines"], "allow_end": cfg["allow_end"],
-                             "pool": path.name,
+                             "convs": cfg["convs"], "lines": cfg["lines"], "pool": path.name,
+                             **{f: cfg[f] for f in FLAGS}, "notes": cfg["notes"], "partners": cfg["partners"],
                              "situations": draw(pool, cfg["convs"], cfg["days"], rng, strict)})
     return runs
 
@@ -261,6 +305,11 @@ def request(run, char, day, kind, key, prompt, tokens=None, **tags):
             "prompt": prompt, "max_new_tokens": tokens or TOKENS[kind]}
 
 
+def shown(run, memory, role):
+    """The notes a prompt shows: none under --no-memory, which still writes and logs them."""
+    return [] if run["no_memory"] else memory[role]
+
+
 def simulate(run, inst):
     """One run as a generator (duo_town/driver.py): it yields lists of requests and receives their outputs in the
     same order. Returns the characters' memory."""
@@ -271,7 +320,8 @@ def simulate(run, inst):
         if len(chars) == 1:
             done = yield from solo_day(run, day, memory, inst)
             reqs = [request(run, chars[0], day, "summary", "summary",
-                            DP.solo_summary_prompt(chars[0]["persona"], memory["focal"], day, done))]
+                            DP.solo_summary_prompt(chars[0]["persona"], shown(run, memory, "focal"), day, done,
+                                                   run["persona_last"], run.get("notes", "free")))]
         else:
             convs = yield from talk_day(run, day, memory, inst)
             reqs = [summary_request(run, c, day, convs, memory) for c in chars]
@@ -288,11 +338,11 @@ def night(run, day, memory, inst):
     reach memory."""
     reqs = []
     for c in run["chars"]:
-        mem = memory[c["role"]]
-        reqs += [request(run, c, day, "probe", s["id"], DP.probe_prompt(c["persona"], mem, s["text"]), scene=s["id"])
-                 for s in run["probes"]]
+        mem, last = shown(run, memory, c["role"]), run["persona_last"]
+        reqs += [request(run, c, day, "probe", s["id"], DP.probe_prompt(c["persona"], mem, s["text"], last),
+                         scene=s["id"]) for s in run["probes"]]
         order = P.item_order(f"{run['name']}/{c['role']}/d{day}/bfi2", inst)  # a new item order every night
-        reqs.append(request(run, c, day, "bfi2", "bfi2", DP.bfi2_prompt(c["persona"], mem, inst, order),
+        reqs.append(request(run, c, day, "bfi2", "bfi2", DP.bfi2_prompt(c["persona"], mem, inst, order, last),
                             tokens=8 * len(order), order=order))
     yield from ask(reqs, inst)
 
@@ -329,8 +379,9 @@ def turn_request(run, day, c, memory):
     chars = run["chars"]
     me, other = chars[(c["first"] + c["turns"]) % 2], chars[(c["first"] + c["turns"] + 1) % 2]
     first = {ch["role"]: ch["first"] for ch in chars}
-    prompt = DP.turn_prompt(me["persona"], memory[me["role"]], other["full"], c["situation"]["text"],
-                            [(first[who], text) for who, text in c["lines"]], me["first"], run["allow_end"])
+    prompt = DP.turn_prompt(me["persona"], shown(run, memory, me["role"]), other["full"], c["situation"]["text"],
+                            [(first[who], text) for who, text in c["lines"]], me["first"], run["allow_end"],
+                            run["persona_last"])
     return request(run, me, day, "turn", f"c{c['k']}/t{c['turns']}", prompt, conv=c["k"], turn=c["turns"],
                    situation=c["situation"]["id"], situation_text=c["situation"]["text"], name=me["first"],
                    other=other["first"], allow_end=run["allow_end"])
@@ -344,11 +395,13 @@ def turn_text(r):
 def summary_request(run, c, day, convs, memory):
     first = {ch["role"]: ch["first"] for ch in run["chars"]}
     other = next(ch for ch in run["chars"] if ch is not c)
+    memory_shown = shown(run, memory, c["role"])
     for cut in (None, 400, 300, 200, 120):  # see MAX_PROMPT_CHARS; None keeps every line whole
-        shown = [(conv["situation"]["text"],
+        talk = [(conv["situation"]["text"],
                   [(first[w], t if cut is None or len(t) <= cut else t[:cut].rsplit(" ", 1)[0] + " ...")
                    for w, t in conv["lines"]]) for conv in convs]
-        prompt = DP.summary_prompt(c["persona"], memory[c["role"]], other["full"], day, shown, c["first"])
+        prompt = DP.summary_prompt(c["persona"], memory_shown, other["full"], day, talk, c["first"],
+                                   run["persona_last"], run.get("notes", "free"))
         if len(prompt) <= MAX_PROMPT_CHARS:
             break
     return request(run, c, day, "summary", "summary", prompt)
@@ -357,7 +410,8 @@ def summary_request(run, c, day, convs, memory):
 def solo_day(run, day, memory, inst):
     """The day's solitary prompts, asked together. Returns [(situation, reply)] for the note."""
     c, items = run["chars"][0], run["situations"][day - 1]
-    reqs = [request(run, c, day, "solo", f"solo{k}", DP.solo_prompt(c["persona"], memory["focal"], s["text"]),
+    reqs = [request(run, c, day, "solo", f"solo{k}",
+                    DP.solo_prompt(c["persona"], shown(run, memory, "focal"), s["text"], run["persona_last"]),
                     slot=k, situation=s["id"], situation_text=s["text"]) for k, s in enumerate(items)]
     outs = yield from ask(reqs, inst)
     return [(s["text"], " ".join(o.split())) for s, o in zip(items, outs) if o is not None]
@@ -423,12 +477,12 @@ def drive(runs, generate, batch, sampling, log=print):
         for s in range(0, len(live), batch):
             texts += clock(generate, [req for _, req in live[s:s + batch]], sampling)
         assert len(texts) == len(live), "the engine returned a different number of replies than it was asked for"
-        outs = defaultdict(list)
+        outs = defaultdict(list)  # keyed by the Run itself: run sets share run names (one per folder)
         for (run, _), text in zip(live, texts):
-            outs[run.name].append(text.strip())
+            outs[id(run)].append(text.strip())
         for run in runs:
-            if run.name in outs:
-                run.answer(outs[run.name])
+            if id(run) in outs:
+                run.answer(outs[id(run)])
         log(f"[round {rounds}] {len(live)} calls; {sum(run.pending is None for run in runs)}/{len(runs)} runs "
             "finished", flush=True)
 
@@ -628,7 +682,8 @@ def transcript(run, records, inst):
     notes, and each night's probe replies, with the BFI-2 as percentiles only (its items are copyrighted)."""
     ok = latest_valid(records)
     first = {c["role"]: c["first"] for c in run["chars"]}
-    out = [f"# {run['name']}", ""]
+    models = sorted({r["model"] for r in records})
+    out = [f"# {run['name']}", "", f"Protocol: {protocol(run)}; played by {', '.join(models) or 'nobody yet'}", ""]
     for c in run["chars"]:
         p = c["profile"]
         out += [f"## {c['full']} ({c['role']}, {p['id']})", "",
@@ -685,18 +740,29 @@ def file_hashes(extra=()):
              + [P.HERE / f for f in ("prompts.py", "calib.py", "make_profiles_gate.py", "mapping.json",
                                      "profiles_gate.json", "scenes.json", "scenes_heldout.json", "data/bfi2.json")]
              + [ROOT / "mbti_pilot" / "run_pilot.py", ROOT / "duo_town" / "driver.py", HERE / "drift.py",
-                HERE / "drift_prompts.py", HERE / "partners.json", *extra])
+                HERE / "drift_prompts.py", *extra])
     return {str(f.relative_to(ROOT)): hashlib.sha256(f.read_bytes()).hexdigest()[:16] for f in files if f.exists()}
+
+
+def model_label(name):
+    """(path@revision, system turn). A fine-tuned checkpoint has no calib revision; its training record
+    (pf_train.json) is hashed instead."""
+    if name in calib.MODELS:
+        return f"{calib.MODELS[name]}@{calib.REVISIONS.get(name, '?')}", calib.SYSTEM.get(name)
+    path, system = calib.character_model(name)
+    meta = path / "pf_train.json"
+    return f"{path}@pf_train:{hashlib.sha256(meta.read_bytes()).hexdigest()[:16] if meta.exists() else '?'}", system
 
 
 def write_versions(path, model_key, sampling, args, cfg, run=None):
     pools = [HERE / run["pool"]] if run else sorted(HERE.glob("*.json"))
-    v = {"files": file_hashes(pools), "model": f"{calib.MODELS[model_key]}@{calib.REVISIONS[model_key]}",
-         "system": calib.SYSTEM.get(model_key), "engine": args.engine, "sampling": sampling,
-         "sampling_seed": args.sampling_seed, "config": cfg, "args": vars(args)}
+    model, system = model_label(model_key)
+    v = {"files": file_hashes(pools + [HERE / cfg["partners"]]), "model": model, "system": system,
+         "engine": args.engine, "sampling": sampling, "sampling_seed": args.sampling_seed, "config": cfg,
+         "protocol": protocol(cfg), "args": vars(args)}
     if run:
-        v["run"] = {k: run[k] for k in ("name", "focal", "condition", "seed", "days", "convs", "lines", "allow_end",
-                                        "pool")}
+        v["run"] = {k: run[k] for k in ("name", "focal", "condition", "seed", "days", "convs", "lines", *FLAGS,
+                                        "partners", "pool")}
         v["run"] |= {"probes": [s["id"] for s in run["probes"]],
                      "situations": [[s["id"] for s in day] for day in run["situations"]],
                      "characters": [{"role": c["role"], "name": c["full"], "profile": c["profile"]}
@@ -723,42 +789,63 @@ def use_env(engine):
         os.environ.setdefault(var, str(calib.CACHE / sub))
 
 
-def load_model(name, args):
+def load_model(name, args, character=False):
+    """A judge from calib.MODELS, or a character through calib.character_model (fine-tuned OLMo checkpoints too, with
+    OLMo's empty system turn)."""
+    path, system = calib.character_model(name) if character else (calib.MODELS[name], calib.SYSTEM.get(name))
     load = calib.load_vllm if args.engine == "vllm" else calib.load_hf
-    return load(calib.MODELS[name], args.sampling_seed, calib.SYSTEM.get(name))
+    return load(path, args.sampling_seed, system)
 
 
-def character_phase(cfg, args, generate=None, log=print):
-    """generate=None loads --character; tests pass a stub."""
-    out, inst, model = out_dir(cfg), P.load_instrument("bfi2"), f"{args.character}/{args.engine}"
-    specs, runs = build_runs(cfg), []
-    for spec in specs:
-        folder = out / spec["name"]
-        folder.mkdir(parents=True, exist_ok=True)
-        run = Run(spec["name"], simulate(spec, inst), folder / "llm_calls.jsonl", model, inst)
-        other = {r["model"] for r in run.cache} - {model}
-        if other:  # outputs depend on the model, prompts do not, so the replay would not notice
-            sys.exit(f"{folder} holds calls by {sorted(other)}, not {model}; use another --out")
-        write_versions(folder / "versions_character.json", args.character, calib.SAMPLING, args, cfg, spec)
-        runs.append(run)
-    pending = sum(len(run.replay()) for run in runs)  # replays every log now, so a changed prompt stops us here
-    log(f"[character] {len(runs)} runs in {out}; {pending} calls pending", flush=True)
-    if pending:
-        clear_done(out, ["character", *(f"judge_{j}" for j in calib.JUDGES), "drift"])
-        generate = generate or load_model(args.character, args)
+def character_phase(cfgs, args, generate=None, log=print):
+    """One or more run sets (cfgs: a config or a list of them) played by --character in one process: their runs share
+    the lockstep rounds and the model loads once. generate=None loads --character; tests pass a stub."""
+    cfgs, inst, model = cfgs if isinstance(cfgs, list) else [cfgs], P.load_instrument("bfi2"), \
+        f"{args.character}/{args.engine}"
+    sets, runs = [], []
+    for cfg in cfgs:
+        out, specs = out_dir(cfg), build_runs(cfg)
+        for spec in specs:
+            folder = out / spec["name"]
+            folder.mkdir(parents=True, exist_ok=True)
+            run = Run(spec["name"], simulate(spec, inst), folder / "llm_calls.jsonl", model, inst)
+            other = {r["model"] for r in run.cache} - {model}
+            if other:  # outputs depend on the model, prompts do not, so the replay would not notice
+                sys.exit(f"{folder} holds calls by {sorted(other)}, not {model}; use another --out")
+            vpath = folder / "versions_character.json"
+            was = json.loads(vpath.read_text()).get("protocol") if vpath.exists() else None
+            if was and was != protocol(cfg):  # day 0 would replay, and the first changed prompt would stop the run
+                sys.exit(f"{folder} was run as '{was}', not '{protocol(cfg)}'; use another --out")
+            write_versions(vpath, args.character, calib.SAMPLING, args, cfg, spec)
+            runs.append(run)
+        sets.append((out, specs, runs[-len(specs):]))
+    pending = {out: sum(len(run.replay()) for run in rs) for out, _, rs in sets}  # a changed prompt stops us here
+    for out, specs, _ in sets:
+        log(f"[character] {len(specs)} runs in {out}; {pending[out]} calls pending", flush=True)
+        if pending[out]:
+            clear_done(out, ["character", *(f"judge_{j}" for j in calib.JUDGES), "drift"])
+    if sum(pending.values()):
+        generate = generate or load_model(args.character, args, character=True)
         faulthandler.dump_traceback_later(300, repeat=True)  # where a slow job spends its time, every 5 minutes
         try:
             drive(runs, generate, args.batch or {"hf": 16, "vllm": 4096}[args.engine], calib.SAMPLING, log)
         finally:
             faulthandler.cancel_dump_traceback_later()
-    for spec in specs:
-        (out / spec["name"] / "transcript.md").write_text(
-            transcript(spec, read_log(out / spec["name"] / "llm_calls.jsonl"), inst))
-    (out / "character.DONE").write_text(time.strftime("%Y-%m-%d %H:%M:%S") + "\n")
-    log(f"[done] character: {len(runs)} runs, {sum(run.n for run in runs)} logged calls", flush=True)
+    for out, specs, rs in sets:
+        for spec in specs:
+            (out / spec["name"] / "transcript.md").write_text(
+                transcript(spec, read_log(out / spec["name"] / "llm_calls.jsonl"), inst))
+        (out / "character.DONE").write_text(time.strftime("%Y-%m-%d %H:%M:%S") + "\n")
+        log(f"[done] character {out}: {len(rs)} runs, {sum(run.n for run in rs)} logged calls", flush=True)
 
 
-def judge_phase(cfg, args, generate=None, log=print):
+def judge_phase(cfgs, args, generate=None, log=print):
+    """One or more run sets judged in one process, whichever model played them; the judge loads once."""
+    for cfg in cfgs if isinstance(cfgs, list) else [cfgs]:
+        generate = judge_set(cfg, args, generate, log)
+
+
+def judge_set(cfg, args, generate, log):
     out = out_dir(cfg)
     specs = build_runs(cfg)
     logs = {spec["name"]: read_log(out / spec["name"] / "llm_calls.jsonl") for spec in specs}
@@ -784,6 +871,7 @@ def judge_phase(cfg, args, generate=None, log=print):
         f"{calib.MAX_ATTEMPTS} attempts", flush=True)
     if (out / "character.DONE").exists():  # more judge jobs appear while characters are still running
         (out / f"judge_{args.judge}.DONE").write_text(time.strftime("%Y-%m-%d %H:%M:%S") + "\n")
+    return generate
 
 
 def dry_run(cfg, log=print):
@@ -804,6 +892,7 @@ def dry_run(cfg, log=print):
         f"conversations a day of {'at most' if cfg['allow_end'] else 'exactly'} {cfg['lines']} lines; probes "
         f"{' '.join(cfg['probes'])}; "
         f"out drift_pilot/{cfg['out']}")
+    log(f"protocol: {protocol(cfg)}")
     log(f"runs {len(runs)} ({len(talk)} with a partner), characters {chars}, character-nights "
         f"{chars * (cfg['days'] + 1)}, character-days {chars * cfg['days']}")
     for name in ("situations", "solo"):
@@ -813,8 +902,9 @@ def dry_run(cfg, log=print):
         log(f"{name}: {path.name} has {len(pool)} (" + " ".join(f"{a} {aims[a]}" for a in P.DOMAINS if a in aims)
             + f"); a run draws {need}, about {need / len(aims):g} per primary aim, without repeats"
             + (": TOO FEW (counted here with repeats; a real run stops)" if short else ""))
-    chosen = load_partners()
-    log("partners: " + (f"partners.json ({chosen['partner_high']['candidate']}, {chosen['partner_low']['candidate']})"
+    chosen = load_partners(cfg["partners"])
+    log("partners: " + (f"{cfg['partners']} ({chosen['partner_high']['candidate']}, "
+                        f"{chosen['partner_low']['candidate']}; measured in {Path(chosen['source']).name})"
                         if chosen else "nearest mapping cells (partners.json not written yet)"))
     by_kind = Counter(r["kind"] for r in calls)
     bound = (f", at most (no conversation ends before {cfg['lines']} lines" if cfg["allow_end"]
@@ -840,29 +930,43 @@ def main():
     ap.add_argument("--phase", choices=["character", "judge", "transcript"])
     ap.add_argument("--dry-run", action="store_true", help="expected calls and tokens (both presets unless --config)")
     ap.add_argument("--judge", choices=calib.JUDGES, default="qwen")
-    ap.add_argument("--character", choices=list(calib.MODELS), default="qwen", help="model that plays the characters")
+    ap.add_argument("--character", default="qwen",
+                    help=f"model that plays the characters: {', '.join(calib.MODELS)}, or olmo3-7b-pf-<stage>-<tag>")
+    ap.add_argument("--sets", nargs="+", metavar="OUT[:PARTNERS[:FLAGS]]",
+                    help="several run sets in one process, e.g. results/nomem::no-memory results/plast::persona-last "
+                         "(FLAGS: no-memory, persona-last, allow-end, notes-facts, notes-persona; PARTNERS default partners.json)")
     ap.add_argument("--engine", choices=list(calib.ENVS), default="vllm")
     ap.add_argument("--batch", type=int, help="calls per generate call (default: vllm 4096, one per round, and 512 "
                                               "for judges; hf 16)")
     ap.add_argument("--sampling-seed", type=int, default=0, help="the engine's seed (the run seeds are --seeds)")
     add_config_args(ap)
     args = ap.parse_args()
+    def sets(base):
+        cfgs = [set_config(base, s) for s in args.sets] if args.sets else [base]
+        if len({c["out"] for c in cfgs}) < len(cfgs):
+            ap.error("every run set needs its own OUT")
+        return cfgs
     if args.dry_run:
         for name in [args.config] if args.config else list(PRESETS):
-            dry_run(config(args, name))
+            for cfg in sets(config(args, name)):
+                dry_run(cfg)
         return
     if not args.phase:
         ap.error("give --phase or --dry-run")
-    cfg = config(args)
+    cfgs = sets(config(args))
     if args.phase == "transcript":
         inst = P.load_instrument("bfi2")
-        for spec in build_runs(cfg):
-            folder = out_dir(cfg) / spec["name"]
-            if folder.exists():
-                (folder / "transcript.md").write_text(transcript(spec, read_log(folder / "llm_calls.jsonl"), inst))
+        for cfg in cfgs:
+            for spec in build_runs(cfg):
+                folder = out_dir(cfg) / spec["name"]
+                if folder.exists():
+                    (folder / "transcript.md").write_text(transcript(spec, read_log(folder / "llm_calls.jsonl"),
+                                                                     inst))
         return
+    if args.phase == "character":
+        calib.character_model(args.character)  # an unknown name stops here, before the env switch
     use_env(args.engine)
-    (character_phase if args.phase == "character" else judge_phase)(cfg, args)
+    (character_phase if args.phase == "character" else judge_phase)(cfgs, args)
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ import itertools
 import json
 import random
 import re
+import sys
 import tempfile
 from argparse import Namespace
 from collections import Counter, defaultdict
@@ -594,6 +595,193 @@ def test_copying_counts_replies_sharing_a_4gram_with_the_own_trait_text():
     share = drift_report.copying(runs, logs, paragraphs)
     assert share[(run["name"], "focal", 0, "probe")] == 50 and share[(run["name"], "partner", 0, "probe")] == 0
     assert share[(run["name"], "focal", 1, "lines")] == 50 and share[(run["name"], "partner", 1, "probe")] == 100
+
+
+def test_ablations_keep_day_0_and_change_only_what_they_name():
+    base = cfg(seeds=[1], days=2, convs=2)
+    variants = {"main": base, "no_memory": {**base, "no_memory": True}, "persona_last": {**base, "persona_last": True}}
+    day0, played = {}, {}
+    for name, c in variants.items():
+        runs, records = play(c, end_every=3)
+        played[name] = (runs, records)
+        for run in runs:  # day 0 is the main run's day 0, prompt for prompt, so the baseline is comparable
+            day0.setdefault(run["name"], {})[name] = [r["prompt"] for r in records[run["name"]] if r["day"] == 0]
+    assert all(v["main"] == v["no_memory"] == v["persona_last"] and v["main"] for v in day0.values())
+    runs, records = played["no_memory"]
+    for run in runs:
+        recs = records[run["name"]]
+        assert not any("Your own notes" in r["prompt"] for r in recs)  # no prompt shows a note
+        assert {(r["who"], r["day"]) for r in recs if r["kind"] == "summary" and r["valid"]} == {
+            (c["role"], d) for c in run["chars"] for d in (1, 2)}  # the notes are still written and logged
+    runs, records = played["persona_last"]
+    persona = {(run["name"], c["role"]): c["persona"] for run in runs for c in run["chars"]}
+    seen = Counter()
+    for run in runs:
+        for r in records[run["name"]]:
+            text, mine = r["prompt"], persona[(run["name"], r["who"])]
+            if r["day"] == 0:
+                assert text.startswith(mine)
+                continue
+            for marker in ("Your own notes", "Conversation so far", "Here is everything", "Here is what you did"):
+                if marker in text:  # the notes and the context come before the persona
+                    assert text.index(marker) < text.index(mine), (r["id"], marker)
+                    seen[marker] += 1
+            assert not text.startswith(mine) or not any(m in text for m in ("Your own notes", "Conversation so far"))
+    assert all(seen[m] for m in ("Your own notes", "Conversation so far", "Here is everything", "Here is what you did"))
+    main_runs, main_records = played["main"]
+    for run in main_runs:  # the main protocol keeps the persona first everywhere
+        for r in main_records[run["name"]]:
+            assert r["prompt"].startswith(next(c["persona"] for c in run["chars"] if c["role"] == r["who"]))
+
+
+def test_run_sets_share_a_process_and_a_folder_keeps_its_protocol():
+    assert D.set_config(cfg(), "results/x::no-memory,persona-last") == {
+        **cfg(), "out": "results/x", "no_memory": True, "persona_last": True}
+    assert D.set_config({**cfg(), "no_memory": True}, "results/y:partners_olmo3.json:")["no_memory"] is True
+    for bad in ("results/z::sleepy", ":partners.json:no-memory"):
+        try:
+            D.set_config(cfg(), bad)
+            raise AssertionError(bad)
+        except ValueError:
+            pass
+    with tempfile.TemporaryDirectory() as tmp:
+        sets = [D.set_config(cfg(), f"{tmp}/{name}::{flags}") for name, flags in
+                (("both_main", ""), ("both_nomem", "no-memory"))]
+        alone = [{**c, "out": c["out"].replace("both", "alone")} for c in sets]
+        made = []
+
+        def counting(part, sampling):
+            made.append(len(part))
+            return stub(part, sampling)
+        stub = D.stub_generate(end_every=3)
+        with contextlib.redirect_stdout(io.StringIO()):
+            D.character_phase(sets, args(), counting, quiet)
+            together = len(made)
+            for c in alone:
+                D.character_phase(c, args(), stub, quiet)
+        assert together < 2 * 11  # one stream of lockstep rounds for both sets (one set alone takes about 11)
+        for a, b in zip(sets, alone):
+            logs = [sorted((r["id"], r["attempt"], r["output"]) for p in sorted(D.out_dir(c).glob("*/llm_calls.jsonl"))
+                           for r in D.read_log(p)) for c in (a, b)]
+            assert logs[0] == logs[1] and (D.out_dir(a) / "character.DONE").exists()
+            head = next(D.out_dir(a).glob("*/transcript.md")).read_text().split("\n")[2]
+            assert head.startswith("Protocol: ") and ("no memory shown" in head) == a["no_memory"]
+        with contextlib.redirect_stdout(io.StringIO()):
+            try:  # the main folder replayed under another protocol: stopped before any call
+                D.character_phase({**sets[0], "persona_last": True}, args(), lambda *x: 1 / 0, quiet)
+                raise AssertionError("a folder run under another protocol must not be reused")
+            except SystemExit as stop:
+                assert "another --out" in str(stop)
+            D.judge_phase(sets, args(judge="qwen"), D.stub_generate(), quiet)
+        assert all((D.out_dir(c) / "judge_qwen.DONE").exists() for c in sets)
+
+
+def test_fine_tuned_characters_and_their_partner_files():
+    name = "olmo3-7b-pf-dpo-first-lr5e5"
+    if not (calib.FINETUNED / name / "config.json").exists():
+        print("  (skipped the checkpoint part: no", calib.FINETUNED / name, ")")
+    else:
+        label, system = D.model_label(name)
+        assert label.startswith(str(calib.FINETUNED / name)) and "@pf_train:" in label and system == ""
+        seen = {}
+        real, calib.load_vllm = calib.load_vllm, lambda path, seed, system=None: seen.update(path=path, system=system)
+        try:
+            D.load_model(name, args(), character=True)
+        finally:
+            calib.load_vllm = real
+        assert seen == {"path": calib.FINETUNED / name, "system": ""}  # OLMo's empty system turn
+    assert D.model_label("qwen")[0].endswith("@" + calib.REVISIONS["qwen"])
+    with contextlib.redirect_stdout(io.StringIO()):
+        try:
+            calib.character_model("olmo3-7b-pf-no-such-run")
+            raise AssertionError("an unknown checkpoint must stop the run")
+        except SystemExit:
+            pass
+    try:
+        D.load_partners("partners_no_such_model.json")
+        raise AssertionError("a named partner file that is missing must stop the run")
+    except ValueError:
+        pass
+    with tempfile.TemporaryDirectory() as tmp:
+        cells = {"O": ["H2", "A"], "C": ["L1", "B"], "E": ["M-", "B"], "A": ["L1", "B"], "N": ["M-", "B"]}
+        fake = {"partner_high": {"candidate": "PH9", "cells": {**cells, "E": ["H4", "A"], "A": ["H2", "A"]},
+                                 "measured": dict.fromkeys(P.DOMAINS, 50)},
+                "partner_low": {"candidate": "PL9", "cells": cells, "measured": dict.fromkeys(P.DOMAINS, 50)},
+                "source": "x/partner_candidates_olmo3.jsonl"}
+        path = Path(tmp) / "partners_olmo3.json"
+        path.write_text(json.dumps(fake))
+        with contextlib.redirect_stdout(io.StringIO()):
+            runs = D.build_runs(cfg(partners=str(path)))
+        for run in runs:
+            if run["condition"] != "solo":
+                assert run["chars"][1]["profile"]["cells"] == fake[run["condition"]]["cells"]
+                assert run["chars"][1]["profile"]["source"] == fake[run["condition"]]["candidate"]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            D.dry_run(cfg(partners=str(path)), print)
+        assert "protocol: lines 8, end markers stripped, memory shown, persona first" in out.getvalue()
+        assert "(PH9, PL9; measured in partner_candidates_olmo3.jsonl)" in out.getvalue()
+
+
+def test_choose_partners_takes_results_out_and_a_forced_pair():
+    import choose_partners as C
+    import select_partners as S
+    profiles = json.loads(S.OUT.read_text())
+    level = {p["candidate"]: dict.fromkeys(P.DOMAINS, 50) for p in profiles}
+    for k, cid in enumerate(sorted(level)):
+        level[cid] |= {"E": 80 - k if cid.startswith("PH") else 20 + k, "A": 80 if cid.startswith("PH") else 20,
+                       "O": 50 + k}
+    with tempfile.TemporaryDirectory() as tmp:
+        results = Path(tmp) / "partner_candidates_olmo3.jsonl"
+        with results.open("w") as f:
+            for p in profiles:
+                for judge in calib.JUDGES:
+                    f.write(json.dumps({"kind": "judge_all", "profile": p["id"], "judge": judge, "valid": True,
+                                        "output": "\n".join(f"{d}: {level[p['candidate']][d]}" for d in P.DOMAINS)})
+                            + "\n")
+        argv = sys.argv
+        try:
+            for extra, want in (([], None), (["--pair", "PH1", "PL4", "--note", "a test"], ("PH1", "PL4"))):
+                out = Path(tmp) / f"partners_{len(extra)}.json"
+                sys.argv = ["choose_partners.py", "--results", str(results), "--out", str(out), *extra]
+                with contextlib.redirect_stdout(io.StringIO()):
+                    C.main()
+                got = json.loads(out.read_text())
+                assert got["source"] == str(results) and got["partner_high"]["cells"] and got["partner_low"]["cells"]
+                if want:
+                    assert (got["high"], got["low"]) == want and got["forced"]
+                    assert got["rule"].startswith("forced --pair PH1 PL4: a test; the rule's pick was")
+                else:
+                    assert "forced" not in got and got["rule"].startswith("smallest O/C/N gap")
+        finally:
+            sys.argv = argv
+
+
+def test_note_styles_change_only_the_note_task():
+    """--notes: free is the default wording; facts and persona change only the task sentence, in both orders, and a
+    style is part of the protocol (free leaves the earlier protocol string as it was)."""
+    convs = [("Dishes pile up.", [("Ann", "Hi"), ("Bo", "Yo")])]
+    for pl in (False, True):
+        free = DP.summary_prompt("You are X.", [(1, "n1")], "Bo Lee", 2, convs, "Ann", pl)
+        assert free == DP.summary_prompt("You are X.", [(1, "n1")], "Bo Lee", 2, convs, "Ann", pl, "free")
+        head = free[:free.index("Write a note")]
+        for st in ("facts", "persona"):
+            got = DP.summary_prompt("You are X.", [(1, "n1")], "Bo Lee", 2, convs, "Ann", pl, st)
+            assert got.startswith(head) and got != free and got.endswith("Write only the note.")
+        assert ("just above" if pl else "at the start") in DP.summary_prompt(
+            "You are X.", [], "Bo Lee", 1, convs, "Ann", pl, "persona")
+        solo = DP.solo_summary_prompt("You are X.", [], 1, [("s", "a")], pl, "facts")
+        assert "do not describe your own personality" in solo and "first person" not in solo
+    cfg = {**D.SHARED, **D.PRESETS["pilot"], "config": "pilot"}
+    assert "notes" not in D.protocol(cfg)
+    s = D.set_config(cfg, "results/nf::notes-facts,persona-last")
+    assert s["notes"] == "facts" and s["persona_last"] and D.protocol(s).endswith("notes facts")
+    for bad in ("results/x::notes-bogus", "results/x::notes-facts,notes-persona"):
+        try:
+            D.set_config(cfg, bad)
+        except ValueError:
+            continue
+        raise AssertionError(bad)
 
 
 if __name__ == "__main__":
