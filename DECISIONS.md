@@ -120,6 +120,38 @@ All runs use the pilot protocol: 20 focal characters, partner_high, partner_low 
   - persona (results/npersona) has the note told from the persona's view. It does not help (partner_high E -16).
 - Reading: there are two channels. (1) In conversation, the focal yields to a dominant partner, which shows on the day judge from day 1. persona-last reduces it. (2) Self-description accumulates in the notes. Facts-only notes reduce it. The combination is running as results/nfacts_plast (notes-facts,persona-last).
 
+### Iterative DPO, ten-day runs and the memory-onset drop (2026-11-30 to 12-15)
+
+- DPO round 2 (on-policy: best-of-8 from the round-1 model on a new scene draw, 2,607 pairs, 2 epochs from round 1). On the methods set (calibrated arm, Qwen + Gemma) r .60 to .70, |err| 15.4 to 14.7, bias below 35 +13.1 to +2.6. gpt-oss alone: r .47 to .59. The none arm stays at +38. Round 2's held-out DPO eval loss (0.69, chance level, against round 1's 0.56) did not predict this, so eval loss is not used to choose models.
+- Qwen combo (facts notes, persona last, results/nfacts_plast): the probe partner pull is gone (E -11.0 to 0.0). A shift common to all conditions remains (C about +10, E about -10, solo too), as with persona-last alone.
+- drift.py:
+  - --days 10 with draw_long, which reuses the situation pools once per 5-day block;
+  - --memory-k K (bounded memory: the latest note plus the K-1 earlier notes sharing the most content words with the scene);
+  - --focal-file;
+  - --persona-both (the persona at the start and again just before the task).
+  Default protocol strings are unchanged, so old run folders still replay.
+- Recovery DPO (train/recover.py, train.slurm steps rgen and rmix). Harvest runs used 40 training personas, partner pair PH1/PL3 (partners_harvest_olmo3_dpo.json, not the evaluation's PH3/PL4), and free and combo formats. From them: focal turns and solo prompts of days 2-5 (6,000 contexts), 6 samples each, 2,793 pairs, plus 1,396 replayed round-1 pairs, 1 epoch from round 1 (olmo3-7b-pf-dpo-rec1). Methods set: r .67, |err| 14.6; gpt-oss .53.
+- Ten-day runs (combo protocol; 20 focal x 3 conditions x 2 seeds). Probe r on nights 0 / 1 / 10:
+  - round 1: .55 / .46 / .42;
+  - round 2: .67 / .57 / .57;
+  - rec1: .64 / .55 / .53.
+  Bounded memory (k = 3) changes little. Bootstrap over focal personas:
+  - round 2 > round 1 on every night (night 10 +.15 [.03, .27]);
+  - rec1 = round 2 on every night (night 10 -.03 [-.09, .03]), and the size of the drop is the same;
+  - so recovery DPO adds nothing beyond one more DPO round.
+- The drop happens at memory onset (night 0 to 1) and then stays flat. Diagnosis (offline analysis of the logs; the scripts are kept with the course report, outside this repository):
+  - it compresses the slope of behavior on target (.69 to .57) while the spread of behavior stays the same;
+  - the solo condition drops as much as the partner conditions;
+  - it shows in every judge, the held-out probes and the reply judge;
+  - judge-free: persona-specific wording halves (.141 to .087);
+  - it does not correlate with note, prompt or reply length (|r| <= .16).
+- Memory swap (drift_pilot/swap.py; results/long_r2_combo_swap, results/pilot_swap). Round 2, night 10: own notes .55, a one-line neutral note .63, same-length neutral filler .61, a near persona's notes .55, the opposite persona's notes .53, persona repeated before and after the notes .61.
+  - So a third of the drop comes from the presence of a note block, and half from real event text, whoever wrote it.
+  - Qwen is hurt only by the opposite persona's notes (.58 vs .67 on night 5).
+  - Persona repetition recovers about half under Qwen + Gemma, less under gpt-oss (+.01 to +.07).
+- gpt-oss on the drift runs (bigfive_pilot/drift_judge3.py, outside drift_pilot/ and train/) confirms the step and plateau (round 2: .52 / .43 / .42; round 1: .45 / .34 / .28) and that Qwen does not drift (.60 / .61 / .62).
+- Note-context DPO "m3" (recover.py build --probe-scenes scenes_train.json): training scenes asked as night probes with the harvest runs' own notes, 4,800 contexts, 2,645 pairs, from round 2 with round 2's recipe. Its matched control is a third DPO round (r3, paused). A ten-day run with --persona-both is also queued. Relays: gpuA100x8-interactive plus gpuH200x8-interactive (added 12-14; the A100x8 queue waited 5-10 h per job), with a fallback that leaves H200 out after a failure there.
+
 ## Big Five (bigfive_pilot/, 2026-10-22; team decision)
 
 - D7 decided: Big Five (SPEC D7 (a)). The MBTI pilot stays as the methods pilot; its harness is reused.
