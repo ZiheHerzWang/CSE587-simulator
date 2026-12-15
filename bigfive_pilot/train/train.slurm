@@ -24,6 +24,8 @@
 #   dpo          dpo.py, the same way (base: the SFT model of the same TAG unless BASE is set)
 #   awr          awr.py: builds <run>/awr/awr.jsonl (advantage weights, CPU) unless DATA is set, then trains like sft
 #   (online GRPO has its own script, grpo.slurm: it needs the judge server and the A100x8 node)
+#   rgen         recover.py gen on drift contexts (built first with recover.py build), one process per GPU, then parse
+#   rmix         recover.py mix: the recovery pairs plus replayed single-scene pairs (REPLAY, RATIO) -> select/dpo_mix.jsonl
 #
 # Variables: RUN (run directory, relative to bigfive_pilot/), N (samples, default 8), LIMIT (first N profiles),
 # PER_PROFILE (scenes per profile), PROFILES, SCENES, MODEL_PATH (sample a fine-tuned checkpoint), SEED, AMPLIFY
@@ -89,6 +91,28 @@ for step in $STEPS; do
             tail -n 3 logs/pf_train-"$SLURM_JOB_ID".gen*.log
             [ "$CODE" -eq 3 ] && incomplete gen
             [ "$CODE" -ne 0 ] && { echo "[train.slurm] gen failed (exit $CODE), see logs/pf_train-$SLURM_JOB_ID.gen*.log"; exit "$CODE"; }
+            ;;
+        rgen)
+            # recover.py gen: on-policy samples on drift contexts (recovery DPO), one process per GPU, then parse
+            ARGS=(--run "$RUN" --n "${N:-6}" --model-path "${MODEL_PATH:?set MODEL_PATH for rgen}" --deadline "$DEADLINE")
+            [ -n "${SEED:-}" ] && ARGS+=(--seed "$SEED")
+            PIDS=()
+            for i in $(seq 0 $((NGPU - 1))); do
+                CUDA_VISIBLE_DEVICES=$i VLLM_CACHE_ROOT=$CACHE/vllm-gpu$i VLLM_PORT=$((29600 + 50 * i)) \
+                    "$VLLM_PY" -u train/recover.py gen "${ARGS[@]}" --shard "$i/$NGPU" \
+                    > "logs/pf_train-$SLURM_JOB_ID.rgen$i.log" 2>&1 &
+                PIDS+=($!)
+            done
+            CODE=0
+            for p in "${PIDS[@]}"; do wait "$p" || CODE=$?; done
+            tail -n 3 logs/pf_train-"$SLURM_JOB_ID".rgen*.log
+            [ "$CODE" -eq 3 ] && incomplete rgen
+            [ "$CODE" -ne 0 ] && { echo "[train.slurm] gen failed (exit $CODE), see logs/pf_train-$SLURM_JOB_ID.rgen*.log"; exit "$CODE"; }
+            "$TRAIN_ENV/bin/python" -u train/recover.py parse --run "$RUN"
+            ;;
+        rmix)
+            "$TRAIN_ENV/bin/python" -u train/recover.py mix --run "$RUN" --replay "${REPLAY:?set REPLAY for rmix}" \
+                ${RATIO:+--ratio "$RATIO"}
             ;;
         judge:*)
             CODE=0
