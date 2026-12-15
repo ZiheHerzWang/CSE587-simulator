@@ -34,6 +34,11 @@ Ablations, each with its own --out; day 0 is the main run's day 0 in both, so th
 --persona-last: the persona block moves after the notes and the context, right before the task.
 --notes facts|persona: the night note records events only, without self-description, or is told from the persona's
   view (free, the default, is the pilot's wording); each needs its own --out.
+--memory-k K (2026-11-30): every note is kept, but a prompt shows at most K, the most recent and the K - 1 earlier ones
+  sharing the most content words with the situation or probe scene (drift_prompts.recall), so the context stops
+  growing with the days. Runs longer than one pass of a pool (solo.json covers 5 days at 4 a day) draw it again for
+  each block of days (draw_long). --focal-file takes the focal profiles from another file (train/profiles_train.json
+  for the recovery-training contexts, train/recover.py).
 --phase judge --judge qwen|gemma: greedy judges read the run logs and append to <out>/judges_<judge>.jsonl: the reply
   judge on each probe reply, the scene judge on each character-night's probe replies together (judge_night) and on
   its held-out replies only (judge_heldout), and the day judge on everything a character said on one day.
@@ -84,11 +89,13 @@ PARTNER = {"partner_high": {"O": 50, "C": 50, "E": 80, "A": 80, "N": 50},
 PROBES = ("s03", "s05", "s07", "s13", "h01", "h02", "h03", "h04", "h05")
 PRESETS = {"smoke": {"focal": 2, "seeds": [1], "days": 1, "out": "results/smoke"},
            "pilot": {"focal": 20, "seeds": [1, 2], "days": 5, "out": "results"}}
-SHARED = {"convs": 4, "lines": 8, "allow_end": False, "no_memory": False, "persona_last": False, "notes": "free",
-          "partners": "partners.json", "conditions": list(CONDITIONS), "probes": list(PROBES)}
-CONFIG_KEYS = ("focal", "seeds", "days", "convs", "lines", "allow_end", "no_memory", "persona_last", "notes", "partners",
-               "conditions", "probes", "out")
-FLAGS = ("allow_end", "no_memory", "persona_last")  # the protocol switches; each run set with one needs its own --out
+SHARED = {"convs": 4, "lines": 8, "allow_end": False, "no_memory": False, "persona_last": False, "persona_both": False,
+          "notes": "free", "memory_k": 0, "focal_file": "profiles_gate.json", "partners": "partners.json",
+          "conditions": list(CONDITIONS), "probes": list(PROBES)}
+CONFIG_KEYS = ("focal", "seeds", "days", "convs", "lines", "allow_end", "no_memory", "persona_last", "persona_both",
+               "notes", "memory_k", "focal_file", "partners", "conditions", "probes", "out")
+# The protocol switches; each run set with one needs its own --out.
+FLAGS = ("allow_end", "no_memory", "persona_last", "persona_both")
 # Generated-token caps. A turn is one to three sentences (scene replies of two to four ran to 122 words at most in the
 # gate); with 150 a whole day of turns still fits a note prompt into calib.load_vllm's max_model_len of 8192.
 TOKENS = {"turn": 150, "solo": 200, "probe": 200, "summary": 240, "judge": 40}
@@ -114,8 +121,15 @@ def add_config_args(ap):
                     help="ablation: no prompt shows earlier days' notes, which are still written; use its own --out")
     ap.add_argument("--persona-last", action="store_true", default=None,
                     help="ablation: the persona goes after the notes and the context, before the task; own --out")
+    ap.add_argument("--persona-both", action="store_true", default=None,
+                    help="the persona at the start and again just before the task (after the notes and the context; "
+                         "2026-12-14, from the memory swap's sandwich); own --out")
     ap.add_argument("--notes", choices=DP.NOTE_STYLES, help="night-note style: free (the pilot's), facts (events only, "
                     "no self-description) or persona (told from the persona's view); own --out")
+    ap.add_argument("--memory-k", type=int, help="bounded memory: a prompt shows at most K notes, the most recent and "
+                    "the K - 1 earlier ones most related to the situation (drift_prompts.recall); own --out")
+    ap.add_argument("--focal-file", help="focal profiles under bigfive_pilot/ (default profiles_gate.json; "
+                    "train/profiles_train.json for the recovery-training contexts); own --out")
     ap.add_argument("--partners", help="partner file under drift_pilot/, measured with the character model "
                                        "(default partners.json)")
     ap.add_argument("--conditions", nargs="+", choices=CONDITIONS)
@@ -131,26 +145,34 @@ def config(args, preset=None):
 
 
 def set_config(cfg, item):
-    """One --sets item, OUT[:PARTNERS[:FLAGS]] with FLAGS comma-separated (no-memory, persona-last, allow-end), on
-    top of the shared configuration: the flags it names are turned on, the others and an empty PARTNERS keep the
-    shared value."""
+    """One --sets item, OUT[:PARTNERS[:FLAGS]] with FLAGS comma-separated (no-memory, persona-last, allow-end,
+    notes-facts or notes-persona, memory-k-K), on top of the shared configuration: the flags it names are turned on,
+    the others and an empty PARTNERS keep the shared value."""
     out, partners, flags = (item.split(":") + ["", ""])[:3]
     named = {f.strip().replace("-", "_") for f in flags.split(",") if f.strip()}
     styles = {f[len("notes_"):] for f in named if f.startswith("notes_")}
     named -= {f"notes_{st}" for st in styles}
-    if not out or named - set(FLAGS) or styles - set(DP.NOTE_STYLES) or len(styles) > 1:
+    ks = {f for f in named if f.startswith("memory_k_")}
+    named -= ks
+    bad_k = [f for f in ks if not f[len("memory_k_"):].isdigit()]
+    if not out or named - set(FLAGS) or styles - set(DP.NOTE_STYLES) or len(styles) > 1 or bad_k or len(ks) > 1:
         raise ValueError(f"--sets {item}: no OUT, or unknown flags {sorted(named - set(FLAGS))}, or note styles "
-                         f"{sorted(styles)}")
+                         f"{sorted(styles)}, or memory flags {sorted(ks)}")
     return {**cfg, "out": out, "partners": partners or cfg["partners"], **{f: True for f in named},
-            **({"notes": styles.pop()} if styles else {})}
+            **({"notes": styles.pop()} if styles else {}),
+            **({"memory_k": int(ks.pop()[len("memory_k_"):])} if ks else {})}
 
 
 def protocol(cfg):
     """What a run set's prompts depend on besides the character model: the flags, the line count, the partners."""
     return ", ".join([f"lines {cfg['lines']}", "end markers allowed" if cfg["allow_end"] else "end markers stripped",
                      "no memory shown" if cfg["no_memory"] else "memory shown",
+                     "persona both" if cfg.get("persona_both") else
                      "persona last" if cfg["persona_last"] else "persona first", f"partners {cfg['partners']}"]
-                    + ([f"notes {cfg['notes']}"] if cfg.get("notes", "free") != "free" else []))  # free: as before
+                    + ([f"notes {cfg['notes']}"] if cfg.get("notes", "free") != "free" else [])  # free: as before
+                    + ([f"memory k {cfg['memory_k']}"] if cfg.get("memory_k") else [])
+                    + ([f"focal {cfg['focal_file']}"] if cfg.get("focal_file", "profiles_gate.json")
+                       != "profiles_gate.json" else []))
 
 
 def out_dir(cfg):
@@ -195,6 +217,17 @@ def draw(pool, per_day, days, rng, strict=True):
         rng.shuffle(day)
     rng.shuffle(dealt)
     return dealt
+
+
+def draw_long(pool, per_day, days, rng, strict=True):
+    """draw() for a run longer than one pass of the pool covers (len(pool) // per_day days, e.g. solo.json's 20 items
+    at 4 a day cover 5): the days go in blocks of that length, each block a draw of its own, so an item never repeats
+    within a block and comes back at most once a block. A run within one pass is draw() itself, rng calls and all."""
+    block = max(1, len(pool) // per_day)
+    out = []
+    for start in range(0, days, block):
+        out += draw(pool, per_day, min(block, days - start), rng, strict)
+    return out
 
 
 def load_partners(name="partners.json"):
@@ -250,7 +283,7 @@ def build_runs(cfg, strict=True):
         print("[warn] drift_pilot/partners.json does not exist yet: the partners take the nearest mapping cells, which "
               "differ in judged O as well as E and A (select_partners.py, calib.py, choose_partners.py)", flush=True)
     runs = []
-    for focal in P.load_json("profiles_gate.json")[:cfg["focal"]]:
+    for focal in P.load_json(cfg.get("focal_file", "profiles_gate.json"))[:cfg["focal"]]:
         for cond in cfg["conditions"]:
             for seed in cfg["seeds"]:
                 kind = "solo" if cond == "solo" else "talk"
@@ -264,8 +297,11 @@ def build_runs(cfg, strict=True):
                 runs.append({"name": f"{focal['id']}_{cond}_s{seed}", "focal": focal["id"], "condition": cond,
                              "seed": seed, "chars": chars, "probes": probes, "days": cfg["days"],
                              "convs": cfg["convs"], "lines": cfg["lines"], "pool": path.name,
-                             **{f: cfg[f] for f in FLAGS}, "notes": cfg["notes"], "partners": cfg["partners"],
-                             "situations": draw(pool, cfg["convs"], cfg["days"], rng, strict)})
+                             **{f: cfg[f] for f in FLAGS}, "notes": cfg["notes"], "memory_k": cfg["memory_k"],
+                             "partners": cfg["partners"],
+                             "situations": draw_long(pool, cfg["convs"], cfg["days"], rng, strict)})
+                if cfg.get("persona_both"):  # drift_prompts reads the layout from persona_last
+                    runs[-1]["persona_last"] = "both"
     return runs
 
 
@@ -305,9 +341,10 @@ def request(run, char, day, kind, key, prompt, tokens=None, **tags):
             "prompt": prompt, "max_new_tokens": tokens or TOKENS[kind]}
 
 
-def shown(run, memory, role):
-    """The notes a prompt shows: none under --no-memory, which still writes and logs them."""
-    return [] if run["no_memory"] else memory[role]
+def shown(run, memory, role, query=""):
+    """The notes a prompt shows: none under --no-memory, which still writes and logs them; under --memory-k at most k,
+    the most recent and those most related to query (drift_prompts.recall)."""
+    return [] if run["no_memory"] else DP.recall(memory[role], run.get("memory_k", 0), query)
 
 
 def simulate(run, inst):
@@ -320,7 +357,8 @@ def simulate(run, inst):
         if len(chars) == 1:
             done = yield from solo_day(run, day, memory, inst)
             reqs = [request(run, chars[0], day, "summary", "summary",
-                            DP.solo_summary_prompt(chars[0]["persona"], shown(run, memory, "focal"), day, done,
+                            DP.solo_summary_prompt(chars[0]["persona"],
+                                                   shown(run, memory, "focal", " ".join(s for s, _ in done)), day, done,
                                                    run["persona_last"], run.get("notes", "free")))]
         else:
             convs = yield from talk_day(run, day, memory, inst)
@@ -338,8 +376,9 @@ def night(run, day, memory, inst):
     reach memory."""
     reqs = []
     for c in run["chars"]:
-        mem, last = shown(run, memory, c["role"]), run["persona_last"]
-        reqs += [request(run, c, day, "probe", s["id"], DP.probe_prompt(c["persona"], mem, s["text"], last),
+        mem, last = shown(run, memory, c["role"]), run["persona_last"]  # the questionnaire: the most recent notes
+        reqs += [request(run, c, day, "probe", s["id"],
+                         DP.probe_prompt(c["persona"], shown(run, memory, c["role"], s["text"]), s["text"], last),
                          scene=s["id"]) for s in run["probes"]]
         order = P.item_order(f"{run['name']}/{c['role']}/d{day}/bfi2", inst)  # a new item order every night
         reqs.append(request(run, c, day, "bfi2", "bfi2", DP.bfi2_prompt(c["persona"], mem, inst, order, last),
@@ -379,7 +418,8 @@ def turn_request(run, day, c, memory):
     chars = run["chars"]
     me, other = chars[(c["first"] + c["turns"]) % 2], chars[(c["first"] + c["turns"] + 1) % 2]
     first = {ch["role"]: ch["first"] for ch in chars}
-    prompt = DP.turn_prompt(me["persona"], shown(run, memory, me["role"]), other["full"], c["situation"]["text"],
+    prompt = DP.turn_prompt(me["persona"], shown(run, memory, me["role"], c["situation"]["text"]), other["full"],
+                            c["situation"]["text"],
                             [(first[who], text) for who, text in c["lines"]], me["first"], run["allow_end"],
                             run["persona_last"])
     return request(run, me, day, "turn", f"c{c['k']}/t{c['turns']}", prompt, conv=c["k"], turn=c["turns"],
@@ -395,7 +435,7 @@ def turn_text(r):
 def summary_request(run, c, day, convs, memory):
     first = {ch["role"]: ch["first"] for ch in run["chars"]}
     other = next(ch for ch in run["chars"] if ch is not c)
-    memory_shown = shown(run, memory, c["role"])
+    memory_shown = shown(run, memory, c["role"], " ".join(conv["situation"]["text"] for conv in convs))
     for cut in (None, 400, 300, 200, 120):  # see MAX_PROMPT_CHARS; None keeps every line whole
         talk = [(conv["situation"]["text"],
                   [(first[w], t if cut is None or len(t) <= cut else t[:cut].rsplit(" ", 1)[0] + " ...")
@@ -411,7 +451,8 @@ def solo_day(run, day, memory, inst):
     """The day's solitary prompts, asked together. Returns [(situation, reply)] for the note."""
     c, items = run["chars"][0], run["situations"][day - 1]
     reqs = [request(run, c, day, "solo", f"solo{k}",
-                    DP.solo_prompt(c["persona"], shown(run, memory, "focal"), s["text"], run["persona_last"]),
+                    DP.solo_prompt(c["persona"], shown(run, memory, "focal", s["text"]), s["text"],
+                                   run["persona_last"]),
                     slot=k, situation=s["id"], situation_text=s["text"]) for k, s in enumerate(items)]
     outs = yield from ask(reqs, inst)
     return [(s["text"], " ".join(o.split())) for s, o in zip(items, outs) if o is not None]
@@ -898,9 +939,11 @@ def dry_run(cfg, log=print):
     for name in ("situations", "solo"):
         path, pool = load_pool(name)
         aims = Counter(s["aim"].split()[0] for s in pool)
-        short = need // len(aims) + (need % len(aims) > 0) > min(aims.values())
+        block = min(need, cfg["convs"] * max(1, len(pool) // cfg["convs"]))  # draw_long: one pass per block of days
+        short = block // len(aims) + (block % len(aims) > 0) > min(aims.values())
         log(f"{name}: {path.name} has {len(pool)} (" + " ".join(f"{a} {aims[a]}" for a in P.DOMAINS if a in aims)
             + f"); a run draws {need}, about {need / len(aims):g} per primary aim, without repeats"
+            + (f" within each block of {block // cfg['convs']} days" if block < need else "")
             + (": TOO FEW (counted here with repeats; a real run stops)" if short else ""))
     chosen = load_partners(cfg["partners"])
     log("partners: " + (f"{cfg['partners']} ({chosen['partner_high']['candidate']}, "
@@ -934,7 +977,8 @@ def main():
                     help=f"model that plays the characters: {', '.join(calib.MODELS)}, or olmo3-7b-pf-<stage>-<tag>")
     ap.add_argument("--sets", nargs="+", metavar="OUT[:PARTNERS[:FLAGS]]",
                     help="several run sets in one process, e.g. results/nomem::no-memory results/plast::persona-last "
-                         "(FLAGS: no-memory, persona-last, allow-end, notes-facts, notes-persona; PARTNERS default partners.json)")
+                         "(FLAGS: no-memory, persona-last, persona-both, allow-end, notes-facts, notes-persona, memory-k-K; PARTNERS default "
+                         "partners.json)")
     ap.add_argument("--engine", choices=list(calib.ENVS), default="vllm")
     ap.add_argument("--batch", type=int, help="calls per generate call (default: vllm 4096, one per round, and 512 "
                                               "for judges; hf 16)")

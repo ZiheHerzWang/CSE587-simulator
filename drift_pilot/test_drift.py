@@ -784,6 +784,54 @@ def test_note_styles_change_only_the_note_task():
         raise AssertionError(bad)
 
 
+def test_bounded_memory_and_long_runs():
+    """--memory-k: all notes up to k, then the most recent plus the most related earlier ones, in day order; k 0 shows
+    everything. draw_long equals draw within one pass of a pool and never repeats an item within a block; a 10-day run
+    with solo builds, and the protocol names k and a non-default focal file."""
+    mem = [(1, "We agreed on a chore chart for the kitchen."), (2, "Bo borrowed my bike for the weekend."),
+           (3, "Rent is due on Friday; Bo pays the electricity."), (4, "We watched a movie.")]
+    assert DP.recall(mem, 0, "anything") == mem and DP.recall(mem, 4) == mem
+    assert DP.recall(mem, 2, "The kitchen chore chart is ignored again.") == [mem[0], mem[3]]
+    assert DP.recall(mem, 2, "") == [mem[2], mem[3]]  # no topic: the most recent
+    assert DP.recall(mem, 3, "Who pays the electricity and rent?") == [mem[1], mem[2], mem[3]]  # tie: more recent
+    pool = [{"id": f"x{i}", "aim": "OCEAN"[i % 5], "text": f"t{i}"} for i in range(20)]
+    import random
+    assert D.draw_long(pool, 4, 5, random.Random(7)) == D.draw(pool, 4, 5, random.Random(7))
+    long = D.draw_long(pool, 4, 10, random.Random(7))
+    assert len(long) == 10 and all(len(d) == 4 for d in long)
+    for half in (long[:5], long[5:]):
+        ids = [s["id"] for d in half for s in d]
+        assert len(ids) == len(set(ids)) == 20
+    cfg = {**D.SHARED, **D.PRESETS["pilot"], "config": "pilot", "focal": 1, "seeds": [1], "days": 10}
+    k = D.set_config(cfg, "results/x::notes-facts,persona-last,memory-k-3")
+    assert k["memory_k"] == 3 and D.protocol(k).endswith("memory k 3")
+    assert "memory" not in D.protocol(cfg).split("memory shown")[1]
+    runs = D.build_runs(k)
+    assert len(runs) == 3 and all(len(r["situations"]) == 10 for r in runs)
+    t = D.build_runs({**cfg, "focal_file": "train/profiles_train.json", "conditions": ["solo"]})
+    assert t[0]["focal"] == "T0001" and "focal train/profiles_train.json" in D.protocol(
+        {**cfg, "focal_file": "train/profiles_train.json"})
+    for bad in ("results/x::memory-k-x", "results/x::memory-k-2,memory-k-3"):
+        try:
+            D.set_config(cfg, bad)
+        except ValueError:
+            continue
+        raise AssertionError(bad)
+
+
+def test_persona_both_puts_the_persona_first_and_before_the_task():
+    mem = [(1, "Did the laundry.")]
+    p = DP.probe_prompt("PERSONA", mem, "SCENE", "both")
+    assert p.count("PERSONA") == 2 and p.index("PERSONA") < p.index("Did the laundry.") < p.rindex("PERSONA")
+    assert DP.probe_prompt("PERSONA", [], "SCENE", "both") == DP.probe_prompt("PERSONA", [], "SCENE")  # night 0
+    t = DP.turn_prompt("PERSONA", mem, "Sam Lee", "SIT", [], "Ana", persona_last="both")
+    assert t.startswith("PERSONA") and t.index("Did the laundry.") < t.index("SIT") < t.rindex("PERSONA")
+    cfg = D.set_config(D.config(Namespace(config="smoke")), "results/x::persona-both")
+    assert "persona both" in D.protocol(cfg) and all(r["persona_last"] == "both" for r in D.build_runs(cfg, False))
+    old = D.set_config(D.config(Namespace(config="smoke")), "results/x::persona-last")
+    assert "persona last" in D.protocol(old) and "both" not in D.protocol(old)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

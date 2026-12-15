@@ -31,10 +31,39 @@ def notes(memory):
     return "Your own notes from the past days, oldest first:\n" + "\n".join(f"Day {day}: {n}" for day, n in memory)
 
 
+# Bounded memory (--memory-k, 2026-11-30): every note is kept, but a prompt shows at most k of them, the most recent and
+# the k - 1 earlier notes that share the most content words with what the prompt is about (the situation or the probe
+# scene; ties and a prompt with no topic, the questionnaire, go to the more recent). A plain lexical stand-in for the
+# relevance retrieval of generative-agent memory: the shown context stops growing with the days, while an event from
+# any day can still come back when it bears on the moment.
+STOPWORDS = frozenset("""about after again also always another around because been before being between both could
+didn't does doesn't doing don't down during each even every from have having here into it's just like made make many
+more most much must need never only other over really said same says should since some still such take than that
+their them then there these they thing things this those though through today told very want wants week well were
+what when where which while will with would your yours you're""".split())
+
+
+def content_words(text):
+    return {w for w in re.findall(r"[a-z']+", text.lower()) if len(w) > 3 and w not in STOPWORDS}
+
+
+def recall(memory, k, query=""):
+    """The notes a prompt shows under --memory-k k: all of them while there are at most k (or k is 0), else the most
+    recent and the k - 1 earlier ones with the largest content-word overlap with query, in day order."""
+    if not k or len(memory) <= k:
+        return list(memory)
+    q = content_words(query)
+    earlier = sorted(memory[:-1], key=lambda m: (-len(q & content_words(m[1])), -m[0]))[:k - 1]
+    return sorted(earlier) + [memory[-1]]
+
+
 def with_memory(persona_text, memory, persona_last=False):
     """The persona, then the character's own notes, oldest first; persona_last (an ablation) puts the notes first. With
     no notes either way is the persona alone, so day 0 prompts are the gate's prompts word for word."""
-    parts = (notes(memory), persona_text) if persona_last else (persona_text, notes(memory))
+    if persona_last == "both" and memory:  # --persona-both: the persona at the start and again after the notes
+        parts = (persona_text, notes(memory), persona_text)
+    else:
+        parts = (notes(memory), persona_text) if persona_last else (persona_text, notes(memory))
     return "\n\n".join(t for t in parts if t)
 
 
@@ -67,7 +96,7 @@ def lens(task, style, persona_last):
     """The persona style's sentence after the note task; the persona sits at the start, or just above (persona_last)."""
     if style != "persona":
         return task
-    where = "just above" if persona_last else "at the start"
+    where = "just above" if persona_last else "at the start"  # both: it is also just above
     head = task.removesuffix(" Write only the note.")
     return f"{head} Tell it the way you, the person described {where}, see your own day. Write only the note."
 
@@ -75,6 +104,8 @@ def lens(task, style, persona_last):
 def frame(persona_text, memory, context, task, persona_last):
     """Persona and notes, then the context (situation, conversation, the day's talk), then the task. persona_last moves
     the persona to just before the task, after the notes and the context."""
+    if persona_last == "both":  # the persona at the start, and again just before the task
+        return "\n\n".join(t for t in (persona_text, notes(memory), context, persona_text, task) if t)
     if persona_last:
         return "\n\n".join(t for t in (notes(memory), context, persona_text, task) if t)
     return f"{with_memory(persona_text, memory)}\n\n{context}\n\n{task}"
