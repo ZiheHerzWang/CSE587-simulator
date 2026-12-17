@@ -1,14 +1,13 @@
-"""Fixed world for the duo pilot v2: characters, food, drinks, four days of schedule, and the time constants of
-the 10-second engine. Numbers are defaults (DESIGN.md); v1 values are per 30-minute tick and TICK converts them."""
+"""Fixed world for the duo pilot: characters, food, drinks, schedule. Numbers are defaults (DESIGN.md)."""
 import json
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "mbti_pilot"))
+sys.path.insert(0, str(HERE.parents[1] / "mbti_pilot"))
 from run_pilot import SHELLS  # noqa: E402  (README 5.2 shell facts, one source)
 
-PARAGRAPHS = json.loads((HERE.parent / "mbti_pilot" / "paragraphs.json").read_text())
+PARAGRAPHS = json.loads((HERE.parents[1] / "mbti_pilot" / "paragraphs.json").read_text())
 LEVEL = 4  # dose pilot 2026-10-10: E and P reach 0.9 in judged behavior only at level 4 (README D8)
 
 # The cast table of 2026-10-09: only these letters are fixed; T/F and S/N are not written.
@@ -34,35 +33,6 @@ ROMANCE = {
               "interested in someone romantically there has to be a spark: playful teasing, some confidence, a man "
               "who makes the first move. Kind but careful, overly polite men bore you, even when you like them as "
               "people; you file them as friends. Your mom and stepfather do not ask about your love life.",
-}
-
-# How a person gives and keeps score (user, 2026-10-10): two axes, one pole each drawn per person and run. After Clark
-# & Mills (exchange vs communal orientation) and Perugini et al. 2003 (personal norm of reciprocity). Written like the
-# persona paragraphs: concrete habits, no trait words, no new people, places or past events.
-GIVING = {
-    "generosity": {
-        "high": "When you make or order food, you tend to get enough to share and offer some without thinking twice. If "
-                "someone needs a hand carrying, fixing or finding something, you help, even when it takes a chunk of your "
-                "evening. When a bill is split, you would rather round up than go over a couple of dollars. People can "
-                "borrow your things, and you rarely ask when you will get them back. Paying for someone's coffee feels "
-                "good to you, not like a loss.",
-        "low": "You keep track of what is yours: the food you bought, the groceries you paid for, the things you brought. "
-               "You do not usually offer what you cooked or ordered unless someone asks, and you notice when something of "
-               "yours gets used without asking. Before you agree to help with something that takes real time, you think "
-               "about whether it is worth it to you. When a bill is split, you check that everyone pays exactly their "
-               "part. Lending your things makes you uneasy until they come back.",
-    },
-    "scorekeeping": {
-        "high": "You remember who has done what for whom. When someone does something for you, you feel you owe them until "
-                "you have done something of about the same size in return, and you look for the chance. When you do "
-                "something for someone, you expect it to come back sooner or later, and it stays with you when it does "
-                "not. If you ask someone to do something with you a few times and they keep saying no without ever asking "
-                "you back, you take the hint and stop asking. Things feel right to you when they come out even.",
-        "low": "You do not keep score between people. A small favor is just a small favor, whether you are doing it or "
-               "getting it; you do not feel you owe anything for one, and you do not expect anything back for yours. If "
-               "you offer something and the other person says no, you do not take it personally, and you may offer again "
-               "another time. You would rather things be easy between people than exactly even.",
-    },
 }
 
 # Free-time activities: (description, place, ticks, noisy). Built from shell interests (README 5.2, D11).
@@ -112,7 +82,6 @@ TASTE_LINES = {"good": "To you it tastes really good.", "okay": "To you it's fin
 DRINKS = {"water": {"thirst": -45, "fluid": 30}, "tea": {"thirst": -35, "fluid": 25, "energy": 5},
           "coffee": {"thirst": -25, "fluid": 25, "energy": 15}}
 MEAL_FLUID, MEAL_THIRST = 10, -10
-FULL_MEAL, FULL_AFTER = 60, 10   # a meal this filling leaves hunger at FULL_AFTER at most (user review, 2026-10-11)
 
 # Body dynamics per 30-minute tick (DESIGN.md, revised by the design review).
 HUNGER = {"awake": 5, "asleep": 0.5}
@@ -155,62 +124,9 @@ FAMILY = {  # (time, kind, who, opening text)
                                "yet? Your cousin's engagement party is next month, everyone will ask.\" Your dad adds "
                                "that you're not getting any younger."),
 }
-# ---------- v2: time (the town's 10 game seconds per step) and four days
-STEP = 10                   # game seconds per step (Generative Agents sec_per_step)
-TICK = 1800                 # v1's tick, the unit of the per-tick rates and tick counts above
-DAYS = (1, 2, 3, 4)
-DAY_NAME = {1: "Saturday, September 5", 2: "Sunday, September 6", 3: "Monday, September 7 (Labor Day, a holiday)",
-            4: "Tuesday, September 8", 5: "Wednesday, September 9"}  # day 5: only the small hours after the last day
-DAY_SHORT = {1: "Sat", 2: "Sun", 3: "Mon", 4: "Tue", 5: "Wed"}
-# Work and weekly routine, from README 5.2 (shown in the persona; the fixed items below put it on the calendar).
-SCHEDULE_TEXT = {
-    "Ethan": "Your work week: Monday to Friday 8:00-17:00, at the office except Tuesdays and Thursdays, when you work "
-             "from home in your room.",
-    "Owen": "Your work week: three 12-hour day shifts (7:00-19:30); you leave at 6:30 and get home around 20:00. This "
-            "week your first shift is Tuesday.",
-    "Megan": "Your work week: fully remote, Monday to Friday 9:00-17:30, from your room.",
-    "Claire": "Your work week: Monday to Friday 7:15-15:30 at school (you leave at 6:45 and are back around 16:00); you "
-              "grade papers most weeknights at home.",
-}
-# Fixed obligations per day: (start, end, what, place). The program starts them; breaking one is logged.
-# Monday Sep 7 is Labor Day (README 7.7). Owen's real rota is generated in M0; the pilot assumes his first shift
-# is Tuesday. Working from home leaves the midday hour free (README 5.2).
-FIXED = {
-    2: {"Owen": [("10:00", "11:00", "run an errand for the hospital ID badge", "out")],
-        "Megan": [("13:00", "15:00", "set up your desk and work laptop for Tuesday", "room")],
-        "Claire": [("14:00", "16:00", "plan this week's lessons", "room")],
-        "Ethan": [("15:00", "18:00", "catch up on work email", "room")]},
-    4: {"Owen": [("06:30", "20:00", "work a 12-hour shift at the hospital", "out")],
-        "Claire": [("06:45", "16:00", "teach at school", "out")],
-        "Ethan": [("08:00", "12:00", "work from home", "room"), ("13:00", "17:00", "work from home", "room")],
-        "Megan": [("09:00", "12:00", "work", "room"), ("13:00", "17:30", "work", "room")]},
-}
-WORK_LUNCH = "12:00"        # someone at work during this time eats lunch there (program care while out)
-# Sleep (user, 2026-10-10): no set bedtime; people sleep when sleepy and set their own alarms. Sleep pressure is
-# hours-equivalent: +1 per hour awake, -SP_RECOVER per hour asleep (so 7.5 h clear 15 h awake), plus a daily
-# rhythm, sleepiest at CIRC_PEAK (two-process model of sleep regulation). Felt sleepiness = pressure + rhythm.
-DAY1_START, DAY1_WOKE, BEDTIME = "09:00", "07:00", "23:30"   # BEDTIME: only the plan horizon and the late-bed term
-SP_RECOVER, CIRC_AMP, CIRC_PEAK = 2.0, 3.0, 4.0
-SLEEPY = [(12, "a bit sleepy"), (15, "sleepy"), (17, "very sleepy")]   # felt sleepiness -> words (none below 12)
-CAN_SLEEP, FALL_ASLEEP = 12, 20      # sleep is offered from "a bit sleepy" (or when tired); asleep anyway at 20
-SLEEP_GAP = 3 * 3600                 # at least this long awake between two sleeps
-NAP_MAX = 2 * 3600                   # a nap ends on its own after at most this long, so it cannot replace the night
-NIGHT_FROM, NIGHT_TO = "20:00", "06:00"   # a sleep starting in this window is the night's sleep
-SLEEP_NEED = (7.0, 8.0)              # hours of night sleep when waking on one's own; one draw per person and run
-SHORT_SLEEP_ENERGY = 10              # morning energy lost per hour slept under the need (woken by an alarm)
-LAST_NIGHT_CAP = "06:00"             # after the last day, anyone still up goes to bed at this time
-# Conversation timing (the user's choice: the model estimates both). Speech reference: about 170 words per
-# minute in American English conversation (LDC telephone corpus); model values are clamped around it.
-SPEECH_WPS = 170 / 60
-TAKES_BOUNDS = (0.5, 2.0)   # times the word-count speaking time
-PAUSE_MAX, REPLY_MAX_MIN = 60, 240
-CAP_TALK = 30               # lines per conversation, a bound only (conversations end by CONTINUE: no)
-# Prompting (seconds). Presence changes wake at most once per refractory period; direct messages always wake.
-PRESENCE_REFRACTORY, DECISION_GAP, IDLE_REPROMPT, NEED_REPEAT, JOINT_TALK_GAP = 600, 300, 600, 3600, 1800
-REPLAN_GAP, INVITE_EXPIRY, DELIVERY, CALL_LEN = 3600, 3600, 1800, 900
-FLUID_DELAYS, COFFEE_CRASH = (3600, 5400), 3600   # a drink reaches the bladder 1-1.5 h later (C08)
-# Memory (README 8 and the paper's retrieval; reflection threshold from the paper).
-RETRIEVE_K, RETRIEVE_RECENT, RETRIEVE_MAX_REFL, RECENCY_DECAY, REFLECT_AT = 12, 6, 3, 0.995, 150
-DECOMPOSE_MIN = 3600        # activities at least this long are broken into 5-minute-grain steps (town)
-BGE_M3 = ("/scratch/bbmr/zwang60/HeatAtt_Herz/hf-home/hub/models--BAAI--bge-m3/snapshots/"
-          "5617a9f61b028005a4858fdac845db406aefb181")
+# Day-2 obligations shown as the plan; breakable (logged broke_schedule). (start, end, what, place)
+# Monday Sep 7 is Labor Day (README 7.7), so Megan's laptop is for Tuesday; the first NFL Sunday is Sep 13.
+BUSY = {"Owen": ("10:00", "11:00", "run an errand for the hospital ID badge", "out"),
+        "Megan": ("13:00", "15:00", "set up your desk and work laptop for Tuesday", "room"),
+        "Claire": ("14:00", "16:00", "plan this week's lessons", "room"),
+        "Ethan": ("15:00", "18:00", "catch up on work email", "room")}

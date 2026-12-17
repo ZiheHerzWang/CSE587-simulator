@@ -1,3 +1,8 @@
+> **Archived.** This is the README of the project's first phase, the roommate simulator (October 2026). The final
+> report studies persona fidelity instead; see the [top-level README](../README.md). The folders below now live
+> under `archive/`. Two stay at the top level because the report's code uses them: `mbti_pilot/` (character shells)
+> and `duo_town/` (its `driver.py` runs and replays the multi-day conversations of `drift_pilot/`).
+
 # CSE587 Roommate Simulator
 
 An LLM agent simulation of people sharing an apartment in Bloomfield, Pittsburgh, built for a CSE587 course project. Each character is played by the same open-weight language model, steered only by a written persona and its own memories. The study asks whether characters with more similar personalities are more likely to become a couple, and how a rent-increase notice affects a household. Results describe the behavior of LLM agents, not of people.

@@ -1,14 +1,14 @@
-"""Fixed world for the couple pilot (a copy of duo pilot v2 that starts with the two as a couple, user 2026-10-10): characters, food, drinks, four days of schedule, and the time constants of
+"""Fixed world for the duo pilot v2: characters, food, drinks, four days of schedule, and the time constants of
 the 10-second engine. Numbers are defaults (DESIGN.md); v1 values are per 30-minute tick and TICK converts them."""
 import json
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "mbti_pilot"))
+sys.path.insert(0, str(HERE.parents[1] / "mbti_pilot"))
 from run_pilot import SHELLS  # noqa: E402  (README 5.2 shell facts, one source)
 
-PARAGRAPHS = json.loads((HERE.parent / "mbti_pilot" / "paragraphs.json").read_text())
+PARAGRAPHS = json.loads((HERE.parents[1] / "mbti_pilot" / "paragraphs.json").read_text())
 LEVEL = 4  # dose pilot 2026-10-10: E and P reach 0.9 in judged behavior only at level 4 (README D8)
 
 # The cast table of 2026-10-09: only these letters are fixed; T/F and S/N are not written.
@@ -125,8 +125,10 @@ EXERCISE = {"go for a run": (2, 2, (8, 15, -6), "out"), "do a home workout": (1,
 MOOD_RELAX, EXERCISE_MOOD, EXERCISE_MOOD_CAP, REPORT_SCALE, REPORT_CAP = 0.10, 4, 8, 3, 10
 TASTE_MOOD = {"good": 4, "okay": 0, "bad": -4}
 # Day-1 arrival state (hunger, thirst, bladder, energy), last meal, mood 45 for all.
-ARRIVAL_STATE = {n: ((20, 20, 20, 80), "breakfast", "08:30") for n in ("Claire", "Ethan", "Megan", "Owen")}
-UNPACK_TICKS, HELP_UNPACK = 0, 2   # couple pilot: moved in four weeks ago, nothing left to unpack
+ARRIVAL_STATE = {"Claire": ((15, 20, 30, 80), "breakfast", "08:00"), "Ethan": ((35, 30, 35, 78), "breakfast", "08:00"),
+                 "Megan": ((25, 30, 40, 76), "lunch on the way", "12:30"),
+                 "Owen": ((30, 35, 40, 72), "lunch before leaving", "13:00")}
+UNPACK_TICKS, HELP_UNPACK = 4, 2
 # Facts everyone sees on day 1 (scene, not instructions).
 MOVE_IN_FACTS = ("The apartment comes with a stove, an oven, a microwave, a fridge, one pot and one pan. The wifi "
                  "router is still in its box with the password card taped to it, the fridge shelves are empty and "
@@ -134,7 +136,7 @@ MOVE_IN_FACTS = ("The apartment comes with a stove, an oven, a microwave, a frid
                  "is Tuesday.")
 
 PAIRS = {"ethan_claire": ("Ethan", "Claire"), "owen_megan": ("Owen", "Megan")}
-ARRIVAL = {"Claire": "09:00", "Ethan": "09:00", "Megan": "09:00", "Owen": "09:00"}  # couple pilot: both at home at the start
+ARRIVAL = {"Claire": "10:00", "Ethan": "12:00", "Megan": "13:30", "Owen": "15:00"}  # README 7.1 day-1 arrivals
 # What each wrote in the roommate-finder chat before move-in (adapted from README 7.8 to two people).
 CHAT = {"ethan_claire": [("Claire", "Hi, Claire here. Arriving Saturday around 10am. I'm bringing a coffee maker."),
                          ("Ethan", "Hey, Ethan. I'll get there around noon. I have a vacuum we can share."),
@@ -156,16 +158,16 @@ FAMILY = {  # (time, kind, who, opening text)
 # ---------- v2: time (the town's 10 game seconds per step) and four days
 STEP = 10                   # game seconds per step (Generative Agents sec_per_step)
 TICK = 1800                 # v1's tick, the unit of the per-tick rates and tick counts above
-DAYS = (1, 2, 3)   # couple pilot: a weekend and a work day, four weeks after move-in
-DAY_NAME = {1: "Saturday, October 3", 2: "Sunday, October 4", 3: "Monday, October 5",
-            4: "Tuesday, October 6"}  # day 4: only the small hours after the last day
-DAY_SHORT = {1: "Sat", 2: "Sun", 3: "Mon", 4: "Tue"}
+DAYS = (1, 2, 3, 4)
+DAY_NAME = {1: "Saturday, September 5", 2: "Sunday, September 6", 3: "Monday, September 7 (Labor Day, a holiday)",
+            4: "Tuesday, September 8", 5: "Wednesday, September 9"}  # day 5: only the small hours after the last day
+DAY_SHORT = {1: "Sat", 2: "Sun", 3: "Mon", 4: "Tue", 5: "Wed"}
 # Work and weekly routine, from README 5.2 (shown in the persona; the fixed items below put it on the calendar).
 SCHEDULE_TEXT = {
     "Ethan": "Your work week: Monday to Friday 8:00-17:00, at the office except Tuesdays and Thursdays, when you work "
              "from home in your room.",
     "Owen": "Your work week: three 12-hour day shifts (7:00-19:30); you leave at 6:30 and get home around 20:00. This "
-            "week your shifts are Monday, Wednesday and Friday.",
+            "week your first shift is Tuesday.",
     "Megan": "Your work week: fully remote, Monday to Friday 9:00-17:30, from your room.",
     "Claire": "Your work week: Monday to Friday 7:15-15:30 at school (you leave at 6:45 and are back around 16:00); you "
               "grade papers most weeknights at home.",
@@ -173,21 +175,21 @@ SCHEDULE_TEXT = {
 # Fixed obligations per day: (start, end, what, place). The program starts them; breaking one is logged.
 # Monday Sep 7 is Labor Day (README 7.7). Owen's real rota is generated in M0; the pilot assumes his first shift
 # is Tuesday. Working from home leaves the midday hour free (README 5.2).
-FIXED = {  # couple pilot: Sunday errands and prep, then Monday at work (Ethan is at the office on Mondays)
-    2: {"Owen": [("10:00", "11:00", "pick up your work scrubs from the laundromat", "out")],
-        "Megan": [("13:00", "15:00", "finish a report for Monday's team meeting", "room")],
+FIXED = {
+    2: {"Owen": [("10:00", "11:00", "run an errand for the hospital ID badge", "out")],
+        "Megan": [("13:00", "15:00", "set up your desk and work laptop for Tuesday", "room")],
         "Claire": [("14:00", "16:00", "plan this week's lessons", "room")],
         "Ethan": [("15:00", "18:00", "catch up on work email", "room")]},
-    3: {"Owen": [("06:30", "20:00", "work a 12-hour shift at the hospital", "out")],
+    4: {"Owen": [("06:30", "20:00", "work a 12-hour shift at the hospital", "out")],
         "Claire": [("06:45", "16:00", "teach at school", "out")],
-        "Ethan": [("07:30", "17:30", "work at the office", "out")],
+        "Ethan": [("08:00", "12:00", "work from home", "room"), ("13:00", "17:00", "work from home", "room")],
         "Megan": [("09:00", "12:00", "work", "room"), ("13:00", "17:30", "work", "room")]},
 }
 WORK_LUNCH = "12:00"        # someone at work during this time eats lunch there (program care while out)
 # Sleep (user, 2026-10-10): no set bedtime; people sleep when sleepy and set their own alarms. Sleep pressure is
 # hours-equivalent: +1 per hour awake, -SP_RECOVER per hour asleep (so 7.5 h clear 15 h awake), plus a daily
 # rhythm, sleepiest at CIRC_PEAK (two-process model of sleep regulation). Felt sleepiness = pressure + rhythm.
-DAY1_START, DAY1_WOKE, BEDTIME = "09:00", "08:00", "23:30"   # BEDTIME: only the plan horizon and the late-bed term
+DAY1_START, DAY1_WOKE, BEDTIME = "09:00", "07:00", "23:30"   # BEDTIME: only the plan horizon and the late-bed term
 SP_RECOVER, CIRC_AMP, CIRC_PEAK = 2.0, 3.0, 4.0
 SLEEPY = [(12, "a bit sleepy"), (15, "sleepy"), (17, "very sleepy")]   # felt sleepiness -> words (none below 12)
 CAN_SLEEP, FALL_ASLEEP = 12, 20      # sleep is offered from "a bit sleepy" (or when tired); asleep anyway at 20
@@ -212,77 +214,3 @@ RETRIEVE_K, RETRIEVE_RECENT, RETRIEVE_MAX_REFL, RECENCY_DECAY, REFLECT_AT = 12, 
 DECOMPOSE_MIN = 3600        # activities at least this long are broken into 5-minute-grain steps (town)
 BGE_M3 = ("/scratch/bbmr/zwang60/HeatAtt_Herz/hf-home/hub/models--BAAI--bge-m3/snapshots/"
           "5617a9f61b028005a4858fdac845db406aefb181")
-
-# ---------- couple pilot (user, 2026-10-10): the two became a couple two weeks before the start. The history is the
-# same program-written fact for both; each relationship step needs both people (README 7.6).
-COUPLE_SINCE = "Monday, September 21"
-STOCKED = {"servings": 4, "fruit": 2}   # four weeks in: some groceries of one's own, besides what each brought
-SHARED = {"ethan_claire": ("playing board games at the kitchen table", "the taco place"),
-          "owen_megan": ("cooking new recipes together", "the ramen place")}
-HISTORY = ("On Saturday, September 5, you and {o} moved in as strangers who had found each other on a roommate-finder "
-           "app. In the first weeks you got to know each other, mostly by {hobby} in the evenings. On Saturday, "
-           "September 19, the two of you went to {place}, and it felt like a date. On Monday, September 21, you and {o} "
-           "agreed to be a couple. Since then you have spent most evenings together, though each of you still sleeps "
-           "in your own room. You have not had a real argument yet.")
-# Shown in every prompt while they are a couple: caring about the other and about oneself (user: both are needed
-# for real friction; it also counters the model's default of always giving in, README 16.2).
-TOGETHER = ("You and {o} have been a couple since {since}. You are into {o}, you care about them and want this to work. "
-            "You also have your own needs, plans and limits, and you do not always put {o} first.")
-# Round 2 (user, 2026-10-11): each person's romance paragraph rewritten for life in a relationship, from the same
-# traits as the single-life ROMANCE paragraphs (how they show it, what they need, what they do when hurt). Differences
-# come from the people as written, not from rules about gender.
-COUPLE_ROMANCE = {
-    "Ethan": "Being with {o} matters to you more than you show. You show it by doing things for her: fixing what is "
-             "broken, remembering what she likes, planning something for the two of you. Saying sweet things out loud is "
-             "hard for you; your compliments come out stiff, and you often miss hints until much later. You like to know "
-             "where things stand, and it bothers you when plans change at the last minute or a text goes unanswered. "
-             "When you are hurt you go quiet and think it over on your own before you say anything.",
-    "Claire": "With {o}, you want things to stay fun. You like playful teasing, a little spontaneity, and {o} making the "
-              "first move; too much planning or politeness makes it feel like you are just roommates again, and you get "
-              "restless. You are not sure yet how serious this is, and talk about the future makes you uneasy. When "
-              "something bothers you, you say it lightly or with a joke, and you get sharp if it keeps happening.",
-    "Owen": "Flirting and teasing come easily to you, and you like to keep things light and fun with {o}. You are not "
-            "thinking about the long term yet, and you are honest with yourself about that. You need time for your own "
-            "things, like climbing, games and calls with friends back home, and you feel crowded when every evening is "
-            "planned around the two of you. When something bothers you, you brush it off with a joke and hope it passes.",
-    "Megan": "You want this to be a real relationship, not a fling. Steady, sincere attention means more to you than "
-             "smooth words, and you notice when {o}'s attention drifts or when he jokes his way out of a serious moment. "
-             "You need to feel that you come first sometimes. When you are hurt you say so, calmly but clearly, and you "
-             "want {o} to take it seriously.",
-}
-# Round 2 (user, 2026-10-11: "they talk like they barely know each other"): the same couple facts for both, each
-# from their own side, so the model has a register for two people who are close. Places and things are ones they
-# already share; no new people or places.
-INTIMACY = {
-    "Ethan": "How the two of you are together: you are relaxed with each other now. Claire calls you \"planner\" to tease "
-             "you about your color-coded calendar, and you have started calling her \"trouble\" when she drags you off "
-             "your schedule. You ask each other for things straight out and skip the polite thank-yous for small stuff. "
-             "Last night she fell asleep on your shoulder halfway through a movie, and last Sunday the two of you stayed "
-             "up past midnight over a board game she still says you cheated at.",
-    "Claire": "How the two of you are together: you are relaxed with each other now. Ethan's color-coded calendar is your "
-              "favorite thing to tease him about, and you call him \"planner\"; lately he calls you \"trouble\" when you "
-              "drag him off his schedule, which you secretly like. You ask each other for things straight out and skip "
-              "the polite thank-yous for small stuff. Last night you fell asleep on his shoulder halfway through a movie, "
-              "and last Sunday the two of you stayed up past midnight over a board game you still say he cheated at.",
-    "Owen": "How the two of you are together: you are relaxed with each other now. You call Megan \"chef\" since her "
-            "omelet beat yours, and she calls you \"trouble\". You ask each other for things straight out and skip the "
-            "polite thank-yous for small stuff. Last Sunday she spent the whole afternoon in your room with her head on "
-            "your shoulder while you watched football, and the two of you keep a running argument about whose turn it "
-            "is to do the dishes.",
-    "Megan": "How the two of you are together: you are relaxed with each other now. Owen has called you \"chef\" since "
-             "your omelet beat his, and you call him \"trouble\". You ask each other for things straight out and skip the "
-             "polite thank-yous for small stuff. Last Sunday you spent the whole afternoon in his room with your head on "
-             "his shoulder while he watched football, and the two of you keep a running argument about whose turn it is "
-             "to do the dishes.",
-}
-LATELY_HOURS = 24      # how long a small thing that happened with the partner stays in the prompt
-LATELY_SHOWN = 3       # the most recent ones shown
-FAMILY = {  # day 2 contact, adapted to four weeks in; Ethan's still carries the pressure (cast table)
-    "Claire": ("10:00", "text", "your mom", "Your mom texts: \"How are things? You haven't called in a while!\""),
-    "Megan": ("11:00", "call", "your mom", "Your mom calls to catch up. She asks about your job and the apartment, and "
-                               "says everyone misses you."),
-    "Owen": ("11:00", "text", "your brother", "Your brother texts: \"Steelers play tonight. You watching?\""),
-    "Ethan": ("19:00", "call", "your mom and dad", "Your mom calls. After asking about work she says: \"So, have you met anyone nice "
-                               "yet? Your cousin's engagement party is next month, everyone will ask.\" Your dad adds "
-                               "that you're not getting any younger."),
-}

@@ -4,9 +4,11 @@ results_r1/
 *.log
 core.*
 .pytest_cache/
-viewer/data_*.json
-viewer/need*.json
-viewer/roommates.html
-viewer/tr/
-viewer/zh.json
+archive/viewer/data_*.json
+archive/viewer/need*.json
+archive/viewer/roommates.html
+archive/viewer/tr/
+archive/viewer/zh.json
 bigfive_pilot/data/bfi2.json
+tools/relay/submit.lock
+tools/relay/h200.bad
