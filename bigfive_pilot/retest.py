@@ -9,7 +9,6 @@ Per domain and measure (scene judge, observer form, BFI-2; judges pooled as in g
 A stable error belongs to the person: text combination, shell or version. It can be fixed only by choosing other
 text. A run-to-run error is sampling noise in 21 short scenes, which longer observation averages away.
 """
-import json
 import statistics as st
 import sys
 

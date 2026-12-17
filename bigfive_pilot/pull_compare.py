@@ -11,7 +11,6 @@ Per model and domain:
 - self-report gap: BFI-2 minus scene judge, mean over written cells.
 """
 import statistics as st
-from pathlib import Path
 
 import analyze
 import prompts as P

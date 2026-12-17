@@ -127,7 +127,6 @@ def test_length_control_is_level_2_plus_filler_and_as_long_as_level_4():
             pole, _, version = p["dims"][d]
             assert " ".join(PARAGRAPHS[d][pole][version][:2]) in p["story"]
             assert PARAGRAPHS[d][pole][version][2] not in p["story"]
-    full = [p for p in profiles if not p.get("pad") and all(p["dims"][d] and p["dims"][d][1] == 4 for d in "ENTJ")]
     words = lambda ps: sum(len(p["story"].split()) for p in ps) / len(ps)
     l4 = sum(len(" ".join(PARAGRAPHS[d][pole][v]).split()) for d in "ENTJ" for pole in PARAGRAPHS[d] for v in "AB") / 16 * 4
     assert abs(words(pad) - l4) / l4 < 0.15, (words(pad), l4)

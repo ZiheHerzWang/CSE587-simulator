@@ -20,7 +20,6 @@ lowers others, so a signed mean over a whole domain can cancel.
 """
 import argparse
 import statistics as st
-from collections import defaultdict
 from pathlib import Path
 
 import common

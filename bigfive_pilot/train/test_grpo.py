@@ -451,7 +451,7 @@ def test_awr_then_grpo_from_it_resume_and_merge():
     tmp = Path(tempfile.mkdtemp(prefix="pf_grpo_smoke_"))
     try:
         base = tmp / "tiny-olmo3"
-        tok = TS.tiny_model(base)
+        TS.tiny_model(base)
         profiles = PROFILES[:6]
         prof = tmp / "profiles.json"
         common.write_json(prof, profiles)

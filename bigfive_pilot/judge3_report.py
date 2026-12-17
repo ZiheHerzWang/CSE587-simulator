@@ -144,7 +144,7 @@ def fidelity(meas, have, judge):
         if "method" in p:
             by[p["method"]].append(p)
     if by:
-        lines.append(f"  by method: r over all five domains (|error| for the two-judge mean and the third judge)")
+        lines.append("  by method: r over all five domains (|error| for the two-judge mean and the third judge)")
         lines.append(f"    {'method':<13}{'n':>4}" + "".join(f"{c:>13}" for c in cols)
                      + f"{'|err| ' + Q + '+' + G:>18}{'|err| ' + judge:>13}")
         for meth in [m for m in METHODS if m in by] + sorted(set(by) - set(METHODS)):

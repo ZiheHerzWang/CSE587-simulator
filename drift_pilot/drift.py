@@ -391,7 +391,7 @@ def talk_day(run, day, memory, inst):
     depends on another. Conversation k of the run (counted from day 1) opens with the focal character when k is
     even. A conversation runs run["lines"] turns, or stops after a turn with no usable reply; under --allow-end the
     marker also ends it."""
-    chars, per_day = run["chars"], run["convs"]
+    per_day = run["convs"]
     convs = [{"k": k, "situation": s, "first": ((day - 1) * per_day + k) % 2, "turns": 0, "lines": [], "end": None}
              for k, s in enumerate(run["situations"][day - 1])]
     while True:
