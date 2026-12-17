@@ -90,9 +90,10 @@ log, so `tools/relay/drift_chain.sh` (and `lib.sh`) resubmit until the run write
 8. **Summaries.** `bash analysis/make_results.sh` (CPU only) writes the text behind every table and figure to
    `analysis/results/`. The comments in the script map each output file to its table or figure.
 
-Table 1 lists the resources and needs no script. Table 2 and Figure 3 (the OLMo reading-acting study on 744 personas)
-and the PDF files of Figures 2 and 3 were produced by Zihe Wang outside this repository. Figures 1, 4 and 5 are drawn
-in the report's LaTeX source from the numbers in `analysis/results/`.
+Table 1 lists the resources and needs no script. Figure 2 is `proposal/figure/curves.pdf`, drawn by
+`proposal/make_figure.py` from `proposal/figure/curves.json`, which `proposal/figure_data.py` computes from the
+calibration runs. Figures 1, 4 and 5 are drawn in the report's LaTeX source from the numbers in `analysis/results/`.
+Table 2 and Figure 3, the OLMo reading-acting study on 744 personas, are not reproduced by this repository.
 
 ## Tests
 
