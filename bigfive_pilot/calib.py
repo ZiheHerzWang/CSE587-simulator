@@ -192,7 +192,7 @@ def run(jobs, records, generate, batch, sampling, out, insts, model_name, final=
             return
         todo.sort(key=lambda j: len(j["prompt"]))  # similar lengths in a batch waste less padding
         print(f"[run] {len(todo)} calls ({Counter(j['kind'] for j in todo)})", flush=True)
-        faulthandler.dump_traceback_later(300, repeat=True)  # where a slow job spends its time, every 5 minutes
+        # faulthandler.dump_traceback_later(300, repeat=True)  # off 2026-12-17: its all-thread dump segfaulted Python 3.12 mid-run (interp_pilot steer jobs 25417269, 25428908)
         made, spent = 0, 0.0
         for b, s in enumerate(range(0, len(todo), batch)):
             part = todo[s:s + batch]
@@ -216,7 +216,7 @@ def run(jobs, records, generate, batch, sampling, out, insts, model_name, final=
                     records.append(r)
                     f.write(json.dumps(r) + "\n")
             print(f"[run] {s + len(part)}/{len(todo)} done", flush=True)
-        faulthandler.cancel_dump_traceback_later()
+        # faulthandler.cancel_dump_traceback_later()
 
 
 def chats(tok, part, system=None, template=None):

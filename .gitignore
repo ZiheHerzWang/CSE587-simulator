@@ -12,3 +12,5 @@ archive/viewer/zh.json
 bigfive_pilot/data/bfi2.json
 tools/relay/submit.lock
 tools/relay/h200.bad
+interp_pilot/logs/
+interp_pilot/relay/
