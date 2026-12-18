@@ -67,33 +67,34 @@ Every job is submitted from its folder (`bigfive_pilot/` or `drift_pilot/`); the
 at the top of its `.slurm` file. On the interactive partitions a job runs for at most an hour and resumes from its
 log, so `tools/relay/drift_chain.sh` (and `lib.sh`) resubmit until the run writes its `.DONE` file.
 
-1. **Calibration and validation (Figure 2, Table 3).** Qwen3.6 characters on the calibration personas, then the
+1. **Calibration and validation (Figure 3, Table 3).** Qwen3.6 characters on the calibration personas, then the
    held-out gate and a seed retest:
    `sbatch calib.slurm` (writes `results/calib.jsonl`), `PROFILES=profiles_gate.json OUT=results/gate.jsonl sbatch calib.slurm`,
    `SEED=1 PROFILES=profiles_gate.json OUT=results/gate_retest.jsonl sbatch calib.slurm`.
-2. **Persona formats (Table 4, Figure 4).** `python3 make_profiles_methods.py`, then the 40 personas in six formats
+2. **Persona formats (Table 4, Figures 1 and 5).** `python3 make_profiles_methods.py`, then the 40 personas in six formats
    for each character model: `PROFILES=profiles_methods.json OUT=results/methods_qwen.jsonl sbatch calib.slurm` and
    `CHARACTER=olmo3 PROFILES=profiles_methods.json OUT=results/methods_olmo3.jsonl sbatch calib.slurm`.
-3. **Fine-tuning (Table 5, Figure 4).** Best-of-8 sampling, judging, pair selection and training with
+3. **Fine-tuning (Table 5, Figure 5).** Best-of-8 sampling, judging, pair selection and training with
    `train/train.slurm` (`STEPS="gen judge:qwen"`, `"judge:gemma"`, `"select sft"`, `dpo`; examples at the top of the
    file). Round 2 samples from the round-1 model (`MODEL_PATH`). GRPO: `train/grpo.slurm`. Interaction and
    note-context DPO: `train/recover.py build`, then the `rgen` and `rmix` steps of `train.slurm`. Each trained model is
    evaluated like step 2, with its name from `calib.MODELS` as the third field of `RUNS`.
 4. **Third judge.** `PHASES=judge:gptoss` on any `calib.slurm` run set; `drift_judge3.slurm` for drift runs and swaps.
-5. **Ten-day protocol (Figure 5, Table 6).** From `drift_pilot/`, for example the round-2 model:
+5. **Ten-day protocol (Figure 6, Tables 6 and 7).** From `drift_pilot/`, for example the round-2 model:
    `bash ../tools/relay/drift_chain.sh r2 10 "olmo3-7b-pf-dpo-r2:results/long_r2_combo:partners_olmo3_dpo.json:notes-facts,persona-last"`.
    The other sets differ in the model and flags (`persona-both`, `memory-k 3`; see `analysis/make_results.sh`).
-6. **Memory swap (Table 7).** `swap.slurm` (example at the top of the file) re-asks the night probes of finished runs
+6. **Memory swap (Table 8).** `swap.slurm` (example at the top of the file) re-asks the night probes of finished runs
    with the notes replaced.
-7. **Prompt-layout and note-style ablations with Qwen3.6 (Table 8).** `drift.slurm` with
+7. **Prompt-layout and note-style ablations with Qwen3.6 (Table 9).** `drift.slurm` with
    `SETS="qwen:results/nomem::no-memory qwen:results/plast::persona-last qwen:results/nfacts::notes-facts ..."`.
 8. **Summaries.** `bash analysis/make_results.sh` (CPU only) writes the text behind every table and figure to
    `analysis/results/`. The comments in the script map each output file to its table or figure.
 
-Table 1 lists the resources and needs no script. Figure 2 is `proposal/figure/curves.pdf`, drawn by
+Table 1 lists the resources and needs no script. Figure 3 is `proposal/figure/curves.pdf`, drawn by
 `proposal/make_figure.py` from `proposal/figure/curves.json`, which `proposal/figure_data.py` computes from the
-calibration runs. Figures 1, 4 and 5 are drawn in the report's LaTeX source from the numbers in `analysis/results/`.
-Table 2 and Figure 3, the OLMo reading-acting study on 744 personas, are not reproduced by this repository.
+calibration runs. Figures 1, 2, 5 and 6 are drawn in the report's LaTeX source; the numbers in Figures 1, 5 and 6 come
+from `analysis/results/` (Figure 1 from `analysis/fig1_default_pull.py`).
+Table 2 and Figure 4, the OLMo reading-acting study on 744 personas, are not reproduced by this repository.
 
 ## Tests
 
