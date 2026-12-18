@@ -3,7 +3,8 @@ percentile. Reads figure/curves.json (from figure_data.py); writes figure/curves
 matplotlib.
 
 Colors are the first three slots of the dataviz reference palette, which are validated as a set for all-pairs
-use. Marker shape and line style repeat the identity for grayscale print."""
+use. Marker shape and line style repeat the identity for grayscale print. Text is set in Helvetica (or Nimbus Sans,
+its metric clone), as are the report's other figures."""
 import json
 from pathlib import Path
 
@@ -22,7 +23,8 @@ INK, MUTED, GRID = "#0b0b0b", "#52514e", "#d9d8d4"
 
 data = json.loads((HERE / "figure" / "curves.json").read_text())
 steps = data["steps"]
-plt.rcParams.update({"font.family": "STIXGeneral", "mathtext.fontset": "stix", "font.size": 9,
+plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Helvetica", "Nimbus Sans", "Arial"],
+                     "font.size": 9,
                      "axes.edgecolor": MUTED, "axes.labelcolor": INK, "xtick.color": MUTED, "ytick.color": MUTED,
                      "text.color": INK})
 # Two rows of three: five domain panels and the legend in the sixth cell, so each panel is wide enough to read
