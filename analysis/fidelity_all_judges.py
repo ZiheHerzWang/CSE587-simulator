@@ -1,4 +1,4 @@
-"""Night-probe fidelity of ten-day drift sets under both judge sets (Table 6, Figure 6 and the rerun noise of Sec. 5.3).
+"""Night-probe fidelity of ten-day drift sets under both judge sets (Table 7, Figure 7 and the rerun noise of Sec. 5.3).
 
 For each set and night, r(target, judged level) is pooled over focal character x trait. "main" is the mean of the Qwen
 and Gemma judges (character-nights both rated); "gptoss" is the evaluation-only third judge

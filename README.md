@@ -1,6 +1,6 @@
 <div align="center">
 
-# Reading Is Not Acting: <br> Big Five Personas in LLM Agents, from a Single Reply to Ten Days of Interaction
+# Do LLM Agents Act Their Personas? <br> Big Five Persona Fidelity from a Single Reply to Ten Days of Interaction
 
 <h3><strong>CSE 587 Final Report, Fall 2026</strong></h3>
 
@@ -43,7 +43,7 @@ from .15 to .26, more than a control persona does, under a decision rule fixed b
 disagreeable and easily upset; her reply is warm and calm. (b) Over 40 held-out personas, characters written as
 careless, rude or anxious act almost at the model default, the level OLMo shows with no trait text.</em></p>
 
-> **<p align="justify"> Abstract:** *LLM agents increasingly stand in for people in simulations. Each agent gets a personality in text, and the simulation assumes that the agent acts it out. If it does not, the simulation studies the model rather than the people it represents. Yet this is rarely checked beyond a questionnaire or a single conversation, although simulated agents act and interact for days with memory. Nor have methods for setting a persona been compared under these conditions. We therefore ask two questions. Does a persona show in what an agent does, not only in its questionnaire answers? And which way of setting a persona keeps it through long interaction? We give two LLMs of different sizes Big Five personas at target percentiles in three ways: prompts from prior work, prompts we pick by testing which wording produces the target behavior, and fine-tuning. The agents act in everyday situations, then live ten simulated days with a partner or alone, keeping a daily diary that is added to their later prompts. LLM judges who never see the persona rate the traits shown in the behavior. We find that models struggle to act personalities unlike their own. Careless, rude or anxious characters still tend to act diligent, kind and calm. Questionnaires miss this, because agents answer them by simply following the persona text. The fix depends on the model: careful wording largely fixes it for the larger model, while the smaller model needs fine-tuning. Over ten days, the fine-tuned model's persona does not wear down day by day. Instead, it drops once, as soon as past events enter the prompt, even when those events are another character's. Personas should therefore be tested in interaction, and again once agents have memory.* </p>
+> **<p align="justify"> Abstract:** *LLM agents increasingly stand in for people in simulations. Each agent gets a personality in text, and the simulation assumes that the agent acts it out. If it does not, the simulation studies the model rather than the people it represents. Yet this is rarely checked beyond a questionnaire or a single conversation, although simulated agents act and interact for days with memory. Nor have methods for setting a persona been compared under these conditions. We therefore ask three questions. Does a persona show in what an agent does, not only in its questionnaire answers? Which way of setting it works? And does it last through long interaction? We give two LLMs of different sizes Big Five personas at target percentiles in three ways: prompts from prior work, prompts we pick by testing which wording produces the target behavior, and fine-tuning. The agents act in everyday situations, then live ten simulated days with a partner or alone, keeping a daily diary that is added to their later prompts. LLM judges who never see the persona rate the traits shown in the behavior. We find that models struggle to act personalities unlike their own. Careless, rude or anxious characters still tend to act diligent, kind and calm. Questionnaires miss this, because agents answer them by simply following the persona text. The fix depends on the model: careful wording largely fixes it for the larger model, while the smaller model needs fine-tuning. Over ten days, the fine-tuned model's persona does not wear down day by day. Instead, it drops once, as soon as past events enter the prompt, even when those events are another character's. Personas should therefore be tested in interaction, and again once agents have memory.* </p>
 
 # 🚀 News
 - [12/2026] 🔥 Final report submitted; the code for every part of the study is in this repository.
@@ -215,12 +215,12 @@ resumes from its log, so `tools/relay/drift_chain.sh` (and `lib.sh`) resubmit un
    note-context DPO: `train/recover.py build`, then the `rgen` and `rmix` steps of `train.slurm`. Each trained model is
    evaluated like step 2, with its name from `calib.MODELS` as the third field of `RUNS`.
 4. **Third judge.** `PHASES=judge:gptoss` on any `calib.slurm` run set; `drift_judge3.slurm` for drift runs and swaps.
-5. **Ten-day protocol (Figure 7, Table 7).** From `drift_pilot/`, for example the round-2 model:
+5. **Ten-day protocol (Figure 7, Tables 7 and 8).** From `drift_pilot/`, for example the round-2 model:
    `bash ../tools/relay/drift_chain.sh r2 10 "olmo3-7b-pf-dpo-r2:results/long_r2_combo:partners_olmo3_dpo.json:notes-facts,persona-last"`.
    The other sets differ in the model and flags (`persona-both`, `memory-k 3`; see `analysis/make_results.sh`).
-6. **Memory swap (Table 8).** `swap.slurm` (example at the top of the file) re-asks the night probes of finished runs
+6. **Memory swap (Table 9).** `swap.slurm` (example at the top of the file) re-asks the night probes of finished runs
    with the notes replaced.
-7. **Prompt-layout and note-style ablations with Qwen3.6 (Table 9).** `drift.slurm` with
+7. **Prompt-layout and note-style ablations with Qwen3.6 (Table 10).** `drift.slurm` with
    `SETS="qwen:results/nomem::no-memory qwen:results/plast::persona-last qwen:results/nfacts::notes-facts ..."`.
 8. **Summaries.** `bash analysis/make_results.sh` (CPU only) writes the text behind every table and figure to
    `analysis/results/`. The comments in the script map each output file to its table or figure.
@@ -254,8 +254,8 @@ CPU tests with stub models, run from the folder of each file:
 ## 📖 Citation
 
 ```bibtex
-@misc{seo2026readingnotacting,
-  title  = {Reading Is Not Acting: Big Five Personas in {LLM} Agents, from a Single Reply to Ten Days of Interaction},
+@misc{seo2026agentsactpersonas,
+  title  = {Do {LLM} Agents Act Their Personas? {Big Five} Persona Fidelity from a Single Reply to Ten Days of Interaction},
   author = {Seo, Kyuhyeok and Wang, Zihe},
   year   = {2026},
   note   = {CSE 587 final report, The Pennsylvania State University}

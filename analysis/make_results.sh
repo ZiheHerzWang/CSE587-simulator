@@ -17,10 +17,10 @@ cd "$ROOT/bigfive_pilot"
 have results/calib.jsonl && python3 analyze.py results/calib.jsonl profiles.json > "$OUT/fig3_calibration_curves.txt" 2>&1
 # Default pull across character models (Sec. 5.1)
 have results/calib.jsonl && python3 pull_compare.py > "$OUT/sec5_1_default_pull.txt" 2>&1
-# Table 3: calibrated text on the 40 held-out personas (behavior, observer form, BFI-2); seed retest (Sec. 5.2)
+# Table 4: calibrated text on the 40 held-out personas (behavior, observer form, BFI-2); seed retest (Sec. 5.2)
 have results/gate.jsonl && python3 gate.py results/gate.jsonl profiles_gate.json > "$OUT/table3_gate.txt" 2>&1
 have results/gate_retest.jsonl && python3 retest.py > "$OUT/sec5_2_retest.txt" 2>&1
-# Tables 4 and 5, Figure 5: persona formats and fine-tuning objectives, two training judges, then the third judge alone
+# Tables 5 and 6, Figure 6: persona formats and fine-tuning objectives, two training judges, then the third judge alone
 M="results/methods_qwen.jsonl results/methods_olmo3.jsonl results/methods_olmo3_pf_sft_first.jsonl
    results/methods_olmo3_pf_dpo_first-lr5e5.jsonl results/methods_olmo3_pf_dpo_r2.jsonl
    results/methods_olmo3_pf_grpo_dpo1-g2.jsonl results/methods_olmo3_pf_dpo_rec1.jsonl results/methods_olmo3_pf_dpo_m3.jsonl"
@@ -33,10 +33,10 @@ have results/methods_olmo3.jsonl && python3 "$A/fig1_default_pull.py" > "$OUT/fi
 python3 judge3_report.py > "$OUT/sec3_2_third_judge.txt" 2>&1
 
 cd "$ROOT/drift_pilot"
-# Table 6, Figure 6 and the rerun noise of Sec. 5.3: fidelity by night under both judge sets
+# Table 7, Figure 7 and the rerun noise of Sec. 5.3: fidelity by night under both judge sets
 python3 "$A/fidelity_all_judges.py" long_dpo_combo long_rec1_combo long_r2_combo long_m3_combo long_r2_both \
   long_dpo_k3 long_rec1_k3 long_r2_k3 > "$OUT/table6_fig6_fidelity_by_night.txt" 2>&1
-# Table 7 and Sec. 5.3: bootstrap intervals over the 20 personas (round 2 against round 1, interaction DPO, the two
+# Table 8 (intervals in Appendix Table 11) and Sec. 5.3: bootstrap intervals over the 20 personas (round 2 against round 1, interaction DPO, the two
 # fixes, and a rerun of round 2: the memory-k 3 run repeats the main run's prompts until night 3)
 C="--partners $F --notes facts --persona-last"
 B="--partners $F --notes facts --persona-both"
@@ -59,11 +59,11 @@ for m in dpo r2 rec1 m3; do
   have results/long_${m}_combo && python3 drift_report.py --config pilot --days 10 --out results/long_${m}_combo \
     --partners $F --notes facts --persona-last > "$OUT/drift_reports/long_${m}_combo.txt" 2>&1
 done
-# Table 9: Qwen3.6 partner effect and solo drift under the prompt-layout and note-style ablations (day 5)
+# Table 10: Qwen3.6 partner effect and solo drift under the prompt-layout and note-style ablations (day 5)
 for s in "" nomem plast nfacts nfacts_plast; do
   f=results/${s:+$s/}drift_report.txt; have "$f" && cp "$f" "$OUT/drift_reports/qwen_${s:-free}.txt"
 done
-# Table 8: memory swap for the round-2 OLMo model and for Qwen3.6 (two judges), then the third judge on drift and swap
+# Table 9: memory swap for the round-2 OLMo model and for Qwen3.6 (two judges), then the third judge on drift and swap
 have results/long_r2_combo_swap/report.txt && cp results/long_r2_combo_swap/report.txt "$OUT/table8_swap_olmo_dpo_r2.txt"
 have results/pilot_swap/report.txt && cp results/pilot_swap/report.txt "$OUT/table8_swap_qwen.txt"
 cd "$ROOT/bigfive_pilot"
